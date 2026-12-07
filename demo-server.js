@@ -69,6 +69,14 @@ const DemoServer = (() => {
     d.reading.push({ id: 'r0', profileId: 'p1', bookId: 'b3', page: 136, start: addDays(today, -20), end: addDays(today, -12), status: 'done', feeling: '별자리 이름을 많이 알게 됐다.' });
     [[-20, 40], [-17, 90], [-12, 136]].forEach(([o, pg]) => d.readingLog.push({ profileId: 'p1', readingId: 'r0', date: addDays(today, o), page: pg }));
     d.orders.push({ id: uid(), profileId: 'p1', shopId: '', emoji: '🍪', title: '간식 5,000원 (책 다 읽음)', cost: 0, category: 'gift', kind: 'book', status: 'owned', note: '《별을 세는 아이》', date: addDays(today, -11), decided: '', used: '' });
+    // 체험용 지난 시즌 하나 (기록실 보기용)
+    const ps = addDays(mon, -63), pe = addDays(mon, -22);
+    d.pastSeasons = [{ id: ps, name: '체험 지난 시즌', start: ps, end: pe, finalWeeks: 6, upStreak: 10, kids: { p1: { grade: '초6', level: 2, goal: 3 }, p2: { grade: '초4', level: 2, goal: 3 }, p3: { grade: '초1', level: 1, goal: 2 } } }];
+    for (let k = 0; k < 6; k++) addPoints('p1', 20, 'writing', 'old' + k, '글쓰기 (그날 첫 편)', addDays(ps, k * 5 + 1));
+    addPoints('p1', 140, 'chaenggim', '', '챙김이 한 주 할 일', addDays(ps, 10)); addPoints('p1', 50, 'bonus', '', '📚 누적 10편', addDays(ps, 20));
+    d.badgeLog.push({ profileId: 'p1', badgeId: 'bronze', date: addDays(ps, 6) });
+    const oi = d.shop[11]; d.orders.push({ id: uid(), profileId: 'p1', shopId: oi.id, emoji: oi.emoji, title: '게임 1시간', cost: 480, category: 'game', kind: 'shop', status: 'used', note: '묶음 1/2', date: addDays(ps, 25), decided: '', used: '' });
+    addPoints('p1', -480, 'shop', 'ORDER_old', '상점: 게임 1시간 2장 묶음', addDays(ps, 25));
     return d;
   }
 
@@ -85,6 +93,10 @@ const DemoServer = (() => {
     const title = String(p.title || '').trim().slice(0, 40); if (!title) fail('책 제목을 써 주세요.');
     const pages = Math.round(+p.pages || 0); if (pages < 10 || pages > 2000) fail('전체 쪽수를 확인해 주세요 (10~2000쪽).');
     return { id: uid(), emoji: String(p.emoji || '').trim() || '📘', title, author: String(p.author || '').trim().slice(0, 30), pages, grade: String(p.grade || ''), by, status: 'ok', forProfiles: '' };
+  }
+  function history(pid, p) {
+    return { profileId: pid, start: p.start, end: p.end, points: db.pointLog.filter(r => r.profileId === pid && r.date >= p.start && r.date <= p.end && r.delta)
+      .map(r => ({ date: r.date, delta: r.delta, reason: r.reason, memo: r.memo })).sort((a, b) => b.date.localeCompare(a.date)) };
   }
   const spendable = pid => balance(pid) - db.orders.filter(o => o.profileId === pid && o.status === 'requested').reduce((n, o) => n + o.cost, 0);
 
@@ -167,7 +179,7 @@ const DemoServer = (() => {
       levelLog: pick(db.levelLog), topics: clone(db.topics), season: clone(db.season), today: todayStr(),
       shop, orders: pick(db.orders), savings: pick(db.savings), bankPlans: clone(DUMMY_BANK),
       books: clone(db.books.filter(b => b.status !== 'rejected' && b.status !== 'hidden' && (!b.forProfiles || b.forProfiles.split(',').some(i => ids.includes(i))))),
-      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids),
+      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids), pastSeasons: clone(db.pastSeasons || []),
       ...(parent ? { shopAll: clone(db.shop).sort((a, b) => a.sortOrder - b.sortOrder) } : {}) };
   }
   const pub = p => ({ id: p.id, nickname: p.nickname, emoji: p.emoji, color: p.color, grade: p.grade, writingLevel: p.writingLevel, status: p.status, hasPin: p.hasPin });
@@ -246,7 +258,9 @@ const DemoServer = (() => {
       else k.restWeeks = k.restWeeks.filter(m => m !== p.monday);
       const bonus = seasonAward(k.id); save(); return { bonus }; },
     wSetSeason: (p, t) => { need(t, 'parent'); if (!p.start || !p.end || p.start >= p.end) fail('시작·끝 날짜를 확인해 주세요.');
-      if (db.season.start !== p.start) db.profiles.forEach(k => settle(k.id));
+      if (db.season.start !== p.start) { db.profiles.forEach(k => settle(k.id));
+        const kids = {}; db.profiles.forEach(k => { kids[k.id] = { grade: k.grade, level: k.writingLevel, goal: k.goal }; });
+        db.pastSeasons = db.pastSeasons || []; if (!db.pastSeasons.some(x => x.id === db.season.id)) db.pastSeasons.push({ ...db.season, kids }); }
       db.season = { name: String(p.name || '시즌').slice(0, 20), start: p.start, end: p.end, id: p.start, finalCount: +p.finalCount || 40, finalWeeks: +p.finalWeeks || 8, upStreak: +p.upStreak || 12, rest: +p.rest || 0 };
       save(); return clone(db.season); },
     wSetLevel: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); const to = Math.min(6, Math.max(1, p.toLevel)); if (to !== k.writingLevel) { db.levelLog.push({ profileId: k.id, from: k.writingLevel, to, date: todayStr() }); k.writingLevel = to; } save(); return { level: to }; },
@@ -325,6 +339,8 @@ const DemoServer = (() => {
       r.status = 'done'; const b = Read.book(db, r.bookId);
       const o = { id: uid(), profileId: r.profileId, shopId: '', emoji: '🍪', title: '간식 5,000원 (책 다 읽음)', cost: 0, category: 'gift', kind: 'book', status: 'owned', note: `《${b.title}》`, date: todayStr(), decided: todayStr(), used: '' };
       db.orders.push(o); save(); return { status: 'done', order: clone(o) }; },
+    wHistory: (p, t) => history(need(t, 'child').pid, p),
+    wHistoryAll: (p, t) => { need(t, 'parent'); return history(p.profileId, p); },
     changePassword: (p, t) => { need(t, 'parent'); if ((p.newPassword || '').length < 4) fail('4자 이상 넣어 주세요.'); return { done: true, relogin: p.which === 'family' }; },
   };
 

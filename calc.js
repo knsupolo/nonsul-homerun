@@ -111,8 +111,9 @@ const STREAK_STEPS = [{ at: 2, label: '2주 연속' }, { at: 3, label: '3주 연
 const withMult = (p, n) => Math.round(n * ((p && p.multiplier) || 1));   // 배율을 곱한 점수 (화면 안내용)
 
 const Season = {
-  status(db, pid) {
-    const s = db.season; const p = Calc.profile(db, pid); const today = todayStr();
+  /** season·goal을 넘기면 지난 시즌도 같은 방법으로 계산 (v1.4 시즌 기록실) */
+  status(db, pid, season, goalThen) {
+    const s = season || db.season; const p0 = Calc.profile(db, pid); const p = goalThen ? { ...p0, goal: goalThen } : p0; const today = todayStr();
     const rest = p.restWeeks || [];
     const done = db.writings.filter(w => w.profileId === pid && w.state === 'done' && w.date >= s.start && w.date <= s.end).map(w => w.date);
     const last = today < s.end ? today : s.end; const thisMon = mondayOf(today);
@@ -178,5 +179,29 @@ const Read = {
       booksYear: done.filter(r => r.end.startsWith(t.slice(0, 4))).length, booksAll: done.length,
       termName: term.endsWith('-1') ? '1학기' : '2학기',
       last7: Array.from({ length: 7 }, (_, i) => { const d = addDays(t, i - 6); return { date: d, pages: day[d] || 0 }; }) };
+  },
+};
+
+/** v1.4 🏆 시즌 기록실: 시즌 목록과 한 시즌 요약 */
+const History = {
+  REASON: { writing: '✏️ 글쓰기', rewrite: '🔁 고쳐 쓰기', reply: '💬 답장', badge: '🏅 뱃지', bonus: '🎯 보너스', chaenggim: '✅ 챙김이', manual: '🧑‍🏫 부모 조정', shop: '🛒 상점', bank: '🏦 은행' },
+  /** [이번 시즌, 지난 시즌들(최근 것 먼저)] */
+  seasons(db) {
+    const cur = { ...db.season, current: true };
+    return [cur, ...(db.pastSeasons || []).slice().reverse()];
+  },
+  summary(db, pid, s, points) {
+    const inRange = d => d && d >= s.start && d <= s.end;
+    const kid = (s.kids || {})[pid] || {};
+    const st = Season.status(db, pid, s, kid.goal);
+    const badges = db.badgeLog.filter(b => b.profileId === pid && inRange(b.date)).sort((a, b) => b.date.localeCompare(a.date));
+    const orders = (db.orders || []).filter(o => o.profileId === pid && inRange(o.date) && !['cancelled'].includes(o.status)).sort((a, b) => b.date.localeCompare(a.date));
+    const books = (db.reading || []).filter(r => r.profileId === pid && r.status === 'done' && inRange(r.end));
+    const pts = points || [];
+    const earned = pts.filter(r => r.delta > 0 && r.reason !== 'bank').reduce((n, r) => n + r.delta, 0);
+    const spent = pts.filter(r => r.reason === 'shop').reduce((n, r) => n - r.delta, 0);
+    const bank = pts.filter(r => r.reason === 'bank').reduce((n, r) => n + r.delta, 0);
+    const by = {}; pts.filter(r => r.delta > 0 && r.reason !== 'bank').forEach(r => { by[r.reason] = (by[r.reason] || 0) + r.delta; });
+    return { st, kid, badges, orders, books, earned, spent, bank, by, pages: books.reduce((n, r) => n + (Read.book(db, r.bookId).pages || 0), 0) };
   },
 };

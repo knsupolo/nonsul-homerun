@@ -192,8 +192,31 @@
     .shop-row{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)} .shop-row span{flex:1;font-weight:700;font-size:14px}
     .sm-in{width:86px;min-height:40px}
     .reply-f{display:flex;gap:8px;flex-wrap:wrap} .reply-f .input{flex:1;min-width:140px}
+    /* v1.4 시즌 기록실 */
+    .pt-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+    .pt-row b{white-space:nowrap} .pt-row .plus{color:var(--ok)} .pt-row .minus{color:var(--red)}
+    .tags{display:flex;flex-wrap:wrap;gap:6px}
     @media(max-width:380px){.tab small{font-size:11px}.tab span{font-size:20px}}
   </style>
+  <!-- 화면 확대 돌아오기 (v1.4): 두 번 톡 확대는 막고, 두 손가락 확대는 되지만 손을 떼면 원래 크기로 -->
+  <style>html,body{touch-action:manipulation} input,select,textarea{font-size:max(16px,1em)}</style>
+  <script>
+  (function () {
+    var vv = window.visualViewport, meta = document.querySelector('meta[name=viewport]');
+    if (!vv || !meta) return;
+    var base = meta.getAttribute('content'), timer = 0;
+    function snapBack() {
+      if (vv.scale <= 1.01) return;
+      // 잠깐 "최대 1배"로 바꿨다가 되돌리면 아이폰 사파리가 원래 크기로 돌아옴
+      meta.setAttribute('content', base + ', maximum-scale=1');
+      setTimeout(function () { meta.setAttribute('content', base); }, 400);
+    }
+    document.addEventListener('touchend', function (e) {
+      if (e.touches.length) return;            // 아직 손가락이 남아 있으면 기다림
+      clearTimeout(timer); timer = setTimeout(snapBack, 250);
+    }, { passive: true });
+  })();
+  </script>
 </head>
 <body>
   <div id="app"><p style="padding:24px">불러오는 중…</p></div>

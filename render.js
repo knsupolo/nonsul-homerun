@@ -416,6 +416,11 @@ function renderReading(p) {
 
 /** ===== 성장 그래프 (남이 아니라 지난주의 나와 비교) ===== */
 function renderGrowth(p) {
+  const toggle = `<div class="btn-row">${[['grow', '📈 나의 성장'], ['hist', '🏆 시즌 기록실']].map(([k, n]) => `<button class="btn ${(STATE.growTab || 'grow') === k ? 'btn-main' : 'btn-ghost'} sm" data-act="growTab" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  if (STATE.growTab === 'hist') return toggle + renderHistory(p, false);
+  return toggle + renderGrowthBody(p);
+}
+function renderGrowthBody(p) {
   const g = growthStats(p.id);
   const cal = g.days.map(d => `<i class="${d.done ? 'on' : ''} ${d.today ? 'today' : ''}" title="${d.date}">${d.done ? '⚾' : ''}</i>`).join('');
   const rows = (key, unit, max) => g.weeks.map(w => `<div class="hb"><span>${w.label}</span>${bar(w[key] / max * 100, key === 'count' && w.count >= p.goal ? 'ok' : '')}<b>${w[key]}${unit}</b></div>`).join('');
@@ -429,6 +434,41 @@ function renderGrowth(p) {
       <div class="card"><h3>평균 글자 수</h3>${rows('avgChars', '자', Math.max(lvInfo(p.writingLevel).max, 1))}</div>
       <div class="card"><h3>힌트 받고 스스로 고친 횟수</h3><p class="big-num">${g.improved}<small>번</small></p><p class="sub small">고쳐서 체크가 늘어난 글 기준</p></div>
       ${p.writingLevel > 1 ? `<div class="card"><h3>내가 쓴 연결어 <span class="sub small">${g.connectors.length}/${CONNECTORS.length}종</span></h3><div class="tags">${conn}</div></div>` : ''}
+    </div>`;
+}
+
+/** ===== v1.4 🏆 시즌 기록실: 시즌을 골라 요약·뱃지·구매·점수 내역 보기 (아이·부모 같은 화면) ===== */
+function renderHistory(p, forParent) {
+  const db = STATE.db; const list = History.seasons(db);
+  const s = list.find(x => x.id === STATE.histSeason) || list[0];
+  const H = STATE.hist; const key = `${p.id}|${s.start}|${s.end}`;
+  STATE.histWant = { key, pid: p.id, start: s.start, end: s.end, parent: forParent };   // render() 뒤에 app.js가 점수 내역을 불러옴
+  const ready = H && H.key === key && !H.loading;
+  const sum = History.summary(db, p.id, s, ready ? H.points : null); const st = sum.st;
+  const opts = list.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${x.current ? '이번 시즌 · ' : ''}${esc(x.name)} (${x.start.slice(2).replace(/-/g, '.')}~${x.end.slice(2).replace(/-/g, '.')})</option>`).join('');
+  const tile = (label, val, unit = '') => `<div class="card"><span class="sub small">${label}</span><b class="big-num">${val}<small>${unit}</small></b></div>`;
+  const f = STATE.histFilter || 'all';
+  const pts = ready ? H.points.filter(r => f === 'all' || (f === 'earn' ? r.delta > 0 && r.reason !== 'bank' : f === 'spend' ? r.reason === 'shop' : r.reason === 'bank')) : [];
+  const ptRows = pts.slice(0, STATE.histMore ? 1000 : 30).map(r => `<div class="pt-row"><span class="sub small">${r.date.slice(5).replace('-', '/')}</span><span>${History.REASON[r.reason] || esc(r.reason)} <span class="sub small">${esc(r.memo)}</span></span><b class="${r.delta > 0 ? 'plus' : 'minus'}">${r.delta > 0 ? '+' : ''}${r.delta.toLocaleString()}</b></div>`).join('');
+  const byRows = Object.keys(sum.by).sort((a, b) => sum.by[b] - sum.by[a]).map(k => `<span class="tag">${History.REASON[k] || esc(k)} ${sum.by[k].toLocaleString()}</span>`).join('');
+  return `<h2 class="display">🏆 시즌 기록실</h2>
+    <label class="lbl">시즌 고르기<select class="input" data-change="histSeason">${opts}</select></label>
+    <p class="sub small">${esc(s.name)} · ${fmtDate(s.start)} ~ ${fmtDate(s.end)}${sum.kid.grade ? ` · 그때 ${esc(sum.kid.grade)} Lv.${sum.kid.level}` : ''}${s.current ? ' · 진행 중' : ''}</p>
+    <div class="read-stats">
+      ${tile('인정받은 글', st.count, '편')}${tile('최고 연속', st.best, '주')}${tile('목표 달성', st.goalWeeks, '주')}${tile('MVP', st.finalOk ? '🏆' : '–')}
+      ${tile('번 점수', ready ? sum.earned.toLocaleString() : '…', '점')}${tile('쓴 점수', ready ? sum.spent.toLocaleString() : '…', '점')}${tile('다 읽은 책', sum.books.length, '권')}${tile('새 뱃지', sum.badges.length, '개')}
+    </div>
+    ${ready && byRows ? `<p class="tags">${byRows}${sum.bank ? `<span class="tag">🏦 은행 ${sum.bank > 0 ? '+' : ''}${sum.bank.toLocaleString()}</span>` : ''}</p>` : ''}
+    <div class="growth">
+      <div class="card"><h3>🏅 받은 뱃지 <span class="sub small">${sum.badges.length}개</span></h3>
+        ${sum.badges.length ? `<div class="tags">${sum.badges.map(b => { const x = badgeById(b.badgeId); return x ? `<span class="tag ok" title="${fmtDate(b.date)}">${x.emoji} ${esc(x.name)} · ${b.date.slice(5).replace('-', '/')}</span>` : ''; }).join('')}</div>` : '<p class="sub">이 시즌에 받은 뱃지가 없어요.</p>'}</div>
+      <div class="card"><h3>🛒 산 것·받은 쿠폰 <span class="sub small">${sum.orders.length}개</span></h3>
+        ${sum.orders.length ? sum.orders.map(o => `<div class="pt-row"><span class="sub small">${o.date.slice(5).replace('-', '/')}</span><span>${esc(o.emoji)} ${esc(o.title)} <span class="sub small">${ORDER_LABEL[o.status] || o.status}</span></span><b>${o.cost ? '⭐' + o.cost.toLocaleString() : '🎁'}</b></div>`).join('') : '<p class="sub">이 시즌에 산 것이 없어요.</p>'}</div>
+      ${sum.books.length ? `<div class="card"><h3>📚 다 읽은 책 <span class="sub small">${sum.books.length}권 · ${sum.pages.toLocaleString()}쪽</span></h3>${sum.books.map(r => { const b = Read.book(db, r.bookId); return `<div class="pt-row"><span class="sub small">${r.end.slice(5).replace('-', '/')}</span><span>${esc(b.emoji)} ${esc(b.title)}</span><b>${b.pages}쪽</b></div>`; }).join('')}</div>` : ''}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="row-sb"><h3>⭐ 점수 내역</h3>
+      <div class="btn-row" style="margin:0">${[['all', '전체'], ['earn', '번 것'], ['spend', '쓴 것'], ['bank', '은행']].map(([k, n]) => `<button class="btn ${f === k ? 'btn-main' : 'btn-ghost'} sm" data-act="histFilter" data-f="${k}">${n}</button>`).join('')}</div></div>
+      ${!ready ? '<p class="sub">불러오는 중…</p>' : pts.length ? ptRows + (pts.length > 30 && !STATE.histMore ? `<button class="btn btn-ghost wide" data-act="histMore">더 보기 (${pts.length - 30}개)</button>` : '') : '<p class="sub">기록이 없어요.</p>'}
     </div>`;
 }
 
@@ -507,6 +547,7 @@ function renderParent() {
       <button class="btn btn-main sm" data-act="levelUp" ${kid.writingLevel >= 6 ? 'disabled' : ''}>한 단계 올리기</button></div></section>
     <section class="card span2"><h3>📊 ${esc(kid.nickname)} 점수 리포트 <span class="sub small">최근 4주 · 2주마다 보고 상점 가격을 조정해요 · 지금 ⭐${kid.points.toLocaleString()}</span></h3>${report}
       <form id="adjForm" class="reply-f"><input class="input" id="adjDelta" type="number" placeholder="+50 / -30 (부모 조정, 배율 없음)" required><input class="input" id="adjMemo" maxlength="30" placeholder="이유 (예: 동생 숙제 도와줌)"><button class="btn btn-ghost">점수 조정</button></form></section>
+    <section class="card span2">${renderHistory(kid, true)}</section>
     <section class="span2"><h3>${kid.emoji} 최근 글 <span class="sub small">눌러서 읽고 칭찬 + 질문 남기기</span></h3><div class="list">${writings}</div></section>
     <section class="card"><h3>👤 ${esc(kid.nickname)} 설정</h3>
       <form id="kidForm" class="stack-form">

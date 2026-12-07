@@ -27,6 +27,7 @@ const STATE = {
   profileId: '', tab: 'home', parentKid: '',
   pinFor: '', pinTyped: '', pinFirst: '', pinStage: 'enter', pinMsg: '', parentMsg: '',
   topicCards: [], rerollLeft: 1, shopTab: 'items',
+  growTab: 'grow', histSeason: '', hist: null, histWant: null, histFilter: 'all', histMore: false,   // v1.4 시즌 기록실
   write: null,             // 쓰는 중인 글 {writingId, topicId, level, parts, drafts[], step, loading}
   modal: '', toast: '', busy: '',
 };
@@ -124,6 +125,7 @@ async function showProfiles(soft) {
 function dropRole() { // 아이·부모 입장권 버리고 프로필 고르기로
   if (STATE.write && STATE.profileId) saveDraft(STATE.profileId, STATE.write);
   STATE.roleToken = ''; STATE.role = ''; STATE.profileId = ''; STATE.write = null; STATE.db = null; STATE.modal = '';
+  STATE.hist = null; STATE.histSeason = ''; STATE.growTab = 'grow'; STATE.histFilter = 'all';   // 다른 아이 기록이 남지 않게
   STATE.view = 'profiles'; render();
   showProfiles(true).catch(handleError);
 }
@@ -174,7 +176,7 @@ function onPinKey(k) {
   });
 }
 async function loadKid(first) {
-  const d = await api('wBoot'); STATE.db = d; STATE.topics = d.topics;
+  const d = await api('wBoot'); STATE.db = d; STATE.topics = d.topics; STATE.hist = null;   // 점수가 바뀌었을 수 있어 기록실 다시 불러오기
   const p = curProfile();
   if (first) {
     STATE.view = 'kid'; STATE.tab = 'home'; STATE.rerollLeft = 1; STATE.topicCards = drawTopics(p);
@@ -232,7 +234,7 @@ function onParentSubmit(e) {
   });
 }
 async function loadParent() {
-  const d = await api('wParentBoot'); STATE.db = d; STATE.topics = d.topics;
+  const d = await api('wParentBoot'); STATE.db = d; STATE.topics = d.topics; STATE.hist = null;
   if (!d.profiles.some(p => p.id === STATE.parentKid)) STATE.parentKid = d.profiles[0] ? d.profiles[0].id : '';
 }
 function parentDo(label, action, payload, msg) {
@@ -251,7 +253,7 @@ function renderAsk(title, body, act, id, yes) {
 
 /** ===== RENDER 연결: 상태에 맞는 화면 하나를 그림 ===== */
 function render() {
-  const root = document.getElementById('app'); let html = '';
+  const root = document.getElementById('app'); let html = ''; STATE.histWant = null;
   const v = STATE.view;
   if (v === 'loading') html = '<div class="lock"><div class="lock-card"><div class="ball"></div><p class="sub">불러오는 중…</p></div></div>';
   else if (v === 'error') html = `<div class="lock"><div class="lock-card"><div class="ball"></div><p class="err">${esc(STATE.lockMsg)}</p><button class="btn btn-main wide" data-act="retry">다시 시도</button></div></div>`;
@@ -268,6 +270,16 @@ function render() {
   }
   const busy = STATE.busy ? `<div class="busy" role="status"><span class="ball sm spin"></span> ${esc(STATE.busy)}</div>` : '';
   root.innerHTML = html + (STATE.modal || '') + busy + (STATE.toast ? `<div class="toast" role="status">${esc(STATE.toast)}</div>` : '');
+  loadHistory();
+}
+/** v1.4 시즌 기록실: 화면에 기록실이 있으면 그 시즌 점수 내역을 한 번 불러옴 (불러온 건 기억) */
+function loadHistory() {
+  const w = STATE.histWant; if (!w || !STATE.roleToken) return;
+  if (STATE.hist && STATE.hist.key === w.key) return;
+  STATE.hist = { key: w.key, loading: true, points: [] };
+  api(w.parent ? 'wHistoryAll' : 'wHistory', { profileId: w.pid, start: w.start, end: w.end })
+    .then(r => { if (STATE.hist && STATE.hist.key === w.key) { STATE.hist = { key: w.key, loading: false, points: r.points || [] }; render(); } })
+    .catch(err => { STATE.hist = { key: w.key, loading: false, points: [] }; handleError(err); });
 }
 let toastTimer = 0;
 function toast(msg) { STATE.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { STATE.toast = ''; const t = document.querySelector('.toast'); if (t) t.remove(); }, 3000); }
@@ -299,6 +311,9 @@ const ACTIONS = {
   openWritingParent: el => { STATE.modal = renderWritingDetail(byId(STATE.db.writings, el.dataset.id), true); render(); },
   /* ---- 상점 (아이) ---- */
   shopTab: el => { STATE.shopTab = el.dataset.tab; render(); },
+  growTab: el => { STATE.growTab = el.dataset.tab; render(); },
+  histFilter: el => { STATE.histFilter = el.dataset.f; STATE.histMore = false; render(); },
+  histMore: () => { STATE.histMore = true; render(); },
   buy: el => { const it = byId(STATE.db.shop, el.dataset.id); if (!it) return;
     if (!el.dataset.yes) { STATE.modal = renderAsk(`${it.emoji} ${it.title}`, `⭐ ${it.cost.toLocaleString()}점으로 살까요? 부모님이 승인하면 점수가 빠지고 쿠폰이 생겨요.`, 'buy', it.id, '사 주세요!'); return render(); }
     kidDo('보내는 중…', 'shopBuy', { shopId: it.id }, '부모님께 사 달라고 보냈어요! 📮'); },
@@ -424,6 +439,10 @@ document.addEventListener('submit', e => {
       else toast('부모 비밀번호를 바꿨어요.');
     });
   }
+});
+document.addEventListener('change', e => {   // v1.4 시즌 기록실: 시즌 고르기
+  const t = e.target; if (!t.dataset || t.dataset.change !== 'histSeason') return;
+  STATE.histSeason = t.value; STATE.histMore = false; render();
 });
 document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 그리고 초안 저장 (전체를 다시 그리면 커서가 튐)
   const t = e.target; if (!t.dataset || !t.dataset.part || !STATE.write) return;
