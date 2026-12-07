@@ -1,0 +1,349 @@
+/**
+ * 논술홈런 — 앱 동작 (app.js) v1.0
+ * - 섹션: CONFIG / STATE / STORAGE / API / 계산 연결 / 흐름(잠금·프로필·쓰기·부모) / RENDER 연결 / EVENTS
+ * - CONFIG.GAS_URL이 비어 있으면 체험판(demo-server.js), 채우면 진짜 서버(Code.gs)와 통신
+ * - 입장권 3종: 가족(기기에 기억) → 아이(PIN) / 부모(부모 비밀번호). 아이·부모 입장권은 기기에 저장하지 않음
+ */
+
+/** ===== CONFIG ===== */
+const CONFIG = {
+  APP_NAME: '논술홈런',
+  GAS_URL: '',                       // ← 구글 스크립트 웹앱 주소(…/exec)를 여기에. 비밀값 아님(보안은 비밀번호가 지킴)
+  TOKEN_KEY: 'nonsul_token',         // 가족 입장권 보관 이름
+  DRAFT_KEY: 'nonsul_draft_',        // 쓰다 만 글(초안) 보관 이름 + 프로필 id
+  IDLE_MS: 3 * 60 * 1000,            // 3분 동안 아무것도 안 누르면 프로필 고르기로 (형제끼리 못 보게)
+  TIMEOUT: 30000, AI_TIMEOUT: 60000,
+};
+CONFIG.DEMO = !CONFIG.GAS_URL;
+
+/** ===== STATE ===== */
+const STATE = {
+  familyToken: '', roleToken: '', role: '',   // role: child / parent
+  view: 'loading', lockMode: 'login', lockMsg: '',
+  profiles: [],            // 프로필 고르기용 (공개 정보만)
+  db: null,                // 지금 보는 데이터 {profiles, writings, badgeLog, coupons, levelLog, topics}
+  topics: [],
+  profileId: '', tab: 'home', parentKid: '',
+  pinFor: '', pinTyped: '', pinFirst: '', pinStage: 'enter', pinMsg: '', parentMsg: '',
+  topicCards: [], rerollLeft: 1,
+  write: null,             // 쓰는 중인 글 {writingId, topicId, level, parts, drafts[], step, loading}
+  modal: '', toast: '', busy: '',
+};
+
+/** ===== STORAGE (실패해도 앱은 멈추지 않음) ===== */
+function getItem(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function setItem(k, v, remember = true) { try { (remember ? localStorage : sessionStorage).setItem(k, v); } catch (e) { /* 저장 못 해도 이번 접속은 사용 가능 */ } }
+function removeItem(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+function loadDraft(pid) { try { return JSON.parse(getItem(CONFIG.DRAFT_KEY + pid) || 'null'); } catch (e) { return null; } }
+function saveDraft(pid, w) { if (w) setItem(CONFIG.DRAFT_KEY + pid, JSON.stringify({ ...w, loading: false })); }
+function clearDraft(pid) { removeItem(CONFIG.DRAFT_KEY + pid); }
+
+/** ===== API: 서버 통신은 이 함수 하나로만 ===== */
+async function api(action, payload = {}, timeout = CONFIG.TIMEOUT) {
+  const token = STATE.roleToken || STATE.familyToken;
+  if (CONFIG.DEMO) return DemoServer.call(action, payload, token);
+  if (!navigator.onLine) throw new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
+      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal });
+    let json; try { json = JSON.parse(await res.text()); }
+    catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 웹앱 배포(실행: 나 / 액세스: 모든 사용자)와 주소를 확인해 주세요.'); }
+    if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
+    return json.data;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.');
+    if (err instanceof TypeError) throw new Error('서버에 연결할 수 없어요. 인터넷과 주소를 확인해 주세요.');
+    throw err;
+  } finally { clearTimeout(timer); }
+}
+
+/** 버튼 동작 감싸기: 로딩 표시 + 중복 클릭 방지 + 오류 처리 */
+async function run(label, task) {
+  if (STATE.busy) return;
+  STATE.busy = label || '잠깐만요…'; render();
+  try { return await task(); }
+  catch (err) { handleError(err); }
+  finally { STATE.busy = ''; render(); }
+}
+function handleError(err) {
+  if (err && err.code === 'AUTH') {
+    if (STATE.roleToken) { dropRole(); toast('입장 시간이 끝났어요. 다시 들어와 주세요.'); return; }
+    removeItem(CONFIG.TOKEN_KEY); STATE.familyToken = ''; STATE.view = 'lock'; STATE.lockMode = 'login';
+    STATE.lockMsg = '다시 로그인해 주세요.'; render(); return;
+  }
+  toast(err && err.message ? err.message : String(err));
+}
+
+/** ===== 계산 연결 (render.js가 부르는 이름들) ===== */
+const weekInfo = pid => ({ count: Calc.weekCount(STATE.db, pid) });
+const nextBadge = pid => Calc.nextBadge(STATE.db, pid);
+const badgeProgress = (pid, b) => Calc.badgeProgress(STATE.db, pid, b);
+const growthStats = pid => Calc.growth(STATE.db, pid);
+const levelReadiness = pid => Calc.readiness(STATE.db, pid);
+const commentsForKid = pid => Calc.comments(STATE.db, pid);
+const curProfile = () => STATE.db && Calc.profile(STATE.db, STATE.profileId);
+
+/** 주제 카드 3장: 관심사 2 + 넓히기 1 (넓히기 없으면 관심사 3), 최근 2주에 쓴 주제는 빼기 */
+function drawTopics(p) {
+  const recent = new Set(STATE.db.writings.filter(w => w.profileId === p.id && w.date >= addDays(todayStr(), -14)).map(w => w.topicId));
+  const lvOk = t => p.writingLevel >= t.minLv && p.writingLevel <= t.maxLv && (!t.forProfiles || t.forProfiles.split(',').includes(p.id));
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  let pool = STATE.topics.filter(t => lvOk(t) && !recent.has(t.id));
+  if (pool.length < 3) pool = STATE.topics.filter(lvOk); // 주제가 모자라면 최근 것도 다시
+  const mine = shuffle(pool.filter(t => p.interests.includes(t.cat)));
+  const wide = shuffle(pool.filter(t => p.wide.includes(t.cat)));
+  const pick = p.wide.length ? [...mine.slice(0, 2), ...wide.slice(0, 1)] : mine.slice(0, 3);
+  const rest = shuffle(pool.filter(t => !pick.includes(t)));
+  while (pick.length < 3 && rest.length) pick.push(rest.shift());
+  return pick.map(t => t.id);
+}
+
+/** ===== 흐름: 잠금 → 프로필 ===== */
+async function boot() {
+  STATE.familyToken = getItem(CONFIG.TOKEN_KEY); STATE.view = 'loading'; render();
+  try {
+    const s = await api('authStatus');
+    if (!s.hasPassword) { STATE.view = 'lock'; STATE.lockMode = 'setup'; return render(); }
+    if (!STATE.familyToken) { STATE.view = 'lock'; STATE.lockMode = 'login'; return render(); }
+    await showProfiles();
+  } catch (err) {
+    if (err.code === 'AUTH') return handleError(err);
+    STATE.view = 'error'; STATE.lockMsg = err.message; render();
+  }
+}
+async function showProfiles() {
+  const r = await api('profiles'); STATE.profiles = r.profiles;
+  STATE.view = 'profiles'; STATE.modal = ''; render();
+}
+function dropRole() { // 아이·부모 입장권 버리고 프로필 고르기로
+  if (STATE.write && STATE.profileId) saveDraft(STATE.profileId, STATE.write);
+  STATE.roleToken = ''; STATE.role = ''; STATE.profileId = ''; STATE.write = null; STATE.db = null; STATE.modal = '';
+  STATE.view = 'profiles'; render();
+  showProfiles().catch(handleError);
+}
+function onLockSubmit(e) {
+  e.preventDefault();
+  // 주의: run()이 화면을 다시 그리기 전에 입력값을 먼저 꺼내 둔다
+  const vals = {}; ['pw1', 'pw2', 'pp1', 'pp2'].forEach(id => { vals[id] = (document.getElementById(id) || {}).value || ''; });
+  const v = id => vals[id];
+  const remember = document.getElementById('remember').checked;
+  const setup = STATE.lockMode === 'setup';
+  if (setup && v('pw1') !== v('pw2')) { STATE.lockMsg = '가족 비밀번호 두 개가 서로 달라요.'; return render(); }
+  if (setup && v('pp1') !== v('pp2')) { STATE.lockMsg = '부모 비밀번호 두 개가 서로 달라요.'; return render(); }
+  run('확인 중…', async () => {
+    try {
+      const r = setup ? await api('setupPassword', { familyPassword: v('pw1'), parentPassword: v('pp1') }) : await api('login', { password: v('pw1') });
+      STATE.familyToken = r.token; removeItem(CONFIG.TOKEN_KEY); setItem(CONFIG.TOKEN_KEY, r.token, remember); STATE.lockMsg = '';
+      await showProfiles();
+      if (setup) toast('비밀번호를 만들었어요. 잊지 않게 따로 적어 두세요.');
+    } catch (err) { STATE.lockMsg = err.message; }
+  });
+}
+function lockApp() {
+  if (STATE.familyToken) api('logout').catch(() => {});
+  removeItem(CONFIG.TOKEN_KEY); STATE.familyToken = ''; STATE.roleToken = ''; STATE.db = null; STATE.view = 'lock'; STATE.lockMode = 'login'; STATE.lockMsg = ''; render();
+}
+
+/** ===== 아이 입장 (PIN) ===== */
+function pickProfile(id) {
+  const p = STATE.profiles.find(x => x.id === id);
+  Object.assign(STATE, { pinFor: id, pinTyped: '', pinFirst: '', pinMsg: '', pinStage: p.hasPin ? 'enter' : 'new', view: 'pin' }); render();
+}
+function onPinKey(k) {
+  if (STATE.busy) return;
+  if (k === 'back') STATE.pinTyped = STATE.pinTyped.slice(0, -1);
+  else if (STATE.pinTyped.length < 4) STATE.pinTyped += k;
+  STATE.pinMsg = ''; render();
+  if (STATE.pinTyped.length < 4) return;
+  const typed = STATE.pinTyped; STATE.pinTyped = '';
+  if (STATE.pinStage === 'new') { STATE.pinFirst = typed; STATE.pinStage = 'confirm'; return render(); }
+  if (STATE.pinStage === 'confirm' && typed !== STATE.pinFirst) { STATE.pinStage = 'new'; STATE.pinMsg = '두 번 누른 숫자가 달라요. 처음부터 다시!'; return render(); }
+  run('들어가는 중…', async () => {
+    try {
+      const r = await api('enterProfile', STATE.pinStage === 'confirm' ? { profileId: STATE.pinFor, newPin: typed } : { profileId: STATE.pinFor, pin: typed });
+      if (r.needPin) { STATE.pinStage = 'new'; return; }
+      STATE.roleToken = r.token; STATE.role = 'child'; STATE.profileId = STATE.pinFor;
+      await loadKid(true);
+    } catch (err) { if (err.code) throw err; STATE.pinMsg = err.message; }
+  });
+}
+async function loadKid(first) {
+  const d = await api('wBoot'); STATE.db = d; STATE.topics = d.topics;
+  const p = curProfile();
+  if (first) {
+    STATE.view = 'kid'; STATE.tab = 'home'; STATE.rerollLeft = 1; STATE.topicCards = drawTopics(p);
+    const dr = loadDraft(p.id); STATE.write = dr && dr.topicId && dr.level === p.writingLevel ? dr : null;
+  }
+}
+
+/** ===== 쓰기 흐름 ===== */
+function startWrite(topicId) {
+  const p = curProfile();
+  STATE.write = { writingId: '', topicId, level: p.writingLevel, parts: {}, drafts: [], step: 'edit', loading: false };
+  STATE.tab = 'write'; saveDraft(p.id, STATE.write); render(); window.scrollTo(0, 0);
+}
+async function submitDraft() {
+  const W = STATE.write; const L = lvInfo(W.level);
+  if (charLen(W.parts) < Math.ceil(L.min / 2)) return toast(`조금만 더 써 볼까요? 최소 ${Math.ceil(L.min / 2)}자는 있어야 코치가 읽을 수 있어요.`);
+  if (W.loading) return;
+  W.loading = true; render();
+  try {
+    const r = await api('wSubmitDraft', { writingId: W.writingId, topicId: W.topicId, parts: W.parts }, CONFIG.AI_TIMEOUT);
+    W.writingId = r.writingId; W.drafts.push(r.draft); W.step = 'coach';
+    if (r.draft.aiStatus === 'fallback') toast('AI 코치가 쉬는 중이라 기본 코치가 봤어요.');
+  } catch (err) { handleError(err); }
+  finally { W.loading = false; saveDraft(STATE.profileId, W); render(); }
+  const c = document.querySelector('.coach'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function finishWrite() {
+  run('기록하는 중…', async () => {
+    const g = await api('wFinish', { writingId: STATE.write.writingId });
+    clearDraft(STATE.profileId); STATE.write = null; STATE.tab = 'home';
+    await loadKid(false); STATE.topicCards = drawTopics(curProfile());
+    STATE.modal = renderCelebrate({ ...g, badges: g.badges.map(id => BADGES.find(b => b.id === id)).filter(Boolean) });
+    window.scrollTo(0, 0);
+  });
+}
+
+/** ===== 부모 ===== */
+function onParentSubmit(e) {
+  e.preventDefault();
+  const pw = document.getElementById('ppw').value; // 화면이 다시 그려지기 전에 꺼내 둠
+  run('확인 중…', async () => {
+    try {
+      const r = await api('enterParent', { parentPassword: pw });
+      STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(); STATE.view = 'parent'; STATE.parentMsg = '';
+    } catch (err) { if (err.code) throw err; STATE.parentMsg = err.message; }
+  });
+}
+async function loadParent() {
+  const d = await api('wParentBoot'); STATE.db = d; STATE.topics = d.topics;
+  if (!d.profiles.some(p => p.id === STATE.parentKid)) STATE.parentKid = d.profiles[0] ? d.profiles[0].id : '';
+}
+function parentDo(label, action, payload, msg) {
+  return run(label, async () => { await api(action, payload); await loadParent(); if (msg) toast(msg); });
+}
+
+/** ===== RENDER 연결: 상태에 맞는 화면 하나를 그림 ===== */
+function render() {
+  const root = document.getElementById('app'); let html = '';
+  const v = STATE.view;
+  if (v === 'loading') html = '<div class="lock"><div class="lock-card"><div class="ball"></div><p class="sub">불러오는 중…</p></div></div>';
+  else if (v === 'error') html = `<div class="lock"><div class="lock-card"><div class="ball"></div><p class="err">${esc(STATE.lockMsg)}</p><button class="btn btn-main wide" data-act="retry">다시 시도</button></div></div>`;
+  else if (v === 'lock') html = renderLock(STATE.lockMode, STATE.lockMsg);
+  else if (v === 'profiles') html = renderProfiles();
+  else if (v === 'pin') html = renderPin(STATE.profiles.find(x => x.id === STATE.pinFor), STATE.pinTyped, STATE.pinMsg, STATE.pinStage);
+  else if (v === 'parentLogin') html = renderParentLogin(STATE.parentMsg);
+  else if (v === 'parent' && STATE.db) html = renderParent();
+  else if (v === 'kid' && STATE.db) {
+    const p = curProfile(); const t = STATE.tab;
+    const inner = t === 'write' && STATE.write ? renderWrite(p) : t === 'list' ? renderList(p) : t === 'badges' ? renderBadges(p)
+      : t === 'coupons' ? renderCoupons(p) : t === 'growth' ? renderGrowth(p) : renderKidHome(p);
+    html = renderKidShell(p, inner);
+  }
+  const busy = STATE.busy ? `<div class="busy" role="status"><span class="ball sm spin"></span> ${esc(STATE.busy)}</div>` : '';
+  root.innerHTML = html + (STATE.modal || '') + busy + (STATE.toast ? `<div class="toast" role="status">${esc(STATE.toast)}</div>` : '');
+}
+let toastTimer = 0;
+function toast(msg) { STATE.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { STATE.toast = ''; const t = document.querySelector('.toast'); if (t) t.remove(); }, 3000); }
+
+/** ===== EVENTS ===== */
+const byId = (arr, id) => (arr || []).find(x => x.id === id);
+const ACTIONS = {
+  retry: () => boot(),
+  lockApp: () => lockApp(),
+  pickProfile: el => pickProfile(el.dataset.id),
+  pickParent: () => { STATE.parentMsg = ''; STATE.view = 'parentLogin'; render(); },
+  pinKey: el => onPinKey(el.dataset.k),
+  backToProfiles: () => dropRole(),
+  tab: el => { if (STATE.write && STATE.tab === 'write') saveDraft(STATE.profileId, STATE.write); STATE.tab = el.dataset.tab; render(); window.scrollTo(0, 0); },
+  reroll: () => { if (!STATE.rerollLeft) return; STATE.rerollLeft--; STATE.topicCards = drawTopics(curProfile()); render(); },
+  startWrite: el => startWrite(el.dataset.id),
+  resumeDraft: () => { STATE.write = loadDraft(STATE.profileId); if (STATE.write) { STATE.tab = 'write'; render(); } },
+  leaveWrite: () => { saveDraft(STATE.profileId, STATE.write); STATE.tab = 'home'; render(); toast('초안을 저장했어요. 홈에서 이어 쓸 수 있어요.'); },
+  submitDraft: () => submitDraft(),
+  rewrite: () => { STATE.write.step = 'edit'; saveDraft(STATE.profileId, STATE.write); render(); const t = document.querySelector('.paper'); if (t) t.focus(); },
+  finishWrite: () => finishWrite(),
+  closeModal: () => { STATE.modal = ''; render(); },
+  closeModalBg: (el, e) => { if (e.target === el) { STATE.modal = ''; render(); } },
+  openWriting: el => {
+    const w = byId(STATE.db.writings, el.dataset.id);
+    if (w.comment && !w.comment.seen) { w.comment.seen = true; api('wSeen', { writingId: w.id }).catch(() => {}); }
+    STATE.modal = renderWritingDetail(w, false); render();
+  },
+  openWritingParent: el => { STATE.modal = renderWritingDetail(byId(STATE.db.writings, el.dataset.id), true); render(); },
+  useCoupon: el => run('보내는 중…', async () => { await api('wCouponRequest', { couponId: el.dataset.id }); await loadKid(false); toast('부모님께 쿠폰 사용을 신청했어요! 📮'); }),
+  approveCoupon: el => parentDo('승인 중…', 'wCouponDecide', { couponId: el.dataset.id, ok: true }, '승인했어요. 쿠폰에 "사용 완료" 도장!'),
+  laterCoupon: el => parentDo('돌려주는 중…', 'wCouponDecide', { couponId: el.dataset.id, ok: false }, '쿠폰을 아이 지갑으로 돌려줬어요. 나중에 다시 신청할 수 있어요.'),
+  parentKid: el => { STATE.parentKid = el.dataset.id; render(); },
+  levelUp: () => changeLevel(1), levelDown: () => changeLevel(-1),
+  resetPin: () => parentDo('초기화 중…', 'wResetPin', { profileId: STATE.parentKid }, '숫자 비밀번호를 지웠어요. 아이가 다음에 들어올 때 새로 만들어요.'),
+  toggleStatus: () => { const k = byId(STATE.db.profiles, STATE.parentKid); parentDo('바꾸는 중…', 'wUpdateProfile', { profileId: k.id, fields: { status: k.status === 'paused' ? 'active' : 'paused' } }, k.status === 'paused' ? `${k.nickname} 시작!` : `${k.nickname} 잠시 쉬기`); },
+  resetDemo: () => { DemoServer.reset(); if (STATE.profileId) clearDraft(STATE.profileId); dropRole(); toast('체험 데이터를 처음 상태로 되돌렸어요.'); },
+  parentLogout: () => lockApp(),
+};
+function changeLevel(d) {
+  const k = byId(STATE.db.profiles, STATE.parentKid); const to = Math.min(6, Math.max(1, k.writingLevel + d));
+  if (to === k.writingLevel) return;
+  parentDo('바꾸는 중…', 'wSetLevel', { profileId: k.id, toLevel: to }, d > 0 ? `${k.nickname} Lv.${to} ${lvInfo(to).name}(으)로 올렸어요!` : `Lv.${to}에서 다시 연습해요.`);
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act]; if (fn) fn(el, e);
+});
+document.addEventListener('submit', e => {
+  const f = e.target; const val = id => (document.getElementById(id) || {}).value || '';
+  if (f.id === 'lockForm') return onLockSubmit(e);
+  e.preventDefault();
+  if (f.id === 'parentForm') return onParentSubmit(e);
+  if (f.id === 'commentForm') {
+    const id = f.dataset.id; const praise = val('cPraise'), question = val('cQuestion');
+    return run('저장 중…', async () => {
+      await api('wComment', { writingId: id, praise, question }); await loadParent();
+      STATE.modal = renderWritingDetail(byId(STATE.db.writings, id), true); toast('댓글을 남겼어요. 아이 홈에 "새 댓글"로 떠요.');
+    });
+  }
+  if (f.id === 'replyForm') {
+    const id = f.dataset.id; const text = val('replyText');
+    return run('보내는 중…', async () => {
+      const g = await api('wReply', { writingId: id, text }); await loadKid(false);
+      STATE.modal = renderWritingDetail(byId(STATE.db.writings, id), false);
+      const b = (g.badges || []).map(x => BADGES.find(y => y.id === x)).filter(Boolean);
+      toast(b.length ? `+2점! 그리고 ${b[0].emoji} ${b[0].name} 뱃지 발견!` : '답장 완료! +2점');
+    });
+  }
+  if (f.id === 'kidForm') {
+    const coupons = [1, 2, 3, 4, 5].map(i => val('cp' + i).trim());
+    if (coupons.some(c => !c)) return toast('쿠폰 5칸을 모두 채워 주세요.');
+    return parentDo('저장 중…', 'wUpdateProfile', { profileId: STATE.parentKid, fields: { nickname: val('kNick'), emoji: val('kEmoji'), grade: val('kGrade'), goal: val('kGoal'), coupons } }, '아이 설정을 저장했어요.');
+  }
+  if (f.id === 'topicForm') {
+    return parentDo('저장 중…', 'wAddTopic', { category: val('tCat'), question: val('tQ'), minLevel: val('tMin'), maxLevel: val('tMax') }, '주제를 추가했어요.');
+  }
+  if (f.id === 'pwForm') {
+    if (val('npw1') !== val('npw2')) return toast('새 비밀번호 두 개가 서로 달라요.');
+    const body = { which: val('pwWhich'), currentPassword: val('cpw'), newPassword: val('npw1') };
+    return run('바꾸는 중…', async () => {
+      const r = await api('changePassword', body);
+      if (r.relogin) { lockApp(); toast('가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요.'); }
+      else toast('부모 비밀번호를 바꿨어요.');
+    });
+  }
+});
+document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 그리고 초안 저장 (전체를 다시 그리면 커서가 튐)
+  const t = e.target; if (!t.dataset || !t.dataset.part || !STATE.write) return;
+  STATE.write.parts[t.dataset.part] = t.value; saveDraft(STATE.profileId, STATE.write);
+  const box = document.getElementById('countBox'); if (box) box.outerHTML = renderCount(STATE.write);
+});
+
+/** 3분 동안 아무것도 안 누르면 프로필 고르기로 (초안은 이미 저장되어 있음) */
+let idleTimer = 0;
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (STATE.roleToken) { dropRole(); toast('3분 동안 쉬어서 자동으로 나갔어요.'); } }, CONFIG.IDLE_MS);
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
+
+boot(); resetIdle();
