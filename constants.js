@@ -46,19 +46,46 @@ const CATEGORIES = {
 };
 
 
-/** 뱃지 사다리 (PRD 3-2). v1.1부터 뱃지는 명예·점수만 (쿠폰은 시즌 사다리 calc.js Season) */
+/** 뱃지 (v1.2): 7묶음 36개. need = [초1~2, 초3~4, 초5~6·중] 학년별 기준 (프로필 학년으로 고름)
+ *  서버 Code.gs의 BADGES와 같은 목록 (~/scratch/badges/gen.py로 함께 만듦). 쿠폰은 시즌 사다리(calc.js Season) */
+const BADGE_GROUPS = [['시작', '🌱'], ['꾸준함', '📚'], ['연속', '🔥'], ['고쳐쓰기', '🔧'], ['생각 넓히기', '🧠'], ['대화', '🗣️'], ['단계', '🏆'], ['숨은', '🎁']];
 const BADGES = [
-  { id: 'firstPen', tier: '입문', emoji: '✏️', name: '첫 펜', cond: '첫 글 완료', points: 10, metric: 'count', need: 1 },
-  { id: 'firstFix', tier: '입문', emoji: '🔁', name: '첫 고쳐쓰기', cond: '힌트 받고 처음 고쳐 씀', points: 10, metric: 'revised', need: 1 },
-  { id: 'three', tier: '입문', emoji: '🌱', name: '3편 완주', cond: '누적 3편', points: 20, metric: 'count', need: 3 },
-  { id: 'bronze', tier: '브론즈', emoji: '🥉', name: '꾸준 브론즈', cond: '주간 목표 1주 달성', points: 30, metric: 'weeks', need: 1 },
-  { id: 'bone', tier: '브론즈', emoji: '🦴', name: '뼈대 브론즈', cond: '체크를 모두 통과한 글 5편', points: 30, metric: 'skeleton', need: 5 },
-  { id: 'silver', tier: '실버', emoji: '🥈', name: '꾸준 실버', cond: '주간 목표 4주 달성', points: 80, metric: 'weeks', need: 4 },
-  { id: 'fixer', tier: '실버', emoji: '🔧', name: '고쳐쓰기 장인', cond: '고쳐서 체크가 늘어난 글 15편', points: 50, metric: 'improved', need: 15 },
-  { id: 'words', tier: '실버', emoji: '📖', name: '어휘 수집가', cond: '연결어 8종류 사용', points: 50, metric: 'connectors', need: 8 },
-  { id: 'gold', tier: '골드', emoji: '🥇', name: '꾸준 골드', cond: '주간 목표 8주 + 한 단계 승급', points: 150, metric: 'weeks', need: 8, needLevelUp: 1 },
-  { id: 'dia', tier: '다이아', emoji: '💎', name: '꾸준 다이아', cond: '주간 목표 16주 + 두 단계 승급', points: 300, metric: 'weeks', need: 16, needLevelUp: 2 },
-  { id: 'secret', tier: '숨은', emoji: '🎁', name: '깜짝 뱃지', cond: '비밀! (힌트: 아빠 질문에 답해 보기)', points: 20, metric: 'replies', need: 3, hidden: true },
+  {id: "firstPen", group: "시작", emoji: "✏️", name: "첫 펜", cond: "첫 글 인정받기", points: 10, metric: "count", need: [1, 1, 1]},
+  {id: "firstFix", group: "시작", emoji: "🔁", name: "첫 고쳐쓰기", cond: "힌트 보고 처음 고쳐 쓰기", points: 10, metric: "revised", need: [1, 1, 1]},
+  {id: "three", group: "시작", emoji: "🌱", name: "새싹 작가", cond: "인정받은 글 {n}편", points: 20, metric: "count", need: [3, 3, 3]},
+  {id: "firstLike", group: "시작", emoji: "👍", name: "첫 칭찬", cond: "부모님 칭찬 댓글 처음 받기", points: 10, metric: "comments", need: [1, 1, 1]},
+  {id: "firstReply", group: "시작", emoji: "💌", name: "첫 답장", cond: "부모님 질문에 처음 답하기", points: 10, metric: "replies", need: [1, 1, 1]},
+  {id: "ten", group: "꾸준함", emoji: "📗", name: "열 편 완성", cond: "인정받은 글 {n}편", points: 30, metric: "count", need: [10, 10, 10]},
+  {id: "thirty", group: "꾸준함", emoji: "📘", name: "책 한 권", cond: "인정받은 글 {n}편", points: 50, metric: "count", need: [20, 30, 30]},
+  {id: "fifty", group: "꾸준함", emoji: "📙", name: "글 부자", cond: "인정받은 글 {n}편", points: 80, metric: "count", need: [40, 50, 60]},
+  {id: "hundred", group: "꾸준함", emoji: "📚", name: "백 편 작가", cond: "인정받은 글 {n}편", points: 150, metric: "count", need: [80, 100, 120]},
+  {id: "days7", group: "꾸준함", emoji: "📅", name: "출석 도장", cond: "글 쓴 날 {n}일", points: 20, metric: "days", need: [5, 7, 7]},
+  {id: "days30", group: "꾸준함", emoji: "🗓️", name: "한 달 출석", cond: "글 쓴 날 {n}일", points: 60, metric: "days", need: [20, 30, 30]},
+  {id: "streak3", group: "연속", emoji: "🔥", name: "불꽃 시작", cond: "{n}일 연속 쓰기", points: 20, metric: "dayStreak", need: [2, 3, 3]},
+  {id: "streak7", group: "연속", emoji: "🚀", name: "일주일 로켓", cond: "{n}일 연속 쓰기", points: 50, metric: "dayStreak", need: [5, 7, 7]},
+  {id: "streak14", group: "연속", emoji: "☄️", name: "혜성 작가", cond: "{n}일 연속 쓰기", points: 100, metric: "dayStreak", need: [10, 14, 14]},
+  {id: "bronze", group: "연속", emoji: "🥉", name: "꾸준 브론즈", cond: "주 목표 {n}주 달성", points: 30, metric: "weeks", need: [1, 1, 1]},
+  {id: "silver", group: "연속", emoji: "🥈", name: "꾸준 실버", cond: "주 목표 {n}주 달성", points: 80, metric: "weeks", need: [4, 4, 4]},
+  {id: "gold", group: "연속", emoji: "🥇", name: "꾸준 골드", cond: "주 목표 {n}주 + 한 단계 승급", points: 150, metric: "weeks", need: [8, 8, 8], needLevelUp: 1},
+  {id: "dia", group: "연속", emoji: "💎", name: "꾸준 다이아", cond: "주 목표 {n}주 + 두 단계 승급", points: 300, metric: "weeks", need: [16, 16, 16], needLevelUp: 2},
+  {id: "fix5", group: "고쳐쓰기", emoji: "🛠️", name: "고쳐쓰기 연습생", cond: "스스로 고쳐 쓴 글 {n}편", points: 20, metric: "revised", need: [3, 5, 5]},
+  {id: "fixer", group: "고쳐쓰기", emoji: "🔧", name: "고쳐쓰기 장인", cond: "고쳐서 체크가 늘어난 글 {n}편", points: 50, metric: "improved", need: [8, 15, 15]},
+  {id: "bone", group: "고쳐쓰기", emoji: "🦴", name: "뼈대 완성", cond: "체크를 모두 통과한 글 {n}편", points: 30, metric: "skeleton", need: [3, 5, 5]},
+  {id: "bone20", group: "고쳐쓰기", emoji: "🏗️", name: "튼튼한 건축가", cond: "체크를 모두 통과한 글 {n}편", points: 80, metric: "skeleton", need: [10, 20, 20]},
+  {id: "words", group: "생각 넓히기", emoji: "📖", name: "어휘 수집가", cond: "연결어 {n}종류 쓰기", points: 30, metric: "connectors", need: [2, 5, 8]},
+  {id: "words12", group: "생각 넓히기", emoji: "🎓", name: "연결어 박사", cond: "연결어 {n}종류 쓰기", points: 80, metric: "connectors", need: [5, 10, 13]},
+  {id: "explorer", group: "생각 넓히기", emoji: "🧭", name: "주제 탐험가", cond: "서로 다른 주제 {n}가지", points: 20, metric: "cats", need: [3, 4, 5]},
+  {id: "rainbow", group: "생각 넓히기", emoji: "🌈", name: "무지개 작가", cond: "서로 다른 주제 {n}가지", points: 60, metric: "cats", need: [5, 7, 9]},
+  {id: "long", group: "생각 넓히기", emoji: "📜", name: "긴 글 도전", cond: "한 편에 {n}자 넘게", points: 30, metric: "long", need: [40, 120, 300]},
+  {id: "chars1k", group: "생각 넓히기", emoji: "✍️", name: "천 글자", cond: "모두 합쳐 {n}자", points: 30, metric: "chars", need: [300, 1000, 3000]},
+  {id: "chars5k", group: "생각 넓히기", emoji: "🖋️", name: "만 글자 작가", cond: "모두 합쳐 {n}자", points: 100, metric: "chars", need: [1500, 5000, 10000]},
+  {id: "talk", group: "대화", emoji: "🗣️", name: "이야기꾼", cond: "부모님 질문에 {n}번 답하기", points: 30, metric: "replies", need: [3, 5, 8]},
+  {id: "likes", group: "대화", emoji: "💖", name: "칭찬 부자", cond: "칭찬 댓글 {n}개 받기", points: 40, metric: "comments", need: [5, 10, 15]},
+  {id: "level1", group: "단계", emoji: "⬆️", name: "첫 승급", cond: "글쓰기 단계 한 번 올라가기", points: 50, metric: "levelUps", need: [1, 1, 1]},
+  {id: "level2", group: "단계", emoji: "🏅", name: "두 번 승급", cond: "글쓰기 단계 두 번 올라가기", points: 100, metric: "levelUps", need: [2, 2, 2]},
+  {id: "secret", group: "숨은", emoji: "⚾", name: "만루 작가", cond: "비밀! (힌트: 하루를 꽉 채워 써 보기)", points: 30, metric: "full3", need: [1, 1, 1], hidden: true},
+  {id: "weekend", group: "숨은", emoji: "🌞", name: "주말 작가", cond: "비밀! (힌트: 쉬는 날에도 한 편)", points: 20, metric: "weekend", need: [2, 3, 4], hidden: true},
+  {id: "night", group: "숨은", emoji: "🌟", name: "초과 달성", cond: "비밀! (힌트: 한 주에 목표보다 더 많이)", points: 30, metric: "overWeeks", need: [1, 1, 1], hidden: true},
 ];
 
 /** 연결어: 성장 그래프 "어휘 수집가"용 */

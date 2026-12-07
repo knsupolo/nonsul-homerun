@@ -292,17 +292,21 @@ function renderWritingDetail(w, forParent) {
 
 /** ===== 뱃지 진열장 ===== */
 function renderBadges(p) {
-  const tiers = ['입문', '브론즈', '실버', '골드', '다이아', '숨은'];
-  return `<h2 class="display">뱃지 진열장</h2><p class="sub">잘 쓴 글보다 <b>빠지지 않고 쓴 것</b>에 주는 뱃지예요. 쿠폰은 🎟️ 쿠폰 탭의 시즌 사다리에서!</p>` + tiers.map(tier => {
-    const items = BADGES.filter(b => b.tier === tier).map(b => {
-      const got = STATE.db.badgeLog.find(x => x.profileId === p.id && x.badgeId === b.id);
-      const pr = badgeProgress(p.id, b); const secret = b.hidden && !got;
-      return `<div class="badge ${got ? 'got' : ''}"><span class="b-emoji">${secret ? '❓' : b.emoji}</span><b>${secret ? '숨은 뱃지' : b.name}</b>
-        <span class="sub small">${esc(b.cond)}</span>
-        ${got ? `<span class="tag ok">${fmtDate(got.date)} 받음</span>` : `${bar(pr.pct, 'gold')}<span class="sub small">${pr.text}</span>`}
-</div>`;
+  const band = Calc.band(p); const bandName = ['초1~2', '초3~4', '초5~6'][band];
+  const mine = BADGES.filter(b => STATE.db.badgeLog.some(x => x.profileId === p.id && x.badgeId === b.id)).length;
+  return `<h2 class="display">뱃지 진열장 <span class="sub small">${mine}/${BADGES.length}개</span></h2>
+    <p class="sub">잘 쓴 글보다 <b>빠지지 않고 쓴 것</b>에 주는 뱃지예요. ${bandName} 기준이에요. 쿠폰은 🎟️ 쿠폰 탭에서!</p>` + BADGE_GROUPS.map(([group, icon]) => {
+    const list = BADGES.filter(b => b.group === group);
+    const got = list.filter(b => STATE.db.badgeLog.some(x => x.profileId === p.id && x.badgeId === b.id)).length;
+    const items = list.map(b => {
+      const g = STATE.db.badgeLog.find(x => x.profileId === p.id && x.badgeId === b.id);
+      const pr = badgeProgress(p.id, b); const secret = b.hidden && !g;
+      const cond = b.cond.replace('{n}', Calc.need(STATE.db, p.id, b).toLocaleString());
+      return `<div class="badge ${g ? 'got' : ''}"><span class="b-emoji">${secret ? '❓' : b.emoji}</span><b>${secret ? '숨은 뱃지' : b.name}</b>
+        <span class="sub small">${esc(cond)}</span>
+        ${g ? `<span class="tag ok">${fmtDate(g.date)} 받음</span>` : `${bar(pr.pct, 'gold')}<span class="sub small">${pr.text}</span>`}</div>`;
     }).join('');
-    return `<h3 class="tier">${tier}</h3><div class="badge-grid">${items}</div>`;
+    return `<h3 class="tier">${icon} ${group} <span class="sub small">${got}/${list.length}</span></h3><div class="badge-grid">${items}</div>`;
   }).join('');
 }
 
@@ -416,8 +420,8 @@ function renderParent() {
         <p class="lbl">보상 이름 (앞에 이모지 + 띄어쓰기 + 이름)</p>
         <div class="grid2"><label>간식 쿠폰 (필수)<input id="rwSnack" class="input" value="${esc(rw.snack)}" maxlength="30"></label>
         <label>게임 쿠폰 (비우면 간식)<input id="rwGame" class="input" value="${esc(rw.game)}" maxlength="30"></label>
-        <label>1달 연속<input id="rwChicken" class="input" value="${esc(rw.chicken)}" maxlength="30"></label>
-        <label>2달 연속<input id="rwBig" class="input" value="${esc(rw.big)}" maxlength="30"></label></div>
+        <label>연속 2주·3주·1달<input id="rwBig" class="input" value="${esc(rw.big)}" maxlength="30"></label>
+        <label>연속 2달<input id="rwChicken" class="input" value="${esc(rw.chicken)}" maxlength="30"></label></div>
         <label>최종 보상 (여러 개면 쉼표로 → 아이가 골라요)<input id="rwFinal" class="input" value="${esc(rw.final.join(', '))}" maxlength="130"></label>
         <label>업그레이드 (최종과 같은 순서로)<input id="rwUp" class="input" value="${esc(rw.upgrade.join(', '))}" maxlength="130"></label>
         <button class="btn btn-main">설정 저장</button>

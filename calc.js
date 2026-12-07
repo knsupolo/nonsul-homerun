@@ -29,8 +29,22 @@ const Calc = {
     Calc.kidWritings(db, pid).forEach(w => { const m = mondayOf(w.date); per[m] = (per[m] || 0) + 1; });
     return Object.values(per).filter(n => n >= p.goal).length;
   },
+  /** 학년 구간: 0 = 초1~2, 1 = 초3~4, 2 = 초5~6·중학생 (뱃지 기준 고르기) */
+  band(p) { const g = String((p && p.grade) || ''); const n = parseInt(g.replace(/\D/g, ''), 10) || 6; return g.includes('중') ? 2 : n <= 2 ? 0 : n <= 4 ? 1 : 2; },
+  need: (db, pid, b) => b.need[Calc.band(Calc.profile(db, pid))],
   metric(db, pid, m) {
     const ws = Calc.kidWritings(db, pid);
+    const dates = [...new Set(ws.map(w => w.date))].sort();
+    if (m === 'days') return dates.length;
+    if (m === 'dayStreak') { let best = 0, cur = 0, prev = ''; dates.forEach(d => { cur = prev && addDays(prev, 1) === d ? cur + 1 : 1; best = Math.max(best, cur); prev = d; }); return best; }
+    if (m === 'cats') return new Set(ws.map(w => ((db.topics || []).find(t => t.id === w.topicId) || {}).cat).filter(Boolean)).size;
+    if (m === 'long') return ws.reduce((n, w) => Math.max(n, w.charCount || 0), 0);
+    if (m === 'chars') return ws.reduce((n, w) => n + (w.charCount || 0), 0);
+    if (m === 'comments') return Calc.comments(db, pid).length;
+    if (m === 'levelUps') return Calc.levelUps(db, pid);
+    if (m === 'full3') { const c = {}; ws.forEach(w => { c[w.date] = (c[w.date] || 0) + 1; }); return Object.values(c).filter(n => n >= 3).length; }
+    if (m === 'weekend') return ws.filter(w => [0, 6].includes(new Date(w.date + 'T00:00').getDay())).length;
+    if (m === 'overWeeks') { const p = Calc.profile(db, pid); const c = {}; ws.forEach(w => { const k = mondayOf(w.date); c[k] = (c[k] || 0) + 1; }); return Object.values(c).filter(n => n > p.goal).length; }
     if (m === 'count') return ws.length;
     if (m === 'revised') return ws.filter(w => w.revised).length;
     if (m === 'improved') return ws.filter(w => w.improved).length;
@@ -42,12 +56,14 @@ const Calc = {
   },
   levelUps: (db, pid) => db.levelLog.filter(x => x.profileId === pid && x.to > x.from).length,
   badgeProgress(db, pid, b) {
-    const v = Math.min(Calc.metric(db, pid, b.metric), b.need); const ups = Calc.levelUps(db, pid);
-    const unit = { count: '편', revised: '번', improved: '편', skeleton: '편', connectors: '종', weeks: '주', replies: '번' }[b.metric];
-    let pct = v / b.need * 100, text = `${v}/${b.need}${unit}`;
+    const need = Calc.need(db, pid, b);
+    const v = Math.min(Calc.metric(db, pid, b.metric), need); const ups = Calc.levelUps(db, pid);
+    const unit = { count: '편', revised: '편', improved: '편', skeleton: '편', connectors: '종', weeks: '주', replies: '번', days: '일', dayStreak: '일', cats: '가지',
+      long: '자', chars: '자', comments: '개', levelUps: '번', full3: '번', weekend: '편', overWeeks: '주' }[b.metric] || '';
+    let pct = v / need * 100, text = `${v.toLocaleString()}/${need.toLocaleString()}${unit}`;
     if (b.needLevelUp) { pct = pct * 0.8 + Math.min(ups / b.needLevelUp, 1) * 20; text += ` · 승급 ${Math.min(ups, b.needLevelUp)}/${b.needLevelUp}`; }
-    const done = v >= b.need && (!b.needLevelUp || ups >= b.needLevelUp);
-    const left = v < b.need ? `${b.need - v}${unit} 남음` : `승급 ${b.needLevelUp - ups}번 남음`;
+    const done = v >= need && (!b.needLevelUp || ups >= b.needLevelUp);
+    const left = v < need ? `${(need - v).toLocaleString()}${unit} 남음` : `승급 ${b.needLevelUp - ups}번 남음`;
     return { pct: done ? 100 : Math.min(pct, 99), text, done, left };
   },
   hasBadge: (db, pid, id) => db.badgeLog.some(x => x.profileId === pid && x.badgeId === id),
@@ -87,7 +103,8 @@ const Calc = {
  */
 const DAILY_MAX = 3;
 const COUNT_EVERY = 10;
-const STREAK_STEPS = [{ at: 2, key: 'snack', label: '2주 연속' }, { at: 3, key: 'game', label: '3주 연속' }, { at: 4, key: 'chicken', label: '1달 연속' }, { at: 8, key: 'big', label: '2달 연속' }];
+// 연속 보상: 2주·3주·1달 = 게임 1시간(big), 2달 = 치킨 데이(chicken)
+const STREAK_STEPS = [{ at: 2, key: 'big', label: '2주 연속' }, { at: 3, key: 'big', label: '3주 연속' }, { at: 4, key: 'big', label: '1달 연속' }, { at: 8, key: 'chicken', label: '2달 연속' }];
 const rewardTitle = (rw, key) => key === 'game' ? (rw.game || rw.snack) : key === 'big' ? (rw.big || rw.snack) : (rw[key] || rw.snack);
 const countKey = at => (at / COUNT_EVERY) % 2 === 1 ? 'snack' : 'game';
 
