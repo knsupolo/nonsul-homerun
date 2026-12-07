@@ -46,18 +46,18 @@ const CATEGORIES = {
 };
 
 
-/** 뱃지 사다리 (PRD 3-2). couponSlot = 그 아이 쿠폰 몇 번째 칸 */
+/** 뱃지 사다리 (PRD 3-2). v1.1부터 뱃지는 명예·점수만 (쿠폰은 시즌 사다리 calc.js Season) */
 const BADGES = [
   { id: 'firstPen', tier: '입문', emoji: '✏️', name: '첫 펜', cond: '첫 글 완료', points: 10, metric: 'count', need: 1 },
   { id: 'firstFix', tier: '입문', emoji: '🔁', name: '첫 고쳐쓰기', cond: '힌트 받고 처음 고쳐 씀', points: 10, metric: 'revised', need: 1 },
-  { id: 'three', tier: '입문', emoji: '🌱', name: '3편 완주', cond: '누적 3편', points: 20, metric: 'count', need: 3, couponSlot: 1 },
-  { id: 'bronze', tier: '브론즈', emoji: '🥉', name: '꾸준 브론즈', cond: '주간 목표 1주 달성', points: 30, metric: 'weeks', need: 1, couponSlot: 2 },
+  { id: 'three', tier: '입문', emoji: '🌱', name: '3편 완주', cond: '누적 3편', points: 20, metric: 'count', need: 3 },
+  { id: 'bronze', tier: '브론즈', emoji: '🥉', name: '꾸준 브론즈', cond: '주간 목표 1주 달성', points: 30, metric: 'weeks', need: 1 },
   { id: 'bone', tier: '브론즈', emoji: '🦴', name: '뼈대 브론즈', cond: '체크를 모두 통과한 글 5편', points: 30, metric: 'skeleton', need: 5 },
-  { id: 'silver', tier: '실버', emoji: '🥈', name: '꾸준 실버', cond: '주간 목표 4주 달성', points: 80, metric: 'weeks', need: 4, couponSlot: 3 },
+  { id: 'silver', tier: '실버', emoji: '🥈', name: '꾸준 실버', cond: '주간 목표 4주 달성', points: 80, metric: 'weeks', need: 4 },
   { id: 'fixer', tier: '실버', emoji: '🔧', name: '고쳐쓰기 장인', cond: '고쳐서 체크가 늘어난 글 15편', points: 50, metric: 'improved', need: 15 },
   { id: 'words', tier: '실버', emoji: '📖', name: '어휘 수집가', cond: '연결어 8종류 사용', points: 50, metric: 'connectors', need: 8 },
-  { id: 'gold', tier: '골드', emoji: '🥇', name: '꾸준 골드', cond: '주간 목표 8주 + 한 단계 승급', points: 150, metric: 'weeks', need: 8, needLevelUp: 1, couponSlot: 4 },
-  { id: 'dia', tier: '다이아', emoji: '💎', name: '꾸준 다이아', cond: '주간 목표 16주 + 두 단계 승급', points: 300, metric: 'weeks', need: 16, needLevelUp: 2, couponSlot: 5 },
+  { id: 'gold', tier: '골드', emoji: '🥇', name: '꾸준 골드', cond: '주간 목표 8주 + 한 단계 승급', points: 150, metric: 'weeks', need: 8, needLevelUp: 1 },
+  { id: 'dia', tier: '다이아', emoji: '💎', name: '꾸준 다이아', cond: '주간 목표 16주 + 두 단계 승급', points: 300, metric: 'weeks', need: 16, needLevelUp: 2 },
   { id: 'secret', tier: '숨은', emoji: '🎁', name: '깜짝 뱃지', cond: '비밀! (힌트: 아빠 질문에 답해 보기)', points: 20, metric: 'replies', need: 3, hidden: true },
 ];
 

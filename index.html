@@ -165,6 +165,19 @@
     /* 서버와 통신 중 표시 (그동안 다른 버튼은 못 누름) */
     .busy{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(10,15,30,.25);font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
     .spin{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+    /* v1.1 시즌 보상제 */
+    .week-dots i.half{background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+    .reward .rw{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;margin:8px 0} .reward .rw .meter{grid-column:1/-1}
+    .ladders{display:grid;gap:12px;margin:10px 0} @media(min-width:900px){.ladders{grid-template-columns:1fr 1fr}.ladders .final-card{grid-column:1/-1}}
+    .ladder{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+    .ladder li{display:grid;grid-template-columns:34px 72px 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;opacity:.6}
+    .ladder li .st-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:light-dark(#edeae0,#262a36)}
+    .ladder li.got{opacity:1} .ladder li.got .st-dot{background:var(--ok);color:#fff;font-weight:800}
+    .ladder li.now{opacity:1;background:light-dark(#fff8e1,#2d2812);outline:2px solid var(--gold)}
+    .final-card.got{border:2px solid var(--gold)} .final-card .up{margin-top:8px}
+    .choices{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+    .confirm-box{margin-top:12px;border:2px solid var(--ok)} .ladders h4,.confirm-box h4{margin:0 0 4px;font-size:17px}
+    .topic[disabled]{opacity:.45;cursor:not-allowed}
   </style>
 </head>
 <body>

@@ -16,12 +16,14 @@ const charLen = parts => Object.values(parts || {}).join('').replace(/\s/g, '').
 const findConnectors = parts => { const t = Object.values(parts || {}).join(' '); return CONNECTORS.filter(c => t.includes(c)); };
 
 const Calc = {
-  kidWritings: (db, pid) => db.writings.filter(w => w.profileId === pid && !w.extra),
+  kidWritings: (db, pid) => db.writings.filter(w => w.profileId === pid && w.state === 'done'),   // 부모가 인정한 글만
   passed: w => { const d = w.drafts[w.drafts.length - 1]; const c = (d && d.checks) || {}; const n = Object.keys(c).length; return n === 0 || countTrue(c) === n; },
   comments: (db, pid) => db.writings.filter(w => w.profileId === pid && w.comment).map(w => w.comment),
   profile: (db, pid) => db.profiles.find(x => x.id === pid),
 
   weekCount(db, pid) { const m = mondayOf(todayStr()); return Calc.kidWritings(db, pid).filter(w => w.date >= m).length; },
+  weekPending(db, pid) { const m = mondayOf(todayStr()); return db.writings.filter(w => w.profileId === pid && w.state === 'pending' && w.date >= m).length; },
+  todayCount: (db, pid) => db.writings.filter(w => w.profileId === pid && w.date === todayStr() && w.state !== 'practice').length,
   goalWeeks(db, pid) {
     const p = Calc.profile(db, pid); const per = {};
     Calc.kidWritings(db, pid).forEach(w => { const m = mondayOf(w.date); per[m] = (per[m] || 0) + 1; });
@@ -75,5 +77,51 @@ const Calc = {
     const recent = ws.filter(w => w.date >= addDays(todayStr(), -28));
     const skeleton = recent.length ? Math.round(recent.filter(Calc.passed).length / recent.length * 100) : 0;
     return { weeks, skeleton, ready: weeks >= 4 && skeleton >= 70, pct: Math.min(weeks / 4, 1) * 50 + Math.min(skeleton / 70, 1) * 50 };
+  },
+};
+
+
+/**
+ * 시즌 보상제 v1.1 (서버 Code.gs의 seasonStatus_·seasonAward_와 같은 규칙)
+ * - 부모가 인정한 글만 셈. 누적 10편마다 쿠폰(간식↔게임), 연속 2·3·4·8주 쿠폰, 최종(누적+목표 주), 연속 upStreak주면 업그레이드
+ */
+const DAILY_MAX = 3;
+const COUNT_EVERY = 10;
+const STREAK_STEPS = [{ at: 2, key: 'snack', label: '2주 연속' }, { at: 3, key: 'game', label: '3주 연속' }, { at: 4, key: 'chicken', label: '1달 연속' }, { at: 8, key: 'big', label: '2달 연속' }];
+const rewardTitle = (rw, key) => key === 'game' ? (rw.game || rw.snack) : key === 'big' ? (rw.big || rw.snack) : (rw[key] || rw.snack);
+const countKey = at => (at / COUNT_EVERY) % 2 === 1 ? 'snack' : 'game';
+
+const Season = {
+  status(db, pid) {
+    const s = db.season; const p = Calc.profile(db, pid); const today = todayStr();
+    const rest = p.restWeeks || [];
+    const done = db.writings.filter(w => w.profileId === pid && w.state === 'done' && w.date >= s.start && w.date <= s.end).map(w => w.date);
+    const last = today < s.end ? today : s.end; const thisMon = mondayOf(today);
+    let cur = 0, best = 0, goalWeeks = 0; const weeks = [];
+    if (today >= s.start) {
+      for (let m = mondayOf(s.start); m <= mondayOf(last); m = addDays(m, 7)) {
+        const e = addDays(m, 7); const n = done.filter(d => d >= m && d < e).length;
+        const wk = { monday: m, n, met: n >= p.goal, rest: rest.includes(m), now: m === thisMon };
+        if (wk.met) { cur++; goalWeeks++; best = Math.max(best, cur); }
+        else if (wk.rest || wk.now) { /* 휴식권 주·진행 중인 이번 주는 끊지 않음 */ }
+        else cur = 0;
+        weeks.push(wk);
+      }
+    }
+    const restUsed = rest.filter(m => m >= mondayOf(s.start) && m <= s.end).length;
+    const mine = db.coupons.filter(c => c.profileId === pid && c.season === s.id);
+    const got = (kind, step) => mine.find(c => c.kind === kind && c.step === String(step));
+    const rw = p.rewards; const count = done.length;
+    const nextAt = (Math.floor(count / COUNT_EVERY) + 1) * COUNT_EVERY;
+    const countLadder = [];
+    for (let at = COUNT_EVERY; at <= Math.max(nextAt + COUNT_EVERY, s.finalCount); at += COUNT_EVERY) countLadder.push({ at, title: rewardTitle(rw, countKey(at)), got: !!got('count', at) || count >= at });
+    const streakLadder = STREAK_STEPS.map(x => ({ ...x, title: rewardTitle(rw, x.key), got: !!got('streak', x.at) || best >= x.at }));
+    const nextStreak = streakLadder.find(x => !x.got);
+    const thisWeek = weeks.find(w => w.now) || { n: 0 };
+    return { season: s, count, cur, best, goalWeeks, weeks, restUsed, restLeft: Math.max(0, s.rest - restUsed), thisWeek,
+      nextCount: { at: nextAt, left: nextAt - count, title: rewardTitle(rw, countKey(nextAt)) }, nextStreak, countLadder, streakLadder,
+      finalOk: count >= s.finalCount && goalWeeks >= s.finalWeeks, up: best >= s.upStreak,
+      finalCoupon: mine.find(c => c.kind === 'final') || null,
+      started: today >= s.start, ended: today > s.end };
   },
 };

@@ -8,15 +8,16 @@ const DUMMY_PROFILES = [
   { id: 'p1', role: 'child', nickname: '첫째', emoji: '🦁', grade: '초6', color: '#2348c9',
     writingLevel: 3, goal: 4, status: 'active', pin: '1234', points: 1240,
     interests: ['baseball', 'movie', 'food', 'badminton'], wide: ['school', 'society'],
-    coupons: ['🍙 편의점 간식', '🍙 편의점 간식', '🎮 게임 1시간', '🍗 치킨 1마리', '⚾ 야구 배팅장'] },
+    rewards: { snack: '🍪 간식 1,000원', game: '🎮 게임 30분', chicken: '🍗 치킨 데이', big: '🎮 게임 1시간', final: ['⚾ 야구 배팅장'], upgrade: ['🏟️ 야구 경기 직관'] }, restWeeks: [] },
   { id: 'p2', role: 'child', nickname: '둘째', emoji: '⚽', grade: '초4', color: '#e07b00',
     writingLevel: 2, goal: 3, status: 'paused', pin: '1234', points: 0,
     interests: ['soccer', 'jumprope', 'food', 'song'], wide: ['school'],
-    coupons: ['🍪 간식', '🍪 간식', '🎤 노래 고르기', '🍫 좋아하는 간식 큰 것', '⚽ 축구 같이 하기'] },
+    rewards: { snack: '🍪 간식 1,000원', game: '🎮 게임 30분', chicken: '🍗 치킨 데이', big: '🎮 게임 1시간', final: ['⚾ 야구 배팅장'], upgrade: ['🏟️ 야구 경기 직관'] }, restWeeks: [] },
   { id: 'p3', role: 'child', nickname: '셋째', emoji: '🐰', grade: '초1', color: '#d63384',
     writingLevel: 1, goal: 2, status: 'paused', pin: '1234', points: 0,
     interests: ['swimming', 'badminton', 'song', 'icecream', 'chocolate'], wide: [],
-    coupons: ['🍦 아이스크림', '🍫 초콜릿', '🎤 노래 고르기', '🍨 아이스크림 큰 것', '🐶 동물카페 가기'] },
+    rewards: { snack: '🍪 간식 1,000원', game: '', chicken: '🍗 치킨 데이', big: '🍦 간식 2,000원',
+      final: ['🐱 고양이 카페', '🐶 강아지 카페', '🦜 다른 동물 카페'], upgrade: ['🐱 고양이 카페 + 🍦 아이스크림', '🐶 강아지 카페 + 🍦 아이스크림', '🦜 다른 동물 카페 + 🍦 아이스크림'] }, restWeeks: [] },
 ];
 
 /** 주제 은행: minLv~maxLv 범위의 아이에게만 나옴 */

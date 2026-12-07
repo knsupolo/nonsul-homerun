@@ -1,5 +1,5 @@
 /**
- * 논술홈런 — 앱 동작 (app.js) v1.0
+ * 논술홈런 — 앱 동작 (app.js) v1.1 (시즌 보상제: 하루 3편·부모 인정·누적/연속 쿠폰)
  * - 섹션: CONFIG / STATE / STORAGE / API / 계산 연결 / 흐름(잠금·프로필·쓰기·부모) / RENDER 연결 / EVENTS
  * - CONFIG.GAS_URL이 비어 있으면 체험판(demo-server.js), 채우면 진짜 서버(Code.gs)와 통신
  * - 입장권 3종: 가족(기기에 기억) → 아이(PIN) / 부모(부모 비밀번호). 아이·부모 입장권은 기기에 저장하지 않음
@@ -11,6 +11,7 @@ const CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec',                       // ← 구글 스크립트 웹앱 주소(…/exec)를 여기에. 비밀값 아님(보안은 비밀번호가 지킴)
   TOKEN_KEY: 'nonsul_token',         // 가족 입장권 보관 이름
   DRAFT_KEY: 'nonsul_draft_',        // 쓰다 만 글(초안) 보관 이름 + 프로필 id
+  SEEN_KEY: 'nonsul_seen_cp_',       // 이미 알려 준 쿠폰 id 목록 + 프로필 id (새 쿠폰 알림용)
   IDLE_MS: 3 * 60 * 1000,            // 3분 동안 아무것도 안 누르면 프로필 고르기로 (형제끼리 못 보게)
   TIMEOUT: 30000, AI_TIMEOUT: 60000,
 };
@@ -83,6 +84,9 @@ const growthStats = pid => Calc.growth(STATE.db, pid);
 const levelReadiness = pid => Calc.readiness(STATE.db, pid);
 const commentsForKid = pid => Calc.comments(STATE.db, pid);
 const curProfile = () => STATE.db && Calc.profile(STATE.db, STATE.profileId);
+const seasonInfo = pid => Season.status(STATE.db, pid);
+const weekPendingOf = pid => Calc.weekPending(STATE.db, pid);
+const todayCountOf = pid => Calc.todayCount(STATE.db, pid);
 
 /** 주제 카드 3장: 관심사 2 + 넓히기 1 (넓히기 없으면 관심사 3), 최근 2주에 쓴 주제는 빼기 */
 function drawTopics(p) {
@@ -112,15 +116,16 @@ async function boot() {
     STATE.view = 'error'; STATE.lockMsg = err.message; render();
   }
 }
-async function showProfiles() {
+async function showProfiles(soft) {
   const r = await api('profiles'); STATE.profiles = r.profiles;
+  if (soft && STATE.view !== 'profiles') return;   // 그사이 아이가 벌써 프로필을 눌렀으면 화면을 되돌리지 않음
   STATE.view = 'profiles'; STATE.modal = ''; render();
 }
 function dropRole() { // 아이·부모 입장권 버리고 프로필 고르기로
   if (STATE.write && STATE.profileId) saveDraft(STATE.profileId, STATE.write);
   STATE.roleToken = ''; STATE.role = ''; STATE.profileId = ''; STATE.write = null; STATE.db = null; STATE.modal = '';
   STATE.view = 'profiles'; render();
-  showProfiles().catch(handleError);
+  showProfiles(true).catch(handleError);
 }
 function onLockSubmit(e) {
   e.preventDefault();
@@ -174,7 +179,15 @@ async function loadKid(first) {
   if (first) {
     STATE.view = 'kid'; STATE.tab = 'home'; STATE.rerollLeft = 1; STATE.topicCards = drawTopics(p);
     const dr = loadDraft(p.id); STATE.write = dr && dr.topicId && dr.level === p.writingLevel ? dr : null;
+    showNewCoupons(p.id);
   }
+}
+/** 부모님이 인정해서 새로 생긴 쿠폰이 있으면 들어올 때 한 번 알려 줌 */
+function showNewCoupons(pid) {
+  let seen = []; try { seen = JSON.parse(getItem(CONFIG.SEEN_KEY + pid) || '[]'); } catch (e) { seen = []; }
+  const fresh = STATE.db.coupons.filter(c => c.profileId === pid && (c.status === 'owned' || c.status === 'choose') && !seen.includes(c.id));
+  if (fresh.length) STATE.modal = renderNewCoupons(fresh);
+  setItem(CONFIG.SEEN_KEY + pid, JSON.stringify(STATE.db.coupons.filter(c => c.profileId === pid).map(c => c.id)));
 }
 
 /** ===== 쓰기 흐름 ===== */
@@ -201,7 +214,7 @@ function finishWrite() {
     const g = await api('wFinish', { writingId: STATE.write.writingId });
     clearDraft(STATE.profileId); STATE.write = null; STATE.tab = 'home';
     await loadKid(false); STATE.topicCards = drawTopics(curProfile());
-    STATE.modal = renderCelebrate({ ...g, badges: g.badges.map(id => BADGES.find(b => b.id === id)).filter(Boolean) });
+    STATE.modal = renderCelebrate(g);
     window.scrollTo(0, 0);
   });
 }
@@ -277,6 +290,17 @@ const ACTIONS = {
   approveCoupon: el => parentDo('승인 중…', 'wCouponDecide', { couponId: el.dataset.id, ok: true }, '승인했어요. 쿠폰에 "사용 완료" 도장!'),
   laterCoupon: el => parentDo('돌려주는 중…', 'wCouponDecide', { couponId: el.dataset.id, ok: false }, '쿠폰을 아이 지갑으로 돌려줬어요. 나중에 다시 신청할 수 있어요.'),
   parentKid: el => { STATE.parentKid = el.dataset.id; render(); },
+  confirmWriting: el => run('인정하는 중…', async () => {
+    const r = await api('wConfirm', { writingId: el.dataset.id }); await loadParent(); STATE.modal = '';
+    const b = (r.badges || []).map(x => badgeById(x)).filter(Boolean);
+    toast(['인정했어요! +10점', b.length ? `뱃지 ${b.map(x => x.emoji + x.name).join(', ')}` : '', r.coupons.length ? `쿠폰 ${r.coupons.join(', ')}` : ''].filter(Boolean).join(' · '));
+  }),
+  toggleRest: el => run('바꾸는 중…', async () => {
+    const r = await api('wRest', { profileId: STATE.parentKid, monday: el.dataset.m, on: !!el.dataset.on }); await loadParent();
+    toast(el.dataset.on ? `휴식권을 썼어요. 이 주는 연속이 안 끊겨요.${r.coupons.length ? ' 쿠폰: ' + r.coupons.join(', ') : ''}` : '휴식권을 돌려받았어요.');
+  }),
+  chooseCoupon: el => run('고르는 중…', async () => { await api('wCouponChoose', { couponId: el.dataset.id, index: Number(el.dataset.i) }); await loadKid(false); toast('골랐어요! 방학에 쿠폰 쓰기를 눌러요 🎉'); }),
+  goCoupons: () => { STATE.modal = ''; STATE.tab = 'coupons'; render(); window.scrollTo(0, 0); },
   levelUp: () => changeLevel(1), levelDown: () => changeLevel(-1),
   resetPin: () => parentDo('초기화 중…', 'wResetPin', { profileId: STATE.parentKid }, '숫자 비밀번호를 지웠어요. 아이가 다음에 들어올 때 새로 만들어요.'),
   toggleStatus: () => { const k = byId(STATE.db.profiles, STATE.parentKid); parentDo('바꾸는 중…', 'wUpdateProfile', { profileId: k.id, fields: { status: k.status === 'paused' ? 'active' : 'paused' } }, k.status === 'paused' ? `${k.nickname} 시작!` : `${k.nickname} 잠시 쉬기`); },
@@ -315,9 +339,19 @@ document.addEventListener('submit', e => {
     });
   }
   if (f.id === 'kidForm') {
-    const coupons = [1, 2, 3, 4, 5].map(i => val('cp' + i).trim());
-    if (coupons.some(c => !c)) return toast('쿠폰 5칸을 모두 채워 주세요.');
-    return parentDo('저장 중…', 'wUpdateProfile', { profileId: STATE.parentKid, fields: { nickname: val('kNick'), emoji: val('kEmoji'), grade: val('kGrade'), goal: val('kGoal'), coupons } }, '아이 설정을 저장했어요.');
+    const list = v => v.split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    const rewards = { snack: val('rwSnack').trim(), game: val('rwGame').trim(), chicken: val('rwChicken').trim(), big: val('rwBig').trim(), final: list(val('rwFinal')), upgrade: list(val('rwUp')) };
+    if (!rewards.snack) return toast('간식 쿠폰 이름은 꼭 있어야 해요.');
+    if (!rewards.final.length) return toast('최종 보상을 하나 이상 적어 주세요.');
+    return parentDo('저장 중…', 'wUpdateProfile', { profileId: STATE.parentKid, fields: { nickname: val('kNick'), emoji: val('kEmoji'), grade: val('kGrade'), goal: val('kGoal'), rewards } }, '아이 설정을 저장했어요.');
+  }
+  if (f.id === 'rejectForm') {
+    const id = f.dataset.id; const reason = val('rejectText');
+    return run('돌려보내는 중…', async () => { await api('wReject', { writingId: id, reason }); await loadParent(); STATE.modal = ''; toast('아이에게 "다시 써 보자"로 보냈어요.'); });
+  }
+  if (f.id === 'seasonForm') {
+    const body = { name: val('sName'), start: val('sStart'), end: val('sEnd'), finalCount: val('sCount'), finalWeeks: val('sWeeks'), upStreak: val('sUp'), rest: val('sRest') };
+    return parentDo('저장 중…', 'wSetSeason', body, '시즌 설정을 저장했어요.');
   }
   if (f.id === 'topicForm') {
     return parentDo('저장 중…', 'wAddTopic', { category: val('tCat'), question: val('tQ'), minLevel: val('tMin'), maxLevel: val('tMax') }, '주제를 추가했어요.');
