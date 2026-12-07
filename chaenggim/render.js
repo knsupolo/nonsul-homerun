@@ -157,7 +157,7 @@ function kioskDepart(pid, now) {
 function renderTopbar() {
   const p = me();
   const isParent = p.role === 'parent';
-  if (isBB(p)) { $('topbar').innerHTML = bbTopbar(p); return; } // ⚾ 야구 테마: 전광판
+  if (isBB(p)) { $('topbar').innerHTML = bbTopbar(p); return; } // 🏟️ 종목 테마: 전광판
   $('topbar').innerHTML = `
   <div class="flex items-center justify-between h-16 gap-3">
     <button class="btn btn-ghost btn-sm whitespace-nowrap" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
@@ -173,7 +173,7 @@ function renderTabbar() {
   const p = me();
   const tabs = p.role === 'parent'
     ? [['inbox', '📥', '확인함', inboxCount()], ['kids', '📅', '주간 플래너', 0], ['setup', '🛠️', '설정', 0]]
-    : [['today', '☀️', '오늘', 0], ['plan', '🧭', '내일 계획', DATA.planStatus === 'draft' ? 1 : 0], ['week', '📅', '주간 플래너', 0], ['me', '⭐', '내 기록', 0]];
+    : [['today', '☀️', '오늘', 0], ['plan', '🧭', '내일 계획', DATA.planStatus === 'draft' ? 1 : 0], ['week', '📅', '플래너', 0], ['shop', '🛍️', '상점', 0], ['me', '⭐', '내 기록', 0]];
   $('tabbar').innerHTML = `<div class="tabbar-in">${tabs.map(([id, ico, label, n]) => `
     <button class="tab" data-act="tab" data-id="${id}" ${STATE.tab === id ? 'aria-current="page"' : ''}>
       <span class="ico">${ico}</span>${label}${n ? `<span class="dot">${n}</span>` : ''}
@@ -201,7 +201,7 @@ function pageToday() {
       ${tomorrowMini(p.id)}
     </div>
     <div>
-      <h2 class="display text-2xl mb-3 bb-on-grass">${isBB(p) ? '⚾ 오늘 타순표' : '오늘 타임라인'} <span class="sub text-base">${korDate(new Date())}</span></h2>
+      <h2 class="display text-2xl mb-3 bb-on-grass">${isBB(p) ? SP(p).w.lineup : '오늘 타임라인'} <span class="sub text-base">${korDate(new Date())}</span></h2>
       <div class="tl">${tasks.map(x => tlItem(x, t)).join('')}</div>
       <button class="btn btn-ghost w-full mt-4" data-act="open-reflect">🌙 하루 마무리 1분</button>
     </div>
@@ -220,15 +220,16 @@ function careCard(pid) {
 }
 function nowCard(t, now) {
   const bb = isBB();
-  if (!t) return `<div class="now" style="background:var(--brand-soft);border-color:var(--brand)"><div class="display now-title">${bb ? '🏆 오늘 경기 끝! 승리!' : '🎉 오늘 할 일을 다 했어요!'}</div><p class="mt-2">내일 계획을 짜 볼까요?</p></div>`;
+  if (!t) return `<div class="now" style="background:var(--brand-soft);border-color:var(--brand)"><div class="display now-title">${bb ? SP().w.endAll : '🎉 오늘 할 일을 다 했어요!'}</div><p class="mt-2">내일 계획을 짜 볼까요?</p></div>`;
   const late = t.status !== 'doing' && toMin(t.start) < now ? now - toMin(t.start) : 0;
   const doing = t.status === 'doing';
-  // ⚾ 야구 테마 말 바꾸기 (규칙은 같고 말·모양만 다름)
-  const W = bb ? { label: doing ? '⚾ 타석에서 승부 중' : '지금 타석', start: '⚾ 플레이볼!', snooze: '⏱ 타임 15분', done: '⚾ 다 했어요! (안타)', at: '타석' }
+  // 종목 테마 말 바꾸기 (규칙은 같고 말·모양만 다름) — theme.js SPORTS
+  const N = bb ? SP().w.now : null;
+  const W = bb ? { label: doing ? N.doing : N.ready, start: N.start, snooze: N.snooze, done: N.done, at: N.at }
                : { label: doing ? '⏳ 지금 하는 중' : '지금 할 일', start: '▶ 시작하기', snooze: '💤 15분만', done: '✅ 다 했어요', at: '시작' };
-  return `<div class="now${bb ? ' bb-bat' : ''}">${bb ? `<span class="bb-order">${bbOrder(tasksOf(t.profileId), t) ? bbOrder(tasksOf(t.profileId), t) + '번 타자' : '🧃 작전 타임'}</span>` : ''}
+  return `<div class="now${bb ? ' bb-bat' : ''}">${bb ? `<span class="bb-order">${bbOrder(tasksOf(t.profileId), t) ? SP().w.order(bbOrder(tasksOf(t.profileId), t)) : SP().w.breakT}</span>` : ''}
     ${late >= 10 ? `<div class="alert-bar mb-3">⏰ 시작 시간이 ${late}분 지났어요 · 알림 ${t.remindCount || 1}/6번째</div>` : ''}
-    <div class="flex items-center gap-2 flex-wrap">${catChip(t.category)}${placeChip(t)}${t.required ? '<span class="chip" style="background:#fff;color:var(--sub)">🔒 꼭 하기</span>' : ''}<span class="chip" style="background:#fff;color:#7a5600">+${t.points}점</span></div>
+    <div class="flex items-center gap-2 flex-wrap">${catChip(t.category)}${placeChip(t)}${t.required ? '<span class="chip" style="background:#fff;color:var(--sub)">🔒 꼭 하기</span>' : ''}${t.points ? `<span class="chip" style="background:#fff;color:#7a5600">+${t.points}점</span>` : ''}</div>
     <div class="sub text-sm font-bold mt-3">${W.label}</div>
     <div class="display now-title mt-1">${esc(t.title)}</div>
     <div class="sub mt-1">${t.start} ${W.at} · 예상 ${t.estimate}분${doing ? ` · ${Math.max(1, now - toMin(t.startedAt || t.start))}분째` : ''}</div>
@@ -366,7 +367,7 @@ function plannerCard(pid) {
     const st = PSTAT[c.status];
     if (bb && c.status !== 'plan') { const l2 = c.status === 'late' ? `${toMin(c.start) - toMin(c.plan)}분 늦게` : c.done ? c.done : `계획 ${c.plan}`;
       const okc = c.status === 'ok' ? 'background:#e3f1e9;color:#1f6b45' : `background:${st.bg};color:${st.fg}`;
-      return `<td style="${okc}"><div class="font-extrabold">${BB_PSTAT[c.status]}</div><div class="pl-sub">${l2}</div></td>`; }
+      return `<td style="${okc}"><div class="font-extrabold">${bbPstat(c.status)}</div><div class="pl-sub">${l2}</div></td>`; }
     const line1 = c.status === 'plan' ? `<span class="sub">${c.plan}</span>`
       : c.status === 'miss' ? `${st.ico} 못 함` : c.status === 'none' ? `${st.ico} 없음`
       : c.status === 'now' ? `${st.ico} 지금` : `${st.ico} ${c.done || ''}`;
@@ -376,7 +377,7 @@ function plannerCard(pid) {
   };
   return `<div class="card p-4">
     <div class="flex justify-between items-center flex-wrap gap-2">
-      <h2 class="display text-2xl">${bb ? `📋 시즌 기록표 <span class="sub text-base">타율 ${bbStats(pid).avg}</span>` : '📅 주간 플래너'}</h2>
+      <h2 class="display text-2xl">${bb ? `${SP().w.record} <span class="sub text-base">${SP().w.avg} ${bbStats(pid).avg}</span>` : '📅 주간 플래너'}</h2>
       <div class="seg" role="group" aria-label="주">${[['this', '이번 주'], ['last', '지난주']].map(([id, l]) => `<button class="seg-btn" data-act="week-view" data-id="${id}" aria-pressed="${v === id}">${l}</button>`).join('')}</div>
     </div>
     <div class="overflow-x-auto mt-3"><table class="planner">
@@ -478,12 +479,8 @@ function pageMe() {
           return `<button class="card badge-tile ${b.got ? '' : 'locked'}" data-act="badge" data-id="${b.id}"><span class="em">${b.emoji}</span><span class="text-xs font-extrabold">${b.hidden ? '???' : esc(b.name)}</span>
           <span class="sub" style="font-size:11px">${b.hidden ? '조건 비밀' : `${b.progress}/${next}`}</span></button>`; }).join('')}</div>
       </div>
-      <div class="card p-4"><b>🛍️ 보상 가게</b>
-        <div class="flex flex-col gap-2 mt-3">${DATA.rewards.map(r => `<div class="flex items-center gap-3 p-2 rounded-xl" style="background:var(--bg)">
-          <span class="text-2xl">${r.emoji}</span><span class="flex-1 font-bold">${esc(r.title)}</span>
-          <button class="btn btn-sm ${pts >= r.cost ? 'btn-sun' : 'btn-ghost'}" data-act="reward" data-id="${r.id}" ${pts >= r.cost ? '' : 'disabled'}>⭐ ${r.cost}</button></div>`).join('')}</div>
-        <p class="sub text-xs mt-2">교환 신청 → 부모님 승인 후 포인트가 빠져요</p>
-      </div>
+      <button class="card p-4 text-left" data-act="tab" data-id="shop"><b>🛍️ 우리집 상점</b>
+        <div class="sub text-sm mt-1">쓸 수 있는 점수 ⭐ ${DATA.spendable[p.id] ?? pts} · 쿠폰 ${ordersOf(p.id).filter(o => o.status === 'owned').length}장 · 적금 ${(DATA.savings || []).filter(v => v.profileId === p.id && v.status === 'active').length}개 →</div></button>
       <div class="card p-4"><b>포인트 통장</b>${DATA.pointLog.filter(l => l.profileId === p.id).map(l => `<div class="flex justify-between py-2 border-b text-sm" style="border-color:var(--line)"><span>${esc(l.reason)}<br><span class="sub text-xs">${esc(l.when)}</span></span><b style="color:${l.delta > 0 ? 'var(--brand)' : 'var(--warn)'}">${l.delta > 0 ? '+' : ''}${l.delta}</b></div>`).join('')}</div>
     </div>
   </div>`;
@@ -515,10 +512,12 @@ function pageInbox() {
         ${planBars(pl.items)}
         <div class="grid grid-cols-2 gap-2 mt-3"><button class="btn btn-main btn-sm" data-act="plan-approve" data-id="${pl.id}">✅ 승인 (+5점)</button><button class="btn btn-ghost btn-sm" data-act="plan-return" data-id="${pl.id}">↩️ 다시 짜 줘</button></div></div>`; }).join('')
         || `<div class="card p-5 sub text-center">아직 보낸 계획이 없어요 (아이 화면 → 내일 계획 → 보내기)</div>`}
-      <h2 class="display text-2xl">🛍️ 보상 신청 ${DATA.rewardRequests.length}</h2>
-      ${DATA.rewardRequests.map(q => { const r = DATA.rewards.find(x => x.id === q.rewardId) || { emoji: '🎁', title: '보상', cost: 0 }; const kid = kidOf(q.profileId);
-        return `<div class="card p-4 flex items-center gap-3"><span class="text-3xl">${r.emoji}</span><div class="flex-1"><b>${esc(r.title)}</b><div class="sub text-sm">${kid.emoji} ${esc(kid.nickname)} · ⭐ ${r.cost} · ${esc(q.when)}</div></div>
-        <button class="btn btn-main btn-sm" data-act="reward-ok" data-id="${q.id}">승인</button><button class="btn btn-ghost btn-sm" data-act="reward-no" data-id="${q.id}">다음에</button></div>`; }).join('') || `<div class="card p-5 sub text-center">신청이 없어요</div>`}
+      <h2 class="display text-2xl">🛍️ 상점 ${shopWaiting().length}</h2>
+      ${shopWaiting().map(o => { const kid = kidOf(o.profileId); const use = o.status === 'useRequested';
+        return `<div class="card p-4 flex items-center gap-3"><span class="text-3xl">${o.emoji}</span><div class="flex-1 min-w-0"><b>${esc(o.title)}</b>
+          <div class="sub text-sm">${kid.emoji} ${esc(kid.nickname)} · ${use ? '🎟️ 지금 쓰고 싶어요' : `사고 싶어요 · ⭐ ${o.cost} (지금 ${DATA.points[o.profileId] || 0}점)`}</div></div>
+        <button class="btn btn-main btn-sm" data-act="order-ok" data-id="${o.id}">${use ? '써도 돼' : '승인'}</button><button class="btn btn-ghost btn-sm" data-act="order-no" data-id="${o.id}">${use ? '다음에' : '거절'}</button></div>`; }).join('') || `<div class="card p-5 sub text-center">신청이 없어요</div>`}
+      <p class="sub text-xs">승인할 때 점수가 빠져요. 쿠폰은 토·일에만 쓸 수 있어요. 상품·가격은 시트 Shop 탭(또는 논술홈런 부모 화면)에서 바꿔요.</p>
     </div>
   </div>`;
 }
@@ -563,7 +562,7 @@ const NOTIFY_RULES = {
   ],
   parent: [
     ['👀', '아이가 "다 했어요"·"오늘은 없어요"를 누르면 바로'],
-    ['🧭', '내일 계획이 오면 · 🛍️ 보상 신청이 오면'],
+    ['🧭', '내일 계획이 오면 · 🛍️ 상점 신청·🎟️ 쿠폰 쓰기가 오면'],
     ['🚪', '"출발!"을 누르면 "출발했어요" · 출발 시각 5분이 지나도 안 누르면'],
     ['⏰', '점수 있는 할 일을 20분 넘게 시작 안 하면'],
   ],
@@ -702,4 +701,103 @@ function taskModal(t) {
       ${t.noneOk && !doing ? `<button class="btn btn-ghost" data-act="task-none" data-id="${t.id}">🙅 오늘은 없어요</button>` : ''}
       <button class="btn btn-ghost" data-act="close-modal">닫기</button>
     </div>`);
+}
+
+/** ===== 10) 아이: ⭐ 우리집 상점 (논술홈런과 같은 점수·상품·쿠폰) ===== */
+const SHOP_TABS = [['snack', '🍪', '간식'], ['game', '🎮', '게임'], ['family', '👨‍👩‍👧', '가족'], ['big', '🎡', '큰 상품'], ['theme', '🎨', '테마']];
+function pageShop() {
+  const p = me(), pid = p.id;
+  const can = DATA.spendable[pid] ?? DATA.points[pid] ?? 0;
+  const cat = STATE.shopCat;
+  const items = DATA.shop.filter(r => r.category === cat);
+  const mine = ordersOf(pid);
+  const card = r => {
+    const ok = can >= r.cost; const opened = r.theme && (p.unlockedThemes || []).includes(r.theme);
+    const asked = r.theme && mine.some(o => o.shopId === r.id && o.status === 'requested');
+    const btn = opened ? `<span class="chip" style="background:#e3f1e9;color:#1f6b45">✅ 열림</span>`
+      : asked ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">⏳ 승인 대기</span>`
+      : `<button class="btn btn-sm ${ok ? 'btn-sun' : 'btn-ghost'}" data-act="shop-pick" data-id="${r.id}">⭐ ${r.cost}</button>`;
+    if (r.category === 'big') {
+      const pct = Math.min(100, Math.round(can / r.cost * 100));
+      return `<div class="shop-item big"><span class="em">${r.emoji}</span><div class="flex-1 min-w-0"><b>${esc(r.title)}</b>
+        <div class="progress mt-1"><i style="width:${pct}%;background:var(--sun)"></i></div>
+        <div class="sub text-xs mt-1">${ok ? '살 수 있어요! 방학에 쓰면 더 좋아요' : `${r.cost - can}점 더 모으면 돼요 (${pct}%)`}</div></div>${btn}</div>`;
+    }
+    return `<div class="shop-item"><span class="em">${r.emoji}</span><b class="text-sm">${esc(r.title)}</b>${btn}</div>`;
+  };
+  const coupon = o => {
+    const st = o.status;
+    const right = st === 'requested' ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">⏳ 사기 승인 대기</span><button class="btn btn-ghost btn-sm" data-act="order-cancel" data-id="${o.id}">취소</button>`
+      : st === 'owned' ? (DATA.weekend ? `<button class="btn btn-main btn-sm" data-act="coupon-use" data-id="${o.id}">🎟️ 쓸래요</button>` : `<span class="sub text-xs">토·일에 쓸 수 있어요</span>`)
+      : st === 'useRequested' ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">⏳ 부모님 확인 중</span><button class="btn btn-ghost btn-sm" data-act="order-cancel" data-id="${o.id}">취소</button>`
+      : st === 'used' ? `<span class="sub text-xs">${o.used ? o.used.slice(5).replace('-', '/') + ' 씀' : '씀'}</span>` : `<span class="sub text-xs">${st === 'declined' ? '다음에' : ''}</span>`;
+    return `<div class="coupon ${st === 'used' || st === 'declined' ? 'used' : ''}"><span class="text-2xl">${o.emoji}</span><div class="flex-1 min-w-0"><b class="text-sm">${esc(o.title)}</b>${o.note ? `<div class="sub text-xs">${esc(o.note)}</div>` : ''}</div>${right}</div>`;
+  };
+  const live = mine.filter(o => ['requested', 'owned', 'useRequested'].includes(o.status) && o.category !== 'theme');
+  const past = mine.filter(o => o.status === 'used' && o.category !== 'theme').slice(-4).reverse();
+  const sav = (DATA.savings || []).filter(v => v.profileId === pid && v.status === 'active');
+  const plans = DATA.bankPlans || {};
+  return `
+  <div class="split">
+    <div class="flex flex-col gap-4">
+      <div class="card p-5" style="background:linear-gradient(135deg,var(--sun-soft),#fff)">
+        <div class="flex items-center gap-4"><div class="display" style="font-size:48px;color:#a06d00;line-height:1">⭐ ${can}</div>
+          <div><b>쓸 수 있는 점수</b><div class="sub text-sm">논술홈런 + 챙김이 점수를 함께 써요</div>
+          ${(DATA.mult || {})[pid] > 1 ? `<div class="text-sm font-bold" style="color:var(--brand)">💪 모든 적립 ×${DATA.mult[pid]} 응원 중</div>` : ''}</div></div>
+        <p class="text-sm mt-3">${DATA.weekend ? '🎉 오늘은 주말! 쿠폰을 쓸 수 있어요' : '🛍️ 사기는 언제든 · 🎟️ 쓰기는 토·일'} · 큰 상품은 방학에 쓰면 더 좋아요</p>
+      </div>
+      <div class="seg" role="group" aria-label="상품 종류" style="display:grid;grid-template-columns:repeat(5,1fr)">${SHOP_TABS.map(([id, e, l]) => `<button class="seg-btn" data-act="shop-cat" data-id="${id}" aria-pressed="${cat === id}">${e}<span class="hidden sm:inline"> ${l}</span></button>`).join('')}</div>
+      <div class="shop-grid">${items.map(card).join('') || '<div class="sub">상품이 없어요</div>'}</div>
+      ${cat === 'game' ? '<p class="sub text-xs">💡 30분을 여러 번 사는 것보다, 조금 더 모아서 1시간·2장 묶음을 사면 점수가 덜 들어요!</p>' : ''}
+    </div>
+    <div class="flex flex-col gap-4">
+      <div class="card p-4"><b>🎟️ 내 쿠폰함</b>
+        <div class="flex flex-col gap-2 mt-3">${live.map(coupon).join('') || '<div class="sub text-sm">아직 쿠폰이 없어요. 상점에서 골라 봐요!</div>'}</div>
+        ${past.length ? `<div class="sub text-xs mt-3 mb-1">최근에 쓴 쿠폰</div><div class="flex flex-col gap-2">${past.map(coupon).join('')}</div>` : ''}
+      </div>
+      <div class="card p-4"><b>🏦 별 은행 (적금)</b>
+        <p class="sub text-sm mt-1">점수를 넣어 두면 기간이 끝날 때 이자가 붙어서 돌아와요. 중간에 깨면 넣은 점수만 돌아와요.</p>
+        <div class="flex flex-col gap-2 mt-3">${sav.map(v => { const pl = plans[v.plan] || { name: '적금' }; const pay = v.amount + Math.round(v.amount * v.rate);
+          return `<div class="coupon" style="border-color:#9cc7b0;background:#f1faf5"><span class="text-2xl">🏦</span><div class="flex-1"><b class="text-sm">${esc(pl.name)} · ${v.amount}점</b>
+            <div class="sub text-xs">${v.end.slice(5).replace('-', '/')} 만기 → ⭐ ${pay} (+${pay - v.amount})</div></div><button class="btn btn-ghost btn-sm" data-act="bank-break-ask" data-id="${v.id}">깨기</button></div>`; }).join('') || '<div class="sub text-sm">지금 넣은 적금이 없어요.</div>'}</div>
+        <div class="grid grid-cols-3 gap-2 mt-3">${Object.keys(plans).map(k => { const pl = plans[k];
+          return `<button class="btn btn-ghost btn-sm" data-act="bank-pick" data-id="${k}" ${can >= pl.min && sav.length < 2 ? '' : 'disabled'}>${esc(pl.name)}<br><span class="sub text-xs">+${Math.round(pl.rate * 100)}% · ${pl.min}점부터</span></button>`; }).join('')}</div>
+        ${sav.length >= 2 ? '<p class="sub text-xs mt-2">적금은 2개까지 할 수 있어요.</p>' : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function buyModal(it) {
+  const p = me(), can = DATA.spendable[p.id] ?? 0, left = can - it.cost;
+  const better = it.category === 'game' ? DATA.shop.filter(r => r.category === 'game' && r.cost > it.cost).sort((a, b) => a.cost - b.cost)[0] : null;
+  return modalHtml(`
+    <div class="text-center"><div style="font-size:64px">${it.emoji}</div><h2 class="display text-2xl mt-1">${esc(it.title)}</h2>
+      <p class="mt-2">⭐ ${it.cost}점 ${left >= 0 ? `→ 남는 점수 <b>${left}</b>` : `· <b style="color:var(--warn)">${-left}점이 모자라요</b>`}</p>
+      ${it.category === 'theme' ? '<p class="sub text-sm mt-1">부모님이 승인하면 바로 열려요.</p>' : '<p class="sub text-sm mt-1">부모님이 승인하면 쿠폰함에 들어가요. 쓰기는 토·일에!</p>'}
+      ${better && left >= 0 ? `<p class="text-sm mt-2" style="color:var(--brand)">💡 ${better.cost - can > 0 ? `${better.cost - can}점 더 모으면` : '지금'} <b>${esc(better.title)}</b>(⭐${better.cost})도 살 수 있어요</p>` : ''}</div>
+    <div class="grid grid-cols-2 gap-2 mt-5"><button class="btn btn-ghost" data-act="close-modal">조금 더 모을래</button>
+      <button class="btn btn-sun" data-act="shop-buy" data-id="${it.id}" ${left >= 0 ? '' : 'disabled'}>🛍️ 살래요</button></div>`);
+}
+function bankModal() {
+  const b = STATE.bank, pl = DATA.bankPlans[b.plan], can = DATA.spendable[STATE.who] ?? 0;
+  const pay = b.amount + Math.round(b.amount * pl.rate);
+  return modalHtml(`
+    <h2 class="display text-2xl">🏦 ${esc(pl.name)}</h2>
+    <p class="sub text-sm mt-1">${pl.weeks}주 뒤에 이자 ${Math.round(pl.rate * 100)}%가 붙어서 돌아와요. 넣은 점수는 그동안 쓸 수 없어요.</p>
+    <div class="flex items-center justify-center gap-2 mt-4">
+      <button class="btn btn-ghost" data-act="bank-amt" data-id="-100">−100</button><button class="btn btn-ghost" data-act="bank-amt" data-id="-50">−50</button>
+      <span class="display text-3xl" style="min-width:90px;text-align:center">${b.amount}</span>
+      <button class="btn btn-ghost" data-act="bank-amt" data-id="50">+50</button><button class="btn btn-ghost" data-act="bank-amt" data-id="100">+100</button>
+    </div>
+    <p class="text-center mt-3">만기에 받는 점수 <b style="color:var(--brand)">⭐ ${pay}</b> (+${pay - b.amount}) · 남는 점수 ${can - b.amount}</p>
+    <div class="grid grid-cols-2 gap-2 mt-5"><button class="btn btn-ghost" data-act="close-modal">취소</button>
+      <button class="btn btn-main" data-act="bank-open" ${b.amount >= pl.min && b.amount <= can ? '' : 'disabled'}>🏦 넣을래요</button></div>`);
+}
+function bankBreakModal(id) {
+  const v = DATA.savings.find(x => x.id === id); const pay = v.amount + Math.round(v.amount * v.rate);
+  return modalHtml(`
+    <h2 class="display text-2xl">🔨 적금을 깰까요?</h2>
+    <p class="mt-2">지금 깨면 넣은 <b>${v.amount}점</b>만 돌아와요. ${v.end.slice(5).replace('-', '/')}까지 기다리면 <b>⭐ ${pay}</b>을 받아요.</p>
+    <div class="grid grid-cols-2 gap-2 mt-5"><button class="btn btn-main" data-act="close-modal">조금 더 기다릴래</button>
+      <button class="btn btn-ghost" data-act="bank-break" data-id="${id}">깰래요</button></div>`);
 }

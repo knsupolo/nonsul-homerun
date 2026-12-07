@@ -21,7 +21,7 @@ const CONFIG = {
 
 /** ===== STATE ===== */
 const DATA = { profiles: [], tasks: [], points: {}, streak: {}, week: {}, plannerRows: {}, routine: {}, dailyItems: {}, bedtime: {}, academies: [], events: [],
-  supplies: [], notices: [], rewards: [], rewardRequests: [], badges: [], pointLog: [], taskMenu: [], weekStats: [], planDraft: [], planStatus: 'draft',
+  supplies: [], notices: [], shop: [], orders: [], savings: [], bankPlans: {}, spendable: {}, weekend: false, mult: {}, badges: [], pointLog: [], taskMenu: [], weekStats: [], planDraft: [], planStatus: 'draft',
   dayInfo: { today: '', tomorrow: '' }, goal: { title: '', target: 1 }, familyGoal: { title: '', target: 1, current: 0 }, plansPending: [] };
 const STATE = {
   view: 'loading',     // lock / kiosk / app
@@ -29,7 +29,7 @@ const STATE = {
   who: null,           // 지금 화면의 프로필 id (부모는 'pa')
   role: '',            // child / parent
   familyToken: '', roleToken: '',
-  tab: 'today', weekView: 'this', parentKid: '',
+  tab: 'today', weekView: 'this', parentKid: '', shopCat: 'snack', bank: null,
   checks: {},
   pin: { target: null, buf: '', err: '', stage: 'enter', first: '' },
   busy: false, bbDraft: null, snoozeUsed: 0,
@@ -118,13 +118,18 @@ function nextDeparture(pid, now) {
   }
   return null;
 }
-function inboxCount() { return DATA.tasks.filter(t => t.status === 'review').length + (DATA.plansPending || []).length + DATA.rewardRequests.length; }
+function inboxCount() { return DATA.tasks.filter(t => t.status === 'review').length + (DATA.plansPending || []).length + shopWaiting().length; }
+// 부모가 처리할 상점 주문: 사기 신청(requested) + 쿠폰 쓰기 신청(useRequested)
+function shopWaiting() { return (DATA.orders || []).filter(o => o.status === 'requested' || o.status === 'useRequested'); }
+function ordersOf(pid) { return (DATA.orders || []).filter(o => o.profileId === pid); }
 
 // 서버에서 받은 묶음을 화면용 DATA에 넣기
 function setData(d, pid) {
   ['profiles', 'tasks', 'points', 'streak', 'week', 'plannerRows', 'routine', 'dailyItems', 'bedtime', 'academies', 'events', 'supplies', 'notices',
-    'rewards', 'rewardRequests', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
+    'shop', 'orders', 'savings', 'bankPlans', 'spendable', 'weekend', 'mult', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
     .forEach(k => { if (d[k] !== undefined) DATA[k] = d[k]; });
+  // 둘째·셋째는 적립 배율(1.2·1.5배)이 붙어서, 화면의 "+점수"도 실제로 받는 점수로 보여 줌
+  if (d.tasks) DATA.tasks.forEach(t => { const m = (DATA.mult || {})[t.profileId] || 1; if (t.points) t.points = Math.round(t.points * m); });
   if (pid && d.planBy && d.planBy[pid]) {
     const pl = d.planBy[pid];
     // 아이가 계획을 고치는 중이면(초안) 서버 값으로 덮지 않음
@@ -138,7 +143,7 @@ function setData(d, pid) {
 /** ===== 화면 전환 ===== */
 function show(view) {
   STATE.view = view;
-  if (view !== 'app') document.body.dataset.theme = 'basic'; // 잠금·거실 화면은 늘 기본 테마
+  if (view !== 'app') { document.body.dataset.theme = 'basic'; delete document.body.dataset.sport; } // 잠금·거실 화면은 늘 기본 테마
   $('lockView').hidden = view !== 'lock';
   $('kioskView').hidden = view !== 'kiosk';
   $('appView').hidden = view !== 'app';
@@ -148,9 +153,9 @@ function show(view) {
   window.scrollTo(0, 0);
 }
 function renderApp() {
-  applyTheme(); // 테마(기본/야구)와 팀 색 먼저 입히기 — theme.js
+  applyTheme(); // 테마(기본/야구/축구/농구)와 팀 색 먼저 입히기 — theme.js
   renderTopbar(); renderTabbar();
-  const pages = { today: pageToday, plan: pagePlan, week: pageWeek, me: pageMe, inbox: pageInbox, kids: pageKids, setup: pageSetup };
+  const pages = { today: pageToday, plan: pagePlan, week: pageWeek, shop: pageShop, me: pageMe, inbox: pageInbox, kids: pageKids, setup: pageSetup };
   try { $('page').innerHTML = (pages[STATE.tab] || pageToday)(); }
   catch (err) { $('page').innerHTML = `<div class="card p-5">화면을 그리다 문제가 생겼어요: ${esc(err.message)}</div>`; console.error(err); }
 }
@@ -267,7 +272,7 @@ const ACTIONS = {
     closeModal(); const t = DATA.tasks.find(x => x.id === id);
     send('cDone', { taskId: id }, r => {
       toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎉 +${r.points || 0}점`);
-      if (isBB()) bbFx(!!r.allDone, r.allDone ? '오늘 경기 승리! 🏆' : `${t ? t.title : ''} 끝! ${r.review ? '부모님 판독 대기' : '+' + (r.points || 0) + '점'}`);
+      if (isBB()) bbFx(!!r.allDone, r.allDone ? SP().w.win.slice(3) + ' 🏆' : `${t ? t.title : ''} 끝! ${r.review ? SP().w.reviewWait : '+' + (r.points || 0) + '점'}`);
       else if (r.allDone) toast('🏆 오늘 할 일을 다 했어요!');
     });
   },
@@ -305,10 +310,19 @@ const ACTIONS = {
   },
   'redo-pick': (id, el) => { closeModal(); send('cReview', { taskId: id, ok: false, reason: el.dataset.reason }, () => toast('↩️ 아이 화면에 "' + el.dataset.reason + '"이 보여요')); },
 
-  // 보상
-  'reward': id => { const r = DATA.rewards.find(x => x.id === id); send('cReward', { rewardId: id }, () => toast(`${r.emoji} 교환 신청! 부모님이 승인하면 ⭐${r.cost} 빠져요`)); },
-  'reward-ok': id => send('cRewardDecide', { reqId: id, ok: true }, () => toast('🛍️ 승인했어요')),
-  'reward-no': id => send('cRewardDecide', { reqId: id, ok: false }, () => toast('다음에 하기로 했어요')),
+  // ⭐ 우리집 상점 (논술홈런과 같은 점수·쿠폰)
+  'shop-cat': id => { STATE.shopCat = id; renderApp(); },
+  'shop-pick': id => { const it = DATA.shop.find(x => x.id === id); if (it) openModal(buyModal(it)); },
+  'shop-buy': id => { const it = DATA.shop.find(x => x.id === id); closeModal(); send('cShopBuy', { shopId: id }, () => toast(`${it ? it.emoji : '🛍️'} 신청했어요! 부모님이 승인하면 쿠폰함에 들어와요`)); },
+  'order-cancel': id => send('cOrderCancel', { orderId: id }, () => toast('↩️ 취소했어요')),
+  'coupon-use': id => { const o = DATA.orders.find(x => x.id === id); send('cCouponUse', { orderId: id }, () => toast(`🎟️ ${o ? o.title : '쿠폰'} 쓰고 싶다고 부모님께 보냈어요`)); },
+  'order-ok': id => { const o = DATA.orders.find(x => x.id === id); send('cOrderDecide', { orderId: id, ok: true }, r => toast(r.theme ? '🎨 테마를 열어 줬어요' : o && o.status === 'useRequested' ? '🎟️ 쿠폰을 썼어요' : '🛍️ 승인했어요. 점수가 빠지고 쿠폰함에 들어갔어요')); },
+  'order-no': id => { const o = DATA.orders.find(x => x.id === id); send('cOrderDecide', { orderId: id, ok: false }, () => toast(o && o.status === 'useRequested' ? '↩️ 쿠폰을 돌려줬어요 (다음에 쓰기)' : '다음에 하기로 했어요')); },
+  'bank-pick': id => { const pl = DATA.bankPlans[id]; if (!pl) return; STATE.bank = { plan: id, amount: Math.max(pl.min, Math.min(500, Math.floor((DATA.spendable[STATE.who] || 0) / 50) * 50)) }; openModal(bankModal()); },
+  'bank-amt': d => { const b = STATE.bank, pl = DATA.bankPlans[b.plan]; b.amount = Math.max(pl.min, Math.min(DATA.spendable[STATE.who] || 0, b.amount + Number(d))); openModal(bankModal()); },
+  'bank-open': () => { const b = STATE.bank; closeModal(); send('cBankOpen', { plan: b.plan, amount: b.amount }, () => toast(`🏦 ${b.amount}점을 넣었어요. 만기에 이자와 함께 돌아와요`)); },
+  'bank-break-ask': id => openModal(bankBreakModal(id)),
+  'bank-break': id => { closeModal(); send('cBankBreak', { savingId: id }, r => toast(`🔨 적금을 깼어요. 넣은 ${r.paid}점만 돌아왔어요`)); },
 
   // 기록·뱃지·회고
   'badge': id => openModal(badgeModal(DATA.badges.find(b => b.id === id))),
