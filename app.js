@@ -8,7 +8,7 @@
 /** ===== CONFIG ===== */
 const CONFIG = {
   APP_NAME: '논술홈런',
-  GAS_URL: '',                       // ← 구글 스크립트 웹앱 주소(…/exec)를 여기에. 비밀값 아님(보안은 비밀번호가 지킴)
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec',                       // ← 구글 스크립트 웹앱 주소(…/exec)를 여기에. 비밀값 아님(보안은 비밀번호가 지킴)
   TOKEN_KEY: 'nonsul_token',         // 가족 입장권 보관 이름
   DRAFT_KEY: 'nonsul_draft_',        // 쓰다 만 글(초안) 보관 이름 + 프로필 id
   IDLE_MS: 3 * 60 * 1000,            // 3분 동안 아무것도 안 누르면 프로필 고르기로 (형제끼리 못 보게)
