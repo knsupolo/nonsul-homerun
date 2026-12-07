@@ -1,0 +1,398 @@
+/**
+ * 챙김이 — 앱 동작 (app.js) v1.0
+ * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 흐름(잠금·거실·아이·부모) / ACTIONS / EVENTS / 시작
+ * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 가족 비밀번호·아이 숫자·포인트는 논술홈런과 같음
+ * - 입장권 3종: 가족(기기에 기억) → 아이(숫자 4개, 12시간) / 부모(부모 비밀번호, 2시간). 아이·부모 입장권은 기기에 저장하지 않음
+ * - 화면 그리기는 render.js·theme.js, 이 파일은 "언제 무엇을 서버에 묻고 저장할지"만 담당
+ */
+
+/** ===== CONFIG ===== */
+const CONFIG = {
+  APP_NAME: '챙김이',
+  // 가족앱 서버 주소 (논술홈런과 같은 주소). 비밀값 아님 — 보안은 비밀번호·입장권이 지킴
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec',
+  TOKEN_KEY: 'chaenggim_family',   // 가족 입장권 보관 이름
+  DEVICE_KEY: 'chaenggim_device',  // 이 기기 역할: kiosk / parent / 아이 프로필 id
+  CHECK_KEY: 'chaenggim_checks',   // 준비물 체크 (이 기기에만)
+  IDLE_MS: 3 * 60 * 1000,          // 거실 아이패드: 3분 동안 안 누르면 처음 화면 (형제끼리 못 보게)
+  REFRESH_MS: 60 * 1000,           // 1분마다 새로 받아오기 (시각·알림 반영)
+  TIMEOUT: 30000,
+};
+
+/** ===== STATE ===== */
+const DATA = { profiles: [], tasks: [], points: {}, streak: {}, week: {}, plannerRows: {}, routine: {}, dailyItems: {}, bedtime: {}, academies: [], events: [],
+  supplies: [], notices: [], rewards: [], rewardRequests: [], badges: [], pointLog: [], taskMenu: [], weekStats: [], planDraft: [], planStatus: 'draft',
+  dayInfo: { today: '', tomorrow: '' }, goal: { title: '', target: 1 }, familyGoal: { title: '', target: 1, current: 0 }, plansPending: [] };
+const STATE = {
+  view: 'loading',     // lock / kiosk / app
+  lockMode: 'login',   // setup(처음) / login
+  who: null,           // 지금 화면의 프로필 id (부모는 'pa')
+  role: '',            // child / parent
+  familyToken: '', roleToken: '',
+  tab: 'today', weekView: 'this', parentKid: '',
+  checks: {},
+  pin: { target: null, buf: '', err: '', stage: 'enter', first: '' },
+  busy: false, bbDraft: null, snoozeUsed: 0,
+};
+const DEVICE = { role: safeGet(CONFIG.DEVICE_KEY) || '' };
+let idleTimer = null, refreshTimer = null;
+
+/** ===== 저장소 (실패해도 앱은 안 멈춤) ===== */
+function safeGet(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v, remember = true) { try { (remember ? localStorage : sessionStorage).setItem(k, v); } catch (e) { /* 저장 못 해도 이번 접속은 사용 가능 */ } }
+function safeDel(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+try { STATE.checks = JSON.parse(safeGet(CONFIG.CHECK_KEY) || '{}') || {}; } catch (e) { STATE.checks = {}; }
+
+/** ===== API: 서버 통신은 이 함수 하나로만 ===== */
+async function api(action, payload = {}) {
+  if (!navigator.onLine) throw new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');
+  const token = STATE.roleToken || STATE.familyToken;
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT);
+  try {
+    const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
+      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal });
+    let json; try { json = JSON.parse(await res.text()); }
+    catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 서버 배포(새 버전)를 확인해 주세요.'); }
+    if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
+    return json.data;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.');
+    if (err instanceof TypeError) throw new Error('서버에 연결할 수 없어요. 인터넷을 확인해 주세요.');
+    throw err;
+  } finally { clearTimeout(timer); }
+}
+/** 버튼 동작 감싸기: 중복 클릭 막기 + 로딩 표시 + 오류 처리 */
+async function run(task, quiet) {
+  if (STATE.busy) return;
+  STATE.busy = true; if (!quiet) document.body.classList.add('busy');
+  try { return await task(); }
+  catch (err) { handleError(err); }
+  finally { STATE.busy = false; document.body.classList.remove('busy'); }
+}
+function handleError(err) {
+  if (err && err.code === 'AUTH') {
+    if (STATE.roleToken) { STATE.roleToken = ''; toast('입장 시간이 끝났어요. 다시 들어와 주세요.'); goHome(); return; }
+    safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return;
+  }
+  if (err && err.code === 'ROLE') { toast('이 기능을 쓸 권한이 없어요.'); return; }
+  toast(err && err.message ? err.message : String(err));
+}
+
+/** ===== DATA 도우미 (render.js에서도 씀) ===== */
+function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function me() { return DATA.profiles.find(p => p.id === STATE.who) || DATA.profiles[0] || { id: '', role: 'child', emoji: '🙂', nickname: '', autonomyLevel: 1 }; }
+function tasksOf(pid) { return DATA.tasks.filter(t => t.profileId === pid).sort((a, b) => toMin(a.start) - toMin(b.start)); }
+// 지금 할 일: 하는 중인 일 → 시작 시각이 지난 안 끝난 일 → 다음 일
+function currentTask(pid, now) {
+  const open = tasksOf(pid).filter(t => ['todo', 'doing', 'redo', 'snoozed'].includes(t.status) && t.category !== 'academy' || (t.category === 'academy' && t.status === 'todo' && toMin(t.start) <= now + 20 && toMin(t.start) + t.estimate > now));
+  const doing = open.find(t => t.status === 'doing');
+  if (doing) return doing;
+  const ready = open.filter(t => t.status !== 'snoozed' || toMin(t.snoozeUntil || t.start) <= now);
+  return ready.find(t => toMin(t.start) <= now) || ready[0] || null;
+}
+// 그날 준비물: 매일 챙길 것 + 매주 반복 + 날짜 지정
+function suppliesFor(pid, ds) {
+  const d = new Date(ds + 'T00:00:00'), out = [];
+  const schoolDay = d.getDay() >= 1 && d.getDay() <= 5 && !DATA.events.some(e => e.noClass && e.start <= ds && e.end >= ds && (!e.profileId || e.profileId === pid));
+  if (schoolDay) (DATA.dailyItems[pid] || []).forEach(item => out.push({ item, why: '매일' }));
+  DATA.supplies.filter(s => s.profileId === pid).forEach(s => {
+    if (s.ruleType === 'weekly' && s.weekdays.includes(d.getDay()) && schoolDay) out.push({ item: s.item, why: '매주 ' + WEEK[d.getDay()] + '요일' });
+    if (s.ruleType === 'once' && s.date === ds) out.push({ item: s.item, why: '학교 안내' });
+  });
+  return out;
+}
+function weekDays(view) {
+  const base = new Date(); const back = (base.getDay() + 6) % 7 + (view === 'last' ? 7 : 0);
+  return [0, 1, 2, 3, 4].map(i => addDays(i - back));
+}
+// 주간 플래너 칸은 서버가 계산해서 줌 → { 할일key: { 요일: {plan, start, done, status, place} } }
+function plannerCells(pid, view) { return ((DATA.week[pid] || {})[view]) || {}; }
+function pendingPts(pid) { return tasksOf(pid).filter(t => t.status === 'review' && !t.none).reduce((n, t) => n + (t.points || 0), 0); }
+function nextDeparture(pid, now) {
+  for (const t of tasksOf(pid).filter(x => x.category === 'academy' && x.status === 'todo')) {
+    const a = DATA.academies.find(v => v.id === t.academyId);
+    if (!a) continue;
+    const time = a.place === 'out' ? (a.leaveAt || a.start) : a.start;
+    const left = toMin(time) - now;
+    if (left > -15) return { task: t, academy: a, time, left };
+  }
+  return null;
+}
+function inboxCount() { return DATA.tasks.filter(t => t.status === 'review').length + (DATA.plansPending || []).length + DATA.rewardRequests.length; }
+
+// 서버에서 받은 묶음을 화면용 DATA에 넣기
+function setData(d, pid) {
+  ['profiles', 'tasks', 'points', 'streak', 'week', 'plannerRows', 'routine', 'dailyItems', 'bedtime', 'academies', 'events', 'supplies', 'notices',
+    'rewards', 'rewardRequests', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
+    .forEach(k => { if (d[k] !== undefined) DATA[k] = d[k]; });
+  if (pid && d.planBy && d.planBy[pid]) {
+    const pl = d.planBy[pid];
+    // 아이가 계획을 고치는 중이면(초안) 서버 값으로 덮지 않음
+    if (!(STATE.planEditing && DATA.planDate === pl.date && pl.status === 'draft')) DATA.planDraft = pl.items;
+    DATA.planStatus = pl.status; DATA.planDate = pl.date; DATA.planReturned = pl.returned; DATA.planNote = pl.note;
+  }
+  if (pid && d.dayInfoBy && d.dayInfoBy[pid]) DATA.dayInfo = d.dayInfoBy[pid];
+  STATE.snoozeUsed = d.snoozeUsed || 0;
+}
+
+/** ===== 화면 전환 ===== */
+function show(view) {
+  STATE.view = view;
+  if (view !== 'app') document.body.dataset.theme = 'basic'; // 잠금·거실 화면은 늘 기본 테마
+  $('lockView').hidden = view !== 'lock';
+  $('kioskView').hidden = view !== 'kiosk';
+  $('appView').hidden = view !== 'app';
+  if (view === 'lock') renderLock(STATE.lockMsg || '');
+  if (view === 'kiosk') renderKiosk();
+  if (view === 'app') renderApp();
+  window.scrollTo(0, 0);
+}
+function renderApp() {
+  applyTheme(); // 테마(기본/야구)와 팀 색 먼저 입히기 — theme.js
+  renderTopbar(); renderTabbar();
+  const pages = { today: pageToday, plan: pagePlan, week: pageWeek, me: pageMe, inbox: pageInbox, kids: pageKids, setup: pageSetup };
+  try { $('page').innerHTML = (pages[STATE.tab] || pageToday)(); }
+  catch (err) { $('page').innerHTML = `<div class="card p-5">화면을 그리다 문제가 생겼어요: ${esc(err.message)}</div>`; console.error(err); }
+}
+function refresh() { if (STATE.view === 'app') renderApp(); else if (STATE.view === 'kiosk') renderKiosk(); }
+
+/** ===== 흐름 1) 잠금 ===== */
+async function showLock(msg) {
+  STATE.lockMsg = msg || ''; STATE.familyToken = ''; STATE.roleToken = '';
+  try { const s = await api('authStatus'); STATE.lockMode = s.hasPassword ? 'login' : 'setup'; }
+  catch (e) { STATE.lockMsg = e.message; }
+  show('lock');
+}
+async function afterLogin(token, remember) {
+  STATE.familyToken = token; safeSet(CONFIG.TOKEN_KEY, token, remember);
+  await loadKiosk();
+  if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); return; }
+  goHome();
+}
+
+/** ===== 흐름 2) 거실 화면 (가족 입장권) ===== */
+async function loadKiosk() { const d = await api('cKiosk'); setData(d); return d; }
+async function goHome() {
+  closeModal(); STATE.roleToken = ''; STATE.role = ''; STATE.who = null; STATE.planEditing = false;
+  try {
+    await loadKiosk(); show('kiosk');
+    if (DEVICE.role === 'parent') openParent();
+    else if (DEVICE.role && DEVICE.role !== 'kiosk' && DATA.profiles.some(p => p.id === DEVICE.role)) openPin(DEVICE.role);
+  } catch (e) { handleError(e); }
+}
+function openPin(pid) {
+  const p = DATA.profiles.find(x => x.id === pid);
+  if (!p) return;
+  if (p.status === 'paused') return toast(`${p.nickname}는 아직 쉬는 중이에요. 부모님이 시작하면 열려요 🙂`);
+  STATE.pin = { target: pid, buf: '', err: '', stage: p.hasPin ? 'enter' : 'new', first: '' };
+  openModal(pinModal(p, '', ''));
+}
+function openParent(err) { openModal(parentModal(err)); setTimeout(() => { const el = $('parentPw'); if (el) el.focus(); }, 50); }
+
+/** ===== 흐름 3) 아이 화면 (아이 입장권) ===== */
+async function enterKid(pid, token) {
+  STATE.roleToken = token; STATE.role = 'child'; STATE.who = pid; STATE.tab = 'today'; STATE.weekView = 'this'; STATE.planEditing = false;
+  closeModal(); await loadKid(); show('app');
+}
+async function loadKid() {
+  const d = await api('cBoot');
+  if (d.paused) { toast('아직 쉬는 중이에요'); goHome(); return; }
+  setData(d, STATE.who);
+}
+/** ===== 흐름 4) 부모 화면 (부모 입장권) ===== */
+async function enterParentMode(token) {
+  STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
+  closeModal(); await loadParent(); show('app');
+}
+async function loadParent() {
+  const d = await api('cParentBoot'); setData(d);
+  DATA.profiles = d.profiles.concat([{ id: 'pa', role: 'parent', nickname: '부모', emoji: '🧢', color: '#334155' }]);
+}
+async function reload() { if (STATE.role === 'child') await loadKid(); else if (STATE.role === 'parent') await loadParent(); }
+/** 서버에 보내고 → 새로 받아서 → 다시 그리기 */
+function send(action, payload, after) {
+  return run(async () => { const r = await api(action, payload); await reload(); renderApp(); if (after) after(r); return r; });
+}
+function saveMySettings(patch, after) { send('cMySettings', patch, after); }
+
+/** ===== 작은 창·알림 ===== */
+function openModal(html) { $('modalRoot').innerHTML = html; }
+function closeModal() { $('modalRoot').innerHTML = ''; }
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  $('toastRoot').innerHTML = ''; $('toastRoot').appendChild(el);
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.remove(), 2800);
+}
+function saveChecks() { // 오래된 체크(3일 전)는 지움
+  const keep = ymd(addDays(-2)); Object.keys(STATE.checks).forEach(k => { if (k.slice(0, 10) < keep) delete STATE.checks[k]; });
+  safeSet(CONFIG.CHECK_KEY, JSON.stringify(STATE.checks));
+}
+
+/** ===== ACTIONS: data-act 이름별 동작 ===== */
+const ACTIONS = {
+  'open-kid': id => openPin(id),
+  'open-parent': () => openParent(),
+  'pin': n => {
+    const s = STATE.pin; if (s.buf.length >= 4 || STATE.busy) return;
+    s.buf += n; s.err = '';
+    const p = DATA.profiles.find(x => x.id === s.target);
+    if (s.buf.length < 4) return openModal(pinModal(p, s.buf, ''));
+    const typed = s.buf;
+    if (s.stage === 'new') { s.first = typed; s.stage = 'confirm'; s.buf = ''; return openModal(pinModal(p, '', '')); }
+    if (s.stage === 'confirm' && typed !== s.first) { s.stage = 'new'; s.buf = ''; s.first = ''; return openModal(pinModal(p, '', '두 번 누른 숫자가 달라요. 처음부터 다시!')); }
+    openModal(pinModal(p, typed, ''));
+    run(async () => {
+      try {
+        const r = await api('enterProfile', s.stage === 'confirm' ? { profileId: p.id, newPin: typed } : { profileId: p.id, pin: typed });
+        if (r.needPin) { s.stage = 'new'; s.buf = ''; return openModal(pinModal(p, '', '')); }
+        await enterKid(p.id, r.token);
+      } catch (e) {
+        if (e.code === 'AUTH') throw e;
+        s.buf = ''; openModal(pinModal(p, '', e.message));
+      }
+    });
+  },
+  'pin-del': () => { const s = STATE.pin; s.buf = s.buf.slice(0, -1); openModal(pinModal(DATA.profiles.find(x => x.id === s.target), s.buf, '')); },
+  'close-modal': () => closeModal(),
+  'modal-bg': (id, el, e) => { if (e.target === el) closeModal(); },
+  'go-home': () => goHome(),
+  'tab': id => { STATE.tab = id; renderApp(); window.scrollTo(0, 0); },
+  'week-view': id => { STATE.weekView = id; renderApp(); },
+  'parent-kid': id => { STATE.parentKid = id; renderApp(); },
+
+  // 할 일
+  'task-open': id => { const t = DATA.tasks.find(x => x.id === id); if (t) openModal(taskModal(t)); },
+  'task-start': id => { closeModal(); send('cStart', { taskId: id }, r => toast(r.fast ? `⚡ 바로 시작! +${r.fast}점` : '좋아요, 시작! 끝나면 "다 했어요"를 눌러요')); },
+  'task-done': id => {
+    closeModal(); const t = DATA.tasks.find(x => x.id === id);
+    send('cDone', { taskId: id }, r => {
+      toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎉 +${r.points || 0}점`);
+      if (isBB()) bbFx(!!r.allDone, r.allDone ? '오늘 경기 승리! 🏆' : `${t ? t.title : ''} 끝! ${r.review ? '부모님 판독 대기' : '+' + (r.points || 0) + '점'}`);
+      else if (r.allDone) toast('🏆 오늘 할 일을 다 했어요!');
+    });
+  },
+  'task-none': id => closeModal() || send('cNone', { taskId: id }, () => toast('🙅 "오늘은 없어요"를 부모님께 보냈어요')),
+  'task-snooze': id => send('cSnooze', { taskId: id }, r => toast(`💤 ${r.until}에 다시 알려 줄게요`)),
+  'depart': id => closeModal() || send('cDepart', { taskId: id }, () => toast('🚪 잘 다녀와요! 엄마·아빠에게 "출발했어요"를 보냈어요')),
+
+  // 준비물 (이 기기에만 기억)
+  'supply': k => { STATE.checks[k] = !STATE.checks[k]; saveChecks(); renderApp(); },
+
+  // 내일 계획 (보내기 전까지는 이 화면에서만 바뀜)
+  'plan-time': (id, el) => { const x = DATA.planDraft.find(v => v.id === id); STATE.planEditing = true; x.start = fromMin(Math.min(22 * 60, Math.max(12 * 60, toMin(x.start) + 15 * Number(el.dataset.d)))); renderApp(); },
+  'plan-est': (id, el) => { const x = DATA.planDraft.find(v => v.id === id); STATE.planEditing = true; x.estimate = Math.min(180, Math.max(5, x.estimate + 5 * Number(el.dataset.d))); renderApp(); },
+  'plan-del': id => { STATE.planEditing = true; DATA.planDraft = DATA.planDraft.filter(x => x.id !== id); renderApp(); },
+  'plan-add': () => openModal(addPlanModal()),
+  'plan-pick': key => {
+    const m = DATA.taskMenu.find(x => x.key === key);
+    const last = DATA.planDraft.filter(x => x.category !== 'play' && x.category !== 'life').reduce((mx, x) => Math.max(mx, toMin(x.start) + Number(x.estimate)), 15 * 60);
+    STATE.planEditing = true;
+    DATA.planDraft.push({ id: 'n' + Date.now(), key, title: m.title, category: m.category, place: 'home', start: fromMin(Math.min(21 * 60, Math.ceil(last / 15) * 15)), estimate: m.est, locked: false });
+    closeModal(); toast(`${CAT[m.category].emoji} ${m.title} 넣었어요`); renderApp();
+  },
+  'plan-submit': () => send('cPlanSubmit', { items: DATA.planDraft }, () => { STATE.planEditing = false; toast('📨 부모님께 보냈어요'); }),
+  'plan-load': () => { STATE.planEditing = false; run(async () => { await reload(); renderApp(); toast('📋 기본 계획으로 되돌렸어요'); }); },
+  'plan-approve': id => send('cPlanDecide', { planId: id, ok: true }, () => toast('✅ 승인했어요. 아이에게 +5점')),
+  'plan-return': id => send('cPlanDecide', { planId: id, ok: false, note: '계획을 다시 짜 볼까요?' }, () => toast('↩️ 다시 짜 달라고 보냈어요')),
+
+  // 부모 확인
+  'review-ok': id => { const t = DATA.tasks.find(x => x.id === id); send('cReview', { taskId: id, ok: true }, () => toast(t && t.none ? '✅ 오늘은 숙제 없음으로 확인했어요' : `✅ 확인! +${t ? t.points : 0}점`)); },
+  'review-all': () => send('cReviewAll', {}, r => toast(`✅ ${r.count}개 모두 확인했어요`)),
+  'review-redo': id => {
+    const t = DATA.tasks.find(x => x.id === id);
+    if (t && t.none) return send('cReview', { taskId: id, ok: false }, () => toast('↩️ 아이 화면에 "숙제가 있어요"가 보여요'));
+    openModal(redoModal(id));
+  },
+  'redo-pick': (id, el) => { closeModal(); send('cReview', { taskId: id, ok: false, reason: el.dataset.reason }, () => toast('↩️ 아이 화면에 "' + el.dataset.reason + '"이 보여요')); },
+
+  // 보상
+  'reward': id => { const r = DATA.rewards.find(x => x.id === id); send('cReward', { rewardId: id }, () => toast(`${r.emoji} 교환 신청! 부모님이 승인하면 ⭐${r.cost} 빠져요`)); },
+  'reward-ok': id => send('cRewardDecide', { reqId: id, ok: true }, () => toast('🛍️ 승인했어요')),
+  'reward-no': id => send('cRewardDecide', { reqId: id, ok: false }, () => toast('다음에 하기로 했어요')),
+
+  // 기록·뱃지·회고
+  'badge': id => openModal(badgeModal(DATA.badges.find(b => b.id === id))),
+  'open-reflect': () => openModal(reflectModal()),
+
+  // 부모 설정
+  'set-level': n => { const k = parentKid(); if (k) send('cSetKid', { profileId: k.id, autonomyLevel: Number(n) }, () => toast(`${LEVELS[n - 1].emoji} ${LEVELS[n - 1].name} 단계로 바꿨어요`)); },
+  'kid-start': id => send('cSetKid', { profileId: id, status: 'active' }, () => toast('▶️ 시작했어요! 오늘 할 일은 요일별 계획에서 만들어져요')),
+  'notify-test': () => send('cNotifyTest', {}, r => toast(r.home && r.parent ? '📲 보냈어요! 거실 아이패드·부모 폰을 확인해 주세요' : '알림 주제가 없어요. 편집기에서 setupChaenggim을 실행해 주세요')),
+  'notice-open': id => openModal(noticeModal(id)),
+
+  // 이 기기
+  'open-settings': () => openModal(deviceModal()),
+  'set-device': id => { DEVICE.role = id; safeSet(CONFIG.DEVICE_KEY, id); closeModal(); toast('이 기기: ' + (deviceLabels()[id] || id)); goHome(); },
+  'demo-toast': msg => toast(msg),
+  'lock-now': () => { run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } }, true); safeDel(CONFIG.TOKEN_KEY); closeModal(); showLock(''); },
+};
+Object.assign(ACTIONS, THEME_ACTIONS); // ⚾ 테마 동작 합치기 (theme.js)
+
+/** ===== EVENTS: 모든 클릭·입력을 한 곳에서 ===== */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) { try { fn(el.dataset.id, el, e); } catch (err) { console.error(err); toast('문제가 생겼어요: ' + err.message); } }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form]'); if (!f) return;
+  e.preventDefault();
+  const fd = new FormData(f);
+  const v = id => ($(id) ? $(id).value : '');
+  if (f.dataset.form === 'lock') {
+    const pw = v('familyPw');
+    if (!pw) return renderLock('가족 비밀번호를 넣어 주세요');
+    run(async () => { try { const r = await api('login', { password: pw }); await afterLogin(r.token, $('rememberMe').checked); } catch (err) { renderLock(err.message); } });
+  }
+  if (f.dataset.form === 'setup') {
+    if (v('pw1').length < 6 || v('pp1').length < 6) return renderLock('비밀번호는 6자 이상이에요');
+    if (v('pw1') !== v('pw2') || v('pp1') !== v('pp2')) return renderLock('한 번 더 넣은 비밀번호가 달라요');
+    if (v('pw1') === v('pp1')) return renderLock('가족 비밀번호와 부모 비밀번호는 달라야 해요');
+    run(async () => { try { const r = await api('setupPassword', { familyPassword: v('pw1'), parentPassword: v('pp1') }); await afterLogin(r.token, true); } catch (err) { renderLock(err.message); } });
+  }
+  if (f.dataset.form === 'parent') {
+    const pw = v('parentPw'); if (!pw) return openParent('부모 비밀번호를 넣어 주세요');
+    run(async () => { try { const r = await api('enterParent', { parentPassword: pw }); await enterParentMode(r.token); } catch (err) { if (err.code === 'AUTH') throw err; openParent(err.message); } });
+  }
+  if (f.dataset.form === 'plan-add') {
+    const title = String(fd.get('title') || '').trim();
+    if (!title) return toast('할 일 이름을 적어 주세요');
+    STATE.planEditing = true;
+    DATA.planDraft.push({ id: 'n' + Date.now(), title, category: fd.get('category'), place: 'home', start: fd.get('start') || '20:00', estimate: Number(fd.get('estimate')) || 20, locked: false });
+    closeModal(); renderApp();
+  }
+  if (f.dataset.form === 'notice') {
+    const pid = f.dataset.id;
+    closeModal(); send('cNoticeAdd', { profileId: pid, week: fd.get('week'), memo: fd.get('memo'), link: fd.get('link') }, () => toast('📎 올렸어요'));
+  }
+  if (f.dataset.form === 'reflect') {
+    const text = ['good', 'bad'].map(k => fd.get(k)).filter(Boolean).join(' / ');
+    closeModal(); send('cReflect', { mood: fd.get('mood') || '', text }, () => toast('🌙 저장했어요. 오늘도 수고했어! 🔥'));
+  }
+});
+// 거실 아이패드: 3분 동안 아무것도 안 누르면 처음 화면으로 (형제가 서로 화면을 못 보게)
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+  clearTimeout(idleTimer);
+  if (DEVICE.role === 'kiosk' && STATE.view === 'app') idleTimer = setTimeout(goHome, CONFIG.IDLE_MS);
+}, { passive: true }));
+// 1분마다 새로 받아오기 (창을 열고 있거나, 다시 앱으로 돌아왔을 때)
+function autoRefresh() {
+  if (document.hidden || STATE.busy || $('modalRoot').innerHTML || STATE.planEditing) return;
+  if (STATE.view === 'kiosk') run(async () => { await loadKiosk(); renderKiosk(); }, true);
+  else if (STATE.view === 'app') run(async () => { await reload(); renderApp(); }, true);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
+
+/** ===== 시작 ===== */
+(function start() {
+  $('demoPill').hidden = true;
+  STATE.familyToken = safeGet(CONFIG.TOKEN_KEY) || '';
+  refreshTimer = setInterval(autoRefresh, CONFIG.REFRESH_MS);
+  if (!STATE.familyToken) { showLock(''); return; }
+  run(async () => {
+    try { await loadKiosk(); } catch (e) { if (e.code === 'AUTH') throw e; STATE.lockMsg = e.message; show('lock'); return; }
+    if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); return; }
+    goHome();
+  }, true);
+})();

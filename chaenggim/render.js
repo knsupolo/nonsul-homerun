@@ -1,0 +1,705 @@
+/**
+ * 챙김이 화면 그리기 — render.js
+ * - 이 파일은 "보여 주기"만 한다. 데이터 바꾸기·버튼 동작은 app.js.
+ * - 버튼에는 data-act="동작이름" data-id="대상" 을 붙이고, app.js가 한 곳에서 처리한다.
+ * - 사용자 입력은 반드시 esc()를 거쳐 넣는다 (XSS 방지).
+ */
+
+/** ===== 공통 도우미 ===== */
+const $ = id => document.getElementById(id);
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const toMin = hhmm => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
+const fromMin = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d; }
+function korDate(d) { return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`; }
+function dday(dateStr) {
+  const a = new Date(ymd(new Date()) + 'T00:00:00'), b = new Date(dateStr + 'T00:00:00');
+  const n = Math.round((b - a) / 86400000);
+  return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + (-n);
+}
+
+// 할 일 종류 (색은 index.html의 --c-종류)
+const CAT = {
+  homework: { label: '숙제', emoji: '📘' }, study: { label: '공부', emoji: '✏️' }, reading: { label: '독서', emoji: '📚' },
+  play: { label: '놀이', emoji: '🏸' }, academy: { label: '학원·활동', emoji: '🚪' }, life: { label: '생활', emoji: '🏠' },
+};
+const STATUS = {
+  todo: { label: '할 일', ico: '' }, doing: { label: '하는 중', ico: '⏳' }, review: { label: '확인 대기', ico: '👀' },
+  done: { label: '완료', ico: '✓' }, redo: { label: '다시 하기', ico: '↩️' }, snoozed: { label: '15분 미룸', ico: '💤' },
+};
+// 성장 단계는 이것 하나만 쓴다 (포인트 레벨 Lv.1~30은 2026-12-07 사용자 결정으로 없앰)
+const LEVELS = [
+  { n: 1, name: '함께 하기', emoji: '🌱', desc: '계획은 내가 짜고 부모님이 승인, 완료도 부모님이 확인해요' },
+  { n: 2, name: '조금씩 혼자', emoji: '🌿', desc: '꼭 해야 할 일만 부모님이 확인해요' },
+  { n: 3, name: '스스로', emoji: '🌳', desc: '내 계획이 바로 적용되고, 일주일에 한 번 같이 봐요' },
+  { n: 4, name: '자기주도 마스터', emoji: '🏆', desc: '알림도 내가 정해요. 중학생 준비 완료!' },
+];
+// 장소 표시: 돌봄에서 할 일 / 돌봄에서 못 해서 집으로 옮긴 일
+const placeChip = x => x.movedFrom === 'care' ? `<span class="chip" style="background:var(--warn-soft);color:var(--warn)">🏫→🏠 돌봄에서 못 함</span>`
+  : x.place === 'care' ? `<span class="chip" style="background:#e8f1fb;color:#2f6fb2">🏫 돌봄</span>` : '';
+// 학원·활동 출발 카드 (출발 60분 전부터 보임, 15분 전부터 노란색)
+function departCard(pid, now, big) {
+  const d = nextDeparture(pid, now);
+  if (!d || d.left > 60) return '';
+  const a = d.academy, soon = d.left <= 15;
+  const when = d.left <= 0 ? '지금 출발할 시간!' : `${d.left}분 뒤 ${a.place === 'out' ? '출발' : '시작'}`;
+  return `<div class="card p-4" style="${soon ? 'background:var(--sun-soft);border-color:var(--sun)' : ''}">
+    <div class="flex items-center justify-between gap-2"><b class="${big ? 'display text-xl' : ''}">🚪 ${esc(a.name)} ${a.place === 'out' ? `${d.time} 출발` : `${a.start} 시작 (집)`}</b><span class="chip" style="background:#fff;color:#7a5600">${when}</span></div>
+    <p class="sub text-sm mt-1">🎒 챙길 것: ${a.prep.map(esc).join(', ')}</p>
+    ${a.place === 'out' && !big ? `<button class="btn btn-sun w-full mt-3" data-act="depart" data-id="${d.task ? d.task.id : ''}">🚪 출발! (엄마·아빠에게 알려요)</button>` : ''}
+  </div>`;
+}
+const catStyle = c => `--cat:var(--c-${c})`;
+const catChip = c => `<span class="chip" style="background:color-mix(in srgb,var(--c-${c}) 14%,white);color:var(--c-${c})">${CAT[c].emoji} ${CAT[c].label}</span>`;
+
+/** ===== 1) 잠금 화면 ===== */
+function renderLock(msg = '') {
+  if (STATE.lockMode === 'setup') { $('lockView').innerHTML = `
+  <div class="center-wrap"><div class="card w-full max-w-sm p-7 text-center">
+    <div class="text-5xl mb-2">🌱</div><h1 class="display text-3xl">처음이에요!</h1>
+    <p class="sub text-sm mt-1 mb-4">비밀번호 두 개를 만들어요 (6자 이상)</p>
+    <form data-form="setup" class="flex flex-col gap-3 text-left" novalidate>
+      <label class="text-sm font-bold">가족 비밀번호 <span class="sub">(아이들도 아는 현관 비밀번호)</span><input id="pw1" type="password" class="input mt-1" autocomplete="new-password"></label>
+      <input id="pw2" type="password" class="input" placeholder="가족 비밀번호 한 번 더" autocomplete="new-password">
+      <label class="text-sm font-bold mt-2">부모 비밀번호 <span class="sub">(엄마·아빠만)</span><input id="pp1" type="password" class="input mt-1" autocomplete="new-password"></label>
+      <input id="pp2" type="password" class="input" placeholder="부모 비밀번호 한 번 더" autocomplete="new-password">
+      <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)" role="alert">${esc(msg)}</p>
+      <button class="btn btn-main w-full" type="submit">만들기</button>
+    </form></div></div>`; return; }
+  $('lockView').innerHTML = `
+  <div class="center-wrap">
+    <div class="card w-full max-w-sm p-7 text-center">
+      <div class="text-5xl mb-2">🌱</div>
+      <h1 class="display text-4xl">챙김이</h1>
+      <p class="sub text-sm mt-1 mb-5">오늘 할 일을 같이 챙겨 주는 우리집 비서</p>
+      <form data-form="lock" class="flex flex-col gap-3" novalidate>
+        <input id="familyPw" type="password" class="input" placeholder="가족 비밀번호" autocomplete="current-password">
+        <label class="flex items-center gap-2 text-sm min-h-[44px] sub justify-center">
+          <input id="rememberMe" type="checkbox" class="w-5 h-5" checked> 이 기기 기억하기
+        </label>
+        <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)" role="alert">${esc(msg)}</p>
+        <button class="btn btn-main w-full" type="submit">열기</button>
+      </form>
+      <p class="text-xs sub mt-4">논술홈런과 같은 가족 비밀번호예요</p>
+    </div>
+  </div>`;
+}
+
+/** ===== 2) 거실 비서 모드 (아이패드 미니) ===== */
+function renderKiosk() {
+  const now = nowMin();
+  const kids = DATA.profiles.filter(p => p.role === 'child');
+  const d = new Date();
+  $('kioskView').innerHTML = `
+  <div class="kiosk wrap">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <div>
+        <div class="display kiosk-clock">${fromMin(now)}</div>
+        <div class="display text-2xl sub mt-1">${korDate(d)}</div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost" data-act="open-settings" aria-label="이 기기 설정">⚙️</button>
+        <button class="btn btn-ghost" data-act="open-parent">🧢 부모</button>
+      </div>
+    </div>
+    ${kioskTodayStrip()}
+    <div class="grid gap-4 mt-6" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+      ${kids.map(k => kioskKid(k, now)).join('')}
+    </div>
+    <p class="sub text-sm mt-auto pt-6 text-center">내 얼굴을 누르고 숫자 4개를 넣으면 내 화면이 열려요 · 3분 동안 안 누르면 여기로 돌아와요</p>
+  </div>`;
+}
+function kioskTodayStrip() {
+  const tmr = addDays(1);
+  const first = DATA.profiles.find(p => p.role === 'child' && p.status === 'active');
+  const sup = first ? suppliesFor(first.id, ymd(tmr)) : [];
+  const ev = DATA.events.filter(e => e.end >= ymd(new Date())).slice(0, 2);
+  return `<div class="flex flex-wrap gap-2 mt-5">
+    <span class="chip" style="background:var(--sun-soft);color:#7a5600;font-size:14px;padding:6px 12px">🎒 내일 준비물 ${sup.length}개</span>
+    ${ev.map(e => `<span class="chip" style="background:var(--brand-soft);color:var(--brand);font-size:14px;padding:6px 12px">📅 ${esc(e.title)} ${dday(e.start)}</span>`).join('')}
+  </div>`;
+}
+function kioskKid(k, now) {
+  if (k.status === 'paused') {
+    return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="opacity:.6">
+      <div class="flex items-center gap-3"><div class="kid-emoji" style="background:#eef2f7">${k.emoji}</div>
+      <div><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">곧 시작해요 · 준비 중</div></div></div></button>`;
+  }
+  const t = currentTask(k.id, now);
+  const tasks = tasksOf(k.id);
+  const done = tasks.filter(x => x.status === 'done' || x.status === 'review').length; // 확인 대기도 "한 것"으로 셈
+  const late = t && t.status !== 'doing' && toMin(t.start) < now ? now - toMin(t.start) : 0;
+  return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="border-color:${late ? 'var(--warn)' : 'var(--line)'}">
+    <div class="flex items-center gap-3">
+      <div class="kid-emoji" style="background:color-mix(in srgb,${k.color} 15%,white)">${k.emoji}</div>
+      <div class="flex-1"><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">오늘 ${done}/${tasks.length} 완료 · 🔥 ${DATA.streak[k.id] || 0}일 연속</div></div>
+    </div>
+    ${t ? `<div class="now" style="padding:14px 16px">
+      <div class="text-sm font-bold" style="color:#7a5600">${t.status === 'doing' ? '⏳ 하는 중' : late ? `⏰ ${late}분 지났어요` : `⏰ ${t.start} 시작`}</div>
+      <div class="display text-2xl mt-1">${CAT[t.category].emoji} ${esc(t.title)}</div>
+    </div>
+    ${kioskDepart(k.id, now)}
+    <div class="flex flex-col gap-1 mt-1">${tasks.filter(x => x !== t && toMin(x.start) > toMin(t.start) && x.status !== 'done').slice(0, 3).map(x => `<div class="flex gap-3 text-base"><b class="display sub" style="width:52px">${x.start}</b><span class="truncate">${CAT[x.category].emoji} ${esc(x.title)}</span></div>`).join('')}</div>` : `<div class="now" style="background:var(--brand-soft);border-color:var(--brand)"><div class="display text-2xl">🎉 오늘 할 일 끝!</div></div>`}
+  </button>`;
+}
+
+function kioskDepart(pid, now) {
+  const d = nextDeparture(pid, now);
+  if (!d || d.left > 120) return '';
+  return `<div class="flex items-center gap-2 font-bold mt-1" style="color:${d.left <= 15 ? 'var(--warn)' : '#7a5600'}">🚪 ${d.time} ${esc(d.academy.name)} ${d.academy.place === 'out' ? '출발' : '시작'} · ${d.left <= 0 ? '지금!' : d.left + '분 뒤'}</div>`;
+}
+
+/** ===== 3) 위쪽 막대 + 아래 탭 ===== */
+function renderTopbar() {
+  const p = me();
+  const isParent = p.role === 'parent';
+  if (isBB(p)) { $('topbar').innerHTML = bbTopbar(p); return; } // ⚾ 야구 테마: 전광판
+  $('topbar').innerHTML = `
+  <div class="flex items-center justify-between h-16 gap-3">
+    <button class="btn btn-ghost btn-sm whitespace-nowrap" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
+    <div class="flex items-center gap-2 font-extrabold min-w-0">
+      <span class="text-2xl">${p.emoji}</span><span class="display text-xl truncate">${esc(p.nickname)}${isParent ? ' 모드' : ''}</span>
+      ${isParent ? '' : `<span class="chip hidden sm:inline-flex" style="background:var(--brand-soft);color:var(--brand)">${LEVELS[p.autonomyLevel - 1].emoji} ${LEVELS[p.autonomyLevel - 1].name}</span>`}
+    </div>
+    ${isParent ? `<button class="btn btn-ghost btn-sm" data-act="open-settings" aria-label="설정">⚙️</button>`
+      : `<div class="text-right leading-tight whitespace-nowrap"><div class="display text-lg" style="color:var(--brand)">⭐ ${DATA.points[p.id] || 0}</div>${pendingPts(p.id) ? `<div class="text-xs font-bold" style="color:var(--review)">+${pendingPts(p.id)} 대기</div>` : ''}</div>`}
+  </div>`;
+}
+function renderTabbar() {
+  const p = me();
+  const tabs = p.role === 'parent'
+    ? [['inbox', '📥', '확인함', inboxCount()], ['kids', '📅', '주간 플래너', 0], ['setup', '🛠️', '설정', 0]]
+    : [['today', '☀️', '오늘', 0], ['plan', '🧭', '내일 계획', DATA.planStatus === 'draft' ? 1 : 0], ['week', '📅', '주간 플래너', 0], ['me', '⭐', '내 기록', 0]];
+  $('tabbar').innerHTML = `<div class="tabbar-in">${tabs.map(([id, ico, label, n]) => `
+    <button class="tab" data-act="tab" data-id="${id}" ${STATE.tab === id ? 'aria-current="page"' : ''}>
+      <span class="ico">${ico}</span>${label}${n ? `<span class="dot">${n}</span>` : ''}
+    </button>`).join('')}</div>`;
+}
+
+/** ===== 4) 아이: 오늘 ===== */
+function pageToday() {
+  const p = me(), now = nowMin();
+  const tasks = tasksOf(p.id);
+  const t = currentTask(p.id, now);
+  const done = tasks.filter(x => x.status === 'done' || x.status === 'review').length;
+  const pct = Math.round(done / tasks.length * 100);
+  return `
+  <div class="split">
+    <div class="sticky-col flex flex-col gap-4">
+      ${nowCard(t, now)}
+      ${departCard(p.id, now, false)}
+      ${careCard(p.id)}
+      ${isBB(p) ? bbGameCard(p.id, tasks, t) : `<div class="card p-4">
+        <div class="flex justify-between items-baseline"><b>오늘 진행</b><span class="display text-xl" style="color:var(--brand)">${done}/${tasks.length}</span></div>
+        <div class="progress mt-2"><i style="width:${pct}%"></i></div>
+        <p class="sub text-sm mt-2">${pct === 100 ? '🎉 오늘 할 일을 모두 끝냈어요! +10점 보너스' : `다 하면 보너스 +10점 · 🔥 지금 ${DATA.streak[p.id]}일 연속`}</p>
+      </div>`}
+      ${tomorrowMini(p.id)}
+    </div>
+    <div>
+      <h2 class="display text-2xl mb-3 bb-on-grass">${isBB(p) ? '⚾ 오늘 타순표' : '오늘 타임라인'} <span class="sub text-base">${korDate(new Date())}</span></h2>
+      <div class="tl">${tasks.map(x => tlItem(x, t)).join('')}</div>
+      <button class="btn btn-ghost w-full mt-4" data-act="open-reflect">🌙 하루 마무리 1분</button>
+    </div>
+  </div>`;
+}
+// 오늘 돌봄에서 한 일 요약 (돌봄에선 챙김이를 못 쓰니, 집에 와서 확인)
+function careCard(pid) {
+  const care = tasksOf(pid).filter(x => x.place === 'care' || x.movedFrom === 'care');
+  if (!care.length) return '';
+  const ok = care.filter(x => x.place === 'care' && (x.status === 'done' || x.status === 'review')).length;
+  const left = care.filter(x => x.movedFrom === 'care' && x.status !== 'done' && x.status !== 'review');
+  return `<div class="card p-4" style="${left.length ? 'border-color:var(--warn)' : ''}">
+    <div class="flex justify-between items-baseline"><b>🏫 오늘 돌봄</b><span class="display text-xl" style="color:${left.length ? 'var(--warn)' : 'var(--brand)'}">${ok}/${care.length}</span></div>
+    <p class="sub text-sm mt-1">${left.length ? `못 한 일 ${left.length}개는 집에서 <b>먼저</b> 해요. 끝내면 자유시간이 열려요.` : '돌봄에서 할 일을 다 했어요! 👏'}</p>
+  </div>`;
+}
+function nowCard(t, now) {
+  const bb = isBB();
+  if (!t) return `<div class="now" style="background:var(--brand-soft);border-color:var(--brand)"><div class="display now-title">${bb ? '🏆 오늘 경기 끝! 승리!' : '🎉 오늘 할 일을 다 했어요!'}</div><p class="mt-2">내일 계획을 짜 볼까요?</p></div>`;
+  const late = t.status !== 'doing' && toMin(t.start) < now ? now - toMin(t.start) : 0;
+  const doing = t.status === 'doing';
+  // ⚾ 야구 테마 말 바꾸기 (규칙은 같고 말·모양만 다름)
+  const W = bb ? { label: doing ? '⚾ 타석에서 승부 중' : '지금 타석', start: '⚾ 플레이볼!', snooze: '⏱ 타임 15분', done: '⚾ 다 했어요! (안타)', at: '타석' }
+               : { label: doing ? '⏳ 지금 하는 중' : '지금 할 일', start: '▶ 시작하기', snooze: '💤 15분만', done: '✅ 다 했어요', at: '시작' };
+  return `<div class="now${bb ? ' bb-bat' : ''}">${bb ? `<span class="bb-order">${bbOrder(tasksOf(t.profileId), t) ? bbOrder(tasksOf(t.profileId), t) + '번 타자' : '🧃 작전 타임'}</span>` : ''}
+    ${late >= 10 ? `<div class="alert-bar mb-3">⏰ 시작 시간이 ${late}분 지났어요 · 알림 ${t.remindCount || 1}/6번째</div>` : ''}
+    <div class="flex items-center gap-2 flex-wrap">${catChip(t.category)}${placeChip(t)}${t.required ? '<span class="chip" style="background:#fff;color:var(--sub)">🔒 꼭 하기</span>' : ''}<span class="chip" style="background:#fff;color:#7a5600">+${t.points}점</span></div>
+    <div class="sub text-sm font-bold mt-3">${W.label}</div>
+    <div class="display now-title mt-1">${esc(t.title)}</div>
+    <div class="sub mt-1">${t.start} ${W.at} · 예상 ${t.estimate}분${doing ? ` · ${Math.max(1, now - toMin(t.startedAt || t.start))}분째` : ''}</div>
+    <div class="grid gap-2 mt-4" style="grid-template-columns:${doing ? '1fr' : t.noneOk ? '1fr 1fr' : '2fr 1fr'}">
+      ${doing ? `<button class="btn btn-main" style="min-height:56px;font-size:18px" data-act="task-done" data-id="${t.id}">${W.done}</button>
+           ${t.noneOk ? `<button class="btn btn-ghost" style="min-height:44px" data-act="task-none" data-id="${t.id}">🙅 알림장을 보니 오늘은 없어요</button>` : ''}`
+        : `<button class="btn btn-sun" style="min-height:56px;font-size:18px;${t.noneOk ? 'grid-column:1/-1' : ''}" data-act="task-start" data-id="${t.id}">${W.start}</button>
+           <button class="btn btn-ghost" style="min-height:56px" data-act="task-snooze" data-id="${t.id}">${W.snooze}</button>
+           ${t.noneOk ? `<button class="btn btn-ghost" style="min-height:56px" data-act="task-none" data-id="${t.id}">🙅 오늘은 없어요</button>` : ''}`}
+    </div>
+    ${doing ? '' : `<p class="sub text-xs mt-2">${bb ? '타임은' : '미루기는'} 하루 2번까지 쓸 수 있어요 (남은 ${2 - (STATE.snoozeUsed || 0)}번)</p>`}
+  </div>`;
+}
+function tlItem(x, cur) {
+  const st = STATUS[x.status];
+  const isNow = cur && cur.id === x.id;
+  const cls = x.status === 'done' ? 'is-done' : isNow ? 'is-now' : '';
+  if (isBB()) return bbTlItem(x, isNow, cls);
+  const ico = x.status === 'done' ? `<div class="status-ico" style="background:var(--brand);border-color:var(--brand);color:#fff">✓</div>`
+    : x.status === 'review' ? `<div class="status-ico" style="background:var(--review-soft);border-color:var(--review)">👀</div>`
+    : `<div class="status-ico">${st.ico || CAT[x.category].emoji}</div>`;
+  const tail = x.status === 'review' && x.none ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">🙅 오늘은 없음 · 확인 대기</span>`
+    : x.status === 'review' ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">부모님 확인 대기</span>`
+    : x.status === 'redo' ? `<span class="chip" style="background:var(--warn-soft);color:var(--warn)">다시 하기</span>`
+    : x.status === 'doing' ? `<span class="chip" style="background:var(--sun-soft);color:#7a5600">하는 중</span>`
+    : x.status === 'snoozed' ? `<span class="chip" style="background:#eef2f7;color:var(--sub)">💤 미룸</span>` : '';
+  return `<div class="tl-item"><div class="tl-time">${x.start}</div>
+    <div class="tl-card ${cls}" style="${catStyle(x.category)}${canOpen(x) ? ';cursor:pointer' : ''}" ${canOpen(x) ? `data-act="task-open" data-id="${x.id}" role="button" tabindex="0"` : ''}>${ico}
+      <div class="flex-1"><div class="tl-title font-extrabold">${x.required ? '🔒 ' : ''}${esc(x.title)}</div>
+      <div class="sub text-xs mt-0.5">${x.category === 'academy' ? academyLine(x) : `${CAT[x.category].label} · 예상 ${x.estimate}분${x.actual ? ` · 실제 ${x.actual}분` : ''}${x.doneAt ? ` · ${x.doneAt} 끝` : ''}${x.points ? ` · +${x.points}점` : ''}`}</div>
+      ${tail || placeChip(x) ? `<div class="mt-1 flex flex-wrap gap-1">${placeChip(x)}${tail}</div>` : ''}${x.status === 'redo' && x.redoReason ? `<div class="text-xs mt-1" style="color:var(--warn)">💬 ${esc(x.redoReason)}</div>` : ''}</div>
+    </div></div>`;
+}
+function academyLine(x) {
+  const a = DATA.academies.find(v => v.id === x.academyId);
+  if (!a) return '학원·활동';
+  return `${a.place === 'out' ? `${a.leaveAt} 출발 · ` : '집으로 와요 · '}${a.start}~${a.end} · 챙길 것 ${a.prep.map(esc).join(', ')}`;
+}
+function tomorrowMini(pid) {
+  const tmr = addDays(1);
+  const ev = DATA.events.filter(e => e.start <= ymd(tmr) && e.end >= ymd(tmr));
+  const sup = suppliesFor(pid, ymd(tmr));
+  return `<div class="card p-4">
+    <div class="flex justify-between items-center"><b>내일 ${korDate(tmr)}</b><button class="btn btn-soft btn-sm" data-act="tab" data-id="week">주간 플래너</button></div>
+    <p class="mt-2 text-sm">🕒 ${esc(DATA.dayInfo.tomorrow)}</p>
+    ${ev.map(e => `<p class="mt-1 text-sm font-bold" style="color:var(--review)">📅 ${esc(e.title)}</p>`).join('')}
+    <p class="mt-1 text-sm">🎒 ${sup.length ? sup.map(s => esc(s.item)).join(', ') : '준비물 없음'}</p>
+  </div>`;
+}
+
+/** ===== 5) 아이: 내일 계획 짜기 ===== */
+function pagePlan() {
+  const tmr = DATA.planDate ? new Date(DATA.planDate + 'T00:00:00') : addDays(1); // 다음 등교일 (금요일엔 월요일)
+  const items = DATA.planDraft.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+  const total = items.reduce((s, x) => s + Number(x.estimate || 0), 0);
+  const st = DATA.planStatus;
+  const banner = DATA.planReturned && st === 'draft' ? `<div class="card p-4" style="background:var(--warn-soft);border-color:transparent"><b style="color:var(--warn)">↩️ 부모님이 다시 짜 달래요</b>${DATA.planNote ? `<p class="text-sm mt-1">💬 ${esc(DATA.planNote)}</p>` : ''}</div>`
+    : st === 'pending' ? `<div class="card p-4" style="background:var(--review-soft);border-color:transparent"><b style="color:var(--review)">👀 부모님 승인 기다리는 중</b><p class="sub text-sm mt-1">승인이 안 나도 하교 시간이 되면 기본 일과대로 알려 줄게요.</p></div>`
+    : st === 'approved' ? `<div class="card p-4" style="background:var(--brand-soft);border-color:transparent"><b style="color:var(--brand)">✅ 승인 완료! +5점</b><p class="sub text-sm mt-1">내일은 이 계획대로 챙겨 줄게요.</p></div>` : '';
+  return `
+  <div class="split">
+    <div class="flex flex-col gap-4">
+      <div><h2 class="display text-2xl">내일 계획 짜기</h2><p class="sub">${korDate(tmr)} · ${esc(DATA.dayInfo.tomorrow)}</p></div>
+      ${banner}
+      <div class="flex flex-col gap-2">${items.map(planRow).join('')}</div>
+      ${st === 'draft' ? `<button class="btn btn-ghost w-full" data-act="plan-add">＋ 할 일 고르기 (메뉴)</button>` : ''}
+    </div>
+    <div class="sticky-col flex flex-col gap-4">
+      <div class="card p-4">
+        <b>한눈에 보기</b>
+        ${planBars(items)}
+        <p class="sub text-sm mt-3">예상 시간 합계 <b class="text-[var(--ink)]">${Math.floor(total / 60)}시간 ${total % 60}분</b></p>
+        ${planTip()}
+      </div>
+      ${st === 'draft' ? `<button class="btn btn-main w-full" style="min-height:56px;font-size:17px" data-act="plan-submit">📨 부모님께 보내기 (+5점)</button>
+        <button class="btn btn-ghost w-full" data-act="plan-load">📋 기본 계획으로 되돌리기</button>` : ''}
+      <p class="sub text-xs">🔒 표시는 부모님이 정한 꼭 해야 할 일이에요. 지울 수는 없지만 시간은 바꿀 수 있어요.</p>
+    </div>
+  </div>`;
+}
+function planRow(x) {
+  // 아이용: 시각 입력칸 대신 [−][+] 버튼 (시작 15분 단위, 예상 5분 단위)
+  const ed = DATA.planStatus === 'draft';
+  const step = (act, label, val, unit) => `<div class="flex items-center gap-1">
+    <span class="sub text-xs" style="width:30px">${label}</span>
+    <button class="btn btn-ghost btn-sm" style="min-width:40px;padding:0" data-act="${act}" data-id="${x.id}" data-d="-1" ${ed ? '' : 'disabled'} aria-label="${label} 줄이기">−</button>
+    <span class="display text-lg text-center" style="min-width:62px">${val}${unit}</span>
+    <button class="btn btn-ghost btn-sm" style="min-width:40px;padding:0" data-act="${act}" data-id="${x.id}" data-d="1" ${ed ? '' : 'disabled'} aria-label="${label} 늘리기">+</button></div>`;
+  return `<div class="tl-card" style="${catStyle(x.category)};flex-direction:column;align-items:stretch;gap:8px">
+    <div class="flex items-start gap-2"><div class="flex-1"><div class="font-extrabold">${x.locked ? '🔒 ' : ''}${esc(x.title)}</div><div class="mt-1 flex flex-wrap gap-1">${catChip(x.category)}${placeChip(x)}</div></div>
+    ${ed && !x.locked ? `<button class="btn btn-ghost btn-sm" data-act="plan-del" data-id="${x.id}" aria-label="지우기">🗑️</button>` : ''}</div>
+    <div class="flex flex-wrap gap-x-4 gap-y-2">${step('plan-time', '시작', x.start, '')}${step('plan-est', '걸림', x.estimate, '분')}</div>
+  </div>`;
+}
+function planBars(items) {
+  // 15:00~22:00을 막대 하나로 보여 주기
+  const s = 15 * 60, e = 22 * 60;
+  return `<div class="relative mt-3" style="height:34px;background:var(--bg);border-radius:10px;overflow:hidden">
+    ${items.map(x => { const a = Math.max(0, toMin(x.start) - s), w = Number(x.estimate || 0);
+      return `<i title="${esc(x.title)}" style="position:absolute;top:4px;bottom:4px;left:${a / (e - s) * 100}%;width:${w / (e - s) * 100}%;background:var(--c-${x.category});border-radius:6px"></i>`; }).join('')}
+  </div><div class="flex justify-between text-xs sub mt-1"><span>15시</span><span>18시</span><span>22시</span></div>`;
+}
+
+/** ===== 6) 주간 플래너 (아이·부모 같이 씀) ===== */
+const PSTAT = {
+  ok: { ico: '✅', bg: 'var(--brand-soft)', fg: 'var(--brand)' },
+  late: { ico: '🟠', bg: 'var(--sun-soft)', fg: '#7a5600' },
+  miss: { ico: '✖', bg: 'var(--warn-soft)', fg: 'var(--warn)' },
+  none: { ico: '🙅', bg: '#eef2f7', fg: 'var(--sub)' },
+  review: { ico: '👀', bg: 'var(--review-soft)', fg: 'var(--review)' },
+  now: { ico: '⏰', bg: 'var(--sun-soft)', fg: 'var(--warn)' },
+  plan: { ico: '', bg: 'transparent', fg: 'var(--sub)' },
+};
+function pageWeek() {
+  const p = me();
+  return `
+  <div class="flex flex-col gap-4">
+    ${plannerCard(p.id)}
+    <div class="split" style="gap:16px">
+      <div class="flex flex-col gap-4">${weekReport(p.id, false)}</div>
+      <div class="flex flex-col gap-4">${supplyCheckCard(p.id)}${noticeCard(p.id, false)}</div>
+    </div>
+  </div>`;
+}
+function plannerCard(pid) {
+  const v = STATE.weekView;
+  const cells = plannerCells(pid, v);
+  const rows = DATA.plannerRows[pid] || [];
+  const days = weekDays(v);
+  const today = ymd(new Date());
+  const menu = k => DATA.taskMenu.find(m => m.key === k) || { title: k, category: 'study' };
+  const bb = isBB();
+  const cell = c => {
+    if (!c) return '<td class="pl-empty"></td>';
+    const st = PSTAT[c.status];
+    if (bb && c.status !== 'plan') { const l2 = c.status === 'late' ? `${toMin(c.start) - toMin(c.plan)}분 늦게` : c.done ? c.done : `계획 ${c.plan}`;
+      const okc = c.status === 'ok' ? 'background:#e3f1e9;color:#1f6b45' : `background:${st.bg};color:${st.fg}`;
+      return `<td style="${okc}"><div class="font-extrabold">${BB_PSTAT[c.status]}</div><div class="pl-sub">${l2}</div></td>`; }
+    const line1 = c.status === 'plan' ? `<span class="sub">${c.plan}</span>`
+      : c.status === 'miss' ? `${st.ico} 못 함` : c.status === 'none' ? `${st.ico} 없음`
+      : c.status === 'now' ? `${st.ico} 지금` : `${st.ico} ${c.done || ''}`;
+    const line2 = c.status === 'plan' ? (c.place === 'care' ? '🏫 돌봄' : '🏠 집')
+      : c.status === 'late' ? `계획 ${c.plan} · ${toMin(c.start) - toMin(c.plan)}분 늦음` : `계획 ${c.plan}`;
+    return `<td style="background:${st.bg};color:${st.fg}"><div class="font-extrabold">${line1}</div><div class="pl-sub">${line2}</div></td>`;
+  };
+  return `<div class="card p-4">
+    <div class="flex justify-between items-center flex-wrap gap-2">
+      <h2 class="display text-2xl">${bb ? `📋 시즌 기록표 <span class="sub text-base">타율 ${bbStats(pid).avg}</span>` : '📅 주간 플래너'}</h2>
+      <div class="seg" role="group" aria-label="주">${[['this', '이번 주'], ['last', '지난주']].map(([id, l]) => `<button class="seg-btn" data-act="week-view" data-id="${id}" aria-pressed="${v === id}">${l}</button>`).join('')}</div>
+    </div>
+    <div class="overflow-x-auto mt-3"><table class="planner">
+      <thead><tr><th class="pl-head">할 일</th>${days.map(d => `<th class="${ymd(d) === today ? 'pl-today' : ''}">${WEEK[d.getDay()]}<span class="pl-date">${d.getMonth() + 1}/${d.getDate()}</span></th>`).join('')}</tr></thead>
+      <tbody>
+        ${rows.map(k => `<tr><th class="pl-head">${CAT[menu(k).category].emoji} ${esc(menu(k).title)}</th>${days.map(d => cell(cells[k] && cells[k][d.getDay()])).join('')}</tr>`).join('')}
+        <tr><th class="pl-head">🚪 학원·활동</th>${days.map(d => { const ac = DATA.academies.filter(a => a.profileId === pid && a.weekdays.includes(d.getDay()));
+          return `<td>${ac.map(a => `<div class="font-bold">${esc(a.name)}</div><div class="pl-sub">${a.leaveAt ? a.leaveAt + ' 출발' : a.start + ' 집'}</div>`).join('') || ''}</td>`; }).join('')}</tr>
+      </tbody></table></div>
+    <p class="sub text-xs mt-2">${bb ? '⚾ 안타 = 제시간에 시작해서 끝냄 · 내야안타 = 10분 넘게 늦었지만 끝냄 · K 삼진 = 못 함 · 휴식 = 숙제 없는 날 · 판독 중 = 부모님 확인 대기 · 회색 = 계획' : `✅ 제시간 · 🟠 10분 넘게 늦게 시작 · ✖ 못 함 · 🙅 숙제 없음 · 👀 확인 대기 · 회색 = 계획`}</p>
+  </div>`;
+}
+// 주간 리포트: 제시간 시작률, 못 한 일, 예상 vs 실제
+function weekReport(pid, parent) {
+  const cells = plannerCells(pid, STATE.weekView);
+  const all = Object.values(cells).flatMap(o => Object.values(o)).filter(c => ['ok', 'late', 'miss', 'none', 'review'].includes(c.status));
+  const ok = all.filter(c => c.status === 'ok').length, late = all.filter(c => c.status === 'late').length;
+  const miss = all.filter(c => c.status === 'miss').length, none = all.filter(c => c.status === 'none').length;
+  const done = all.length - miss - none;
+  const onTime = ok + late + miss ? Math.round(ok / (ok + late + miss) * 100) : 0;
+  const byKey = {};
+  Object.entries(cells).forEach(([k, o]) => Object.values(o).forEach(c => { if (c.start && c.done) { (byKey[k] = byKey[k] || []).push(toMin(c.done) - toMin(c.start)); } }));
+  const worst = Object.entries(cells).map(([k, o]) => [k, Object.values(o).filter(c => c.status === 'late' || c.status === 'miss').length]).sort((a, b) => b[1] - a[1])[0];
+  const name = k => (DATA.taskMenu.find(m => m.key === k) || { title: k }).title;
+  return `<div class="card p-4"><b>${parent ? '📊 주간 리포트' : '📊 나의 한 주'} <span class="sub text-sm">${STATE.weekView === 'last' ? '지난주' : '이번 주 지금까지'}</span></b>
+    <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+      <div class="p-2 rounded-xl" style="background:var(--brand-soft)"><div class="display text-2xl" style="color:var(--brand)">${done}/${all.length - none}</div><div class="text-xs sub">해낸 일</div></div>
+      <div class="p-2 rounded-xl" style="background:var(--sun-soft)"><div class="display text-2xl" style="color:#7a5600">${onTime}%</div><div class="text-xs sub">제시간 시작</div></div>
+      <div class="p-2 rounded-xl" style="background:var(--warn-soft)"><div class="display text-2xl" style="color:var(--warn)">${miss}</div><div class="text-xs sub">못 한 일</div></div>
+    </div>
+    <div class="flex flex-col gap-2 mt-3">${Object.entries(byKey).map(([k, arr]) => { const avg = Math.round(arr.reduce((a, b) => a + b, 0) / arr.length), est = (DATA.taskMenu.find(m => m.key === k) || {}).est || avg, mx = 70;
+      return `<div class="bar-row"><span class="font-bold text-sm">${esc(name(k))}</span><div class="flex flex-col gap-1"><div class="bar" style="width:${Math.min(100, est / mx * 100)}%;background:var(--line)"></div><div class="bar" style="width:${Math.min(100, avg / mx * 100)}%;background:${avg > est * 1.15 ? 'var(--warn)' : 'var(--brand)'}"></div></div></div>`; }).join('')}</div>
+    <p class="sub text-xs mt-2">회색=예상 시간, 색=실제 평균 · 빨강은 예상보다 15% 넘게 걸림</p>
+    ${worst && worst[1] ? `<p class="text-sm mt-2">💡 <b>${esc(name(worst[0]))}</b>, ${worst[1]}번 늦게 시작하거나 못 했어요. ${parent ? '계획 시각을 같이 다시 정해 보세요.' : '내일은 알림 오면 바로 시작해 볼까?'}</p>` : ''}
+  </div>`;
+}
+function noticeCard(pid, parent) {
+  const list = DATA.notices.filter(n => n.profileId === pid);
+  return `<div class="card p-4"><div class="flex justify-between items-center"><b>📎 이번 주 학교 안내</b>${parent ? `<button class="btn btn-soft btn-sm" data-act="notice-open" data-id="${pid}">＋ 올리기</button>` : ''}</div>
+    ${list.map(n => `<p class="sub text-sm mt-2">${esc(n.week)} · 참고만</p>
+      ${n.link ? `<a class="chip mt-2" style="background:var(--bg);border:1px solid var(--line);padding:8px 10px;display:inline-flex" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">🔗 원본 보기 (밴드·드라이브)</a>` : ''}
+      ${n.memo ? `<p class="text-sm mt-2">📝 ${esc(n.memo)}</p>` : ''}`).join('') || '<p class="sub text-sm mt-2">아직 올린 안내가 없어요</p>'}
+  </div>`;
+}
+function supplyCheckCard(pid) {
+  const tmr = ymd(addDays(1));
+  const list = suppliesFor(pid, tmr);
+  const when = nowMin() < 12 * 60 ? 'am' : 'eve'; // 아침엔 아침 체크, 오후엔 저녁 체크
+  const n = list.filter(s => STATE.checks[tmr + s.item + when]).length;
+  return `<div class="card p-4">
+    <div class="flex justify-between items-baseline"><b>🎒 내일 가방 싸기</b><span class="display text-xl" style="color:var(--brand)">${n}/${list.length}</span></div>
+    <p class="sub text-sm mb-3">저녁에 한 번, 아침 07:00·07:10에 한 번 더 (+3점)</p>
+    <div class="flex flex-col gap-2">${list.map(s => {
+      const k = tmr + s.item + when;
+      return `<button class="check" data-act="supply" data-id="${esc(k)}" aria-pressed="${!!STATE.checks[k]}"><span class="box">${STATE.checks[k] ? '✓' : ''}</span><span class="flex-1">${esc(s.item)}</span><span class="sub text-xs">${esc(s.why)}</span></button>`;
+    }).join('') || '<p class="sub">내일은 준비물이 없어요 🙌</p>'}</div>
+  </div>`;
+}
+
+/** ===== 7) 아이: 내 기록 ===== */
+function pageMe() {
+  const p = me();
+  const pts = DATA.points[p.id] || 0;
+  const lv = LEVELS[p.autonomyLevel - 1];
+  return `
+  <div class="split">
+    <div class="flex flex-col gap-4">
+      ${isBB(p) ? bbPlayerCard(p) : ''}
+      <div class="card p-5" style="background:linear-gradient(135deg,var(--brand-soft),#fff)">
+        <div class="flex items-center gap-4">
+          <div class="display" style="font-size:54px;color:var(--brand);line-height:1">⭐ ${pts}</div>
+          <div><div class="font-extrabold">${lv.emoji} ${lv.name}</div><div class="sub text-sm">🔥 ${DATA.streak[p.id]}일 연속 달성 중</div>
+          ${pendingPts(p.id) ? `<div class="text-sm font-bold mt-1" style="color:var(--review)">👀 +${pendingPts(p.id)}점 확인 대기 · 부모님이 확인하면 들어와요</div>` : ''}</div>
+        </div>
+        <div class="mt-4"><div class="flex justify-between text-sm"><b>🎯 ${esc(DATA.goal.title)}</b><span>${Math.round(pts / DATA.goal.target * 100)}%</span></div>
+        <div class="progress mt-1"><i style="width:${Math.min(100, pts / DATA.goal.target * 100)}%;background:var(--sun)"></i></div></div>
+        <div class="mt-3"><div class="flex justify-between text-sm"><b>👨‍👩‍👧‍👦 가족 공동 목표: ${esc(DATA.familyGoal.title)}</b><span>${DATA.familyGoal.current}/${DATA.familyGoal.target}</span></div>
+        <div class="progress mt-1"><i style="width:${DATA.familyGoal.current / DATA.familyGoal.target * 100}%;background:var(--review)"></i></div></div>
+      </div>
+      <div class="card p-4">
+        <b>나의 자립 단계</b>
+        <div class="grid grid-cols-4 gap-2 mt-3">${LEVELS.map(l => `<div class="text-center p-2 rounded-xl" style="${l.n === lv.n ? 'background:var(--brand-soft);outline:2px solid var(--brand)' : 'opacity:.5'}"><div class="text-2xl">${l.emoji}</div><div class="text-xs font-bold mt-1">${l.name}</div></div>`).join('')}</div>
+        <p class="sub text-sm mt-3">${lv.desc}</p>
+        <p class="text-sm mt-1">다음 단계 기준: <b>4주 동안 제시간 시작 80%</b> · 부모님이 확인하고 올려 줘요</p>
+      </div>
+      <div class="card p-4"><b>이번 주 예상 vs 실제 시간</b>
+        <div class="flex flex-col gap-2 mt-3">${DATA.weekStats.map(s => {
+          const mx = 240; return `<div class="bar-row"><span class="font-bold">${esc(s.subject)}</span><div class="flex flex-col gap-1">
+          <div class="bar" style="width:${s.estimate / mx * 100}%;background:var(--line)"></div>
+          <div class="bar" style="width:${s.actual / mx * 100}%;background:${s.actual > s.estimate * 1.15 ? 'var(--warn)' : 'var(--brand)'}"></div></div></div>`; }).join('')}</div>
+        <p class="sub text-xs mt-2">회색=예상, 색=실제 · 빨강은 예상보다 15% 넘게 걸린 과목</p>
+      </div>
+    </div>
+    <div class="flex flex-col gap-4">
+      ${themeCard(p)}
+      <div class="card p-4"><b>뱃지</b>
+        <div class="grid gap-2 mt-3" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${DATA.badges.map(b => {
+          const next = b.levels[b.got] || b.levels[b.levels.length - 1];
+          return `<button class="card badge-tile ${b.got ? '' : 'locked'}" data-act="badge" data-id="${b.id}"><span class="em">${b.emoji}</span><span class="text-xs font-extrabold">${b.hidden ? '???' : esc(b.name)}</span>
+          <span class="sub" style="font-size:11px">${b.hidden ? '조건 비밀' : `${b.progress}/${next}`}</span></button>`; }).join('')}</div>
+      </div>
+      <div class="card p-4"><b>🛍️ 보상 가게</b>
+        <div class="flex flex-col gap-2 mt-3">${DATA.rewards.map(r => `<div class="flex items-center gap-3 p-2 rounded-xl" style="background:var(--bg)">
+          <span class="text-2xl">${r.emoji}</span><span class="flex-1 font-bold">${esc(r.title)}</span>
+          <button class="btn btn-sm ${pts >= r.cost ? 'btn-sun' : 'btn-ghost'}" data-act="reward" data-id="${r.id}" ${pts >= r.cost ? '' : 'disabled'}>⭐ ${r.cost}</button></div>`).join('')}</div>
+        <p class="sub text-xs mt-2">교환 신청 → 부모님 승인 후 포인트가 빠져요</p>
+      </div>
+      <div class="card p-4"><b>포인트 통장</b>${DATA.pointLog.filter(l => l.profileId === p.id).map(l => `<div class="flex justify-between py-2 border-b text-sm" style="border-color:var(--line)"><span>${esc(l.reason)}<br><span class="sub text-xs">${esc(l.when)}</span></span><b style="color:${l.delta > 0 ? 'var(--brand)' : 'var(--warn)'}">${l.delta > 0 ? '+' : ''}${l.delta}</b></div>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+/** ===== 8) 부모: 확인함 ===== */
+function pageInbox() {
+  const reviews = DATA.tasks.filter(t => t.status === 'review');
+  const kidOf = id => DATA.profiles.find(p => p.id === id) || { emoji: '🙂', nickname: '아이' };
+  const plans = DATA.plansPending || [];
+  return `
+  <div class="split">
+    <div class="flex flex-col gap-4">
+      <div class="flex justify-between items-center"><h2 class="display text-2xl">👀 확인 대기 ${reviews.length}</h2>
+        ${reviews.length > 1 ? `<button class="btn btn-main btn-sm" data-act="review-all">모두 ✅</button>` : ''}</div>
+      ${reviews.map(t => { const kid = kidOf(t.profileId); return `<div class="card p-4">
+        <div class="flex items-center gap-2 text-sm sub">${kid.emoji} ${esc(kid.nickname)} · ${catChip(t.category)}${t.none ? `` : ` · 예상 ${t.estimate}분 → 실제 ${t.actual || '?'}분`}</div>
+        <div class="font-extrabold text-lg mt-2">${esc(t.title)}${t.none ? ' — 🙅 오늘은 없대요' : ''}</div>
+        ${t.none ? `<p class="sub text-sm mt-1">숙제가 없다고 했어요. 알림장·밴드를 보고 확인해 주세요.</p>` : `<p class="sub text-sm mt-1">계획 ${t.start}${t.doneAt ? ` → ${t.doneAt}에 끝냄` : ''}</p>`}
+        ${t.childNote ? `<p class="sub text-sm mt-1">💬 "${esc(t.childNote)}"</p>` : ''}
+        <div class="grid grid-cols-2 gap-2 mt-3"><button class="btn btn-main" data-act="review-ok" data-id="${t.id}">${t.none ? '✅ 맞아요' : `✅ 확인 +${t.points}`}</button><button class="btn btn-ghost" data-act="review-redo" data-id="${t.id}">${t.none ? '↩️ 있어요' : '↩️ 다시 하기'}</button></div>
+      </div>`; }).join('') || `<div class="card p-5 sub text-center">확인할 일이 없어요 👍</div>`}
+      <p class="sub text-xs">확인을 눌러야 포인트가 들어가요. 늦게 확인해도 괜찮아요.</p>
+    </div>
+    <div class="flex flex-col gap-4">
+      <h2 class="display text-2xl">🧭 계획 승인 ${plans.length}</h2>
+      ${plans.map(pl => { const kid = kidOf(pl.profileId); return `<div class="card p-4"><div class="sub text-sm">${kid.emoji} ${esc(kid.nickname)} · ${esc(pl.date.slice(5).replace('-', '/'))} 계획</div>
+        <div class="flex flex-col gap-1 mt-2">${pl.items.slice().sort((a, b) => toMin(a.start) - toMin(b.start)).map(x => `<div class="flex gap-2 text-sm"><b style="width:46px">${x.start}</b><span>${x.locked ? '🔒' : '🆕'} ${esc(x.title)} <span class="sub">(${x.estimate}분 · ${x.place === 'care' ? '돌봄' : '집'})</span></span></div>`).join('')}</div>
+        ${planBars(pl.items)}
+        <div class="grid grid-cols-2 gap-2 mt-3"><button class="btn btn-main btn-sm" data-act="plan-approve" data-id="${pl.id}">✅ 승인 (+5점)</button><button class="btn btn-ghost btn-sm" data-act="plan-return" data-id="${pl.id}">↩️ 다시 짜 줘</button></div></div>`; }).join('')
+        || `<div class="card p-5 sub text-center">아직 보낸 계획이 없어요 (아이 화면 → 내일 계획 → 보내기)</div>`}
+      <h2 class="display text-2xl">🛍️ 보상 신청 ${DATA.rewardRequests.length}</h2>
+      ${DATA.rewardRequests.map(q => { const r = DATA.rewards.find(x => x.id === q.rewardId) || { emoji: '🎁', title: '보상', cost: 0 }; const kid = kidOf(q.profileId);
+        return `<div class="card p-4 flex items-center gap-3"><span class="text-3xl">${r.emoji}</span><div class="flex-1"><b>${esc(r.title)}</b><div class="sub text-sm">${kid.emoji} ${esc(kid.nickname)} · ⭐ ${r.cost} · ${esc(q.when)}</div></div>
+        <button class="btn btn-main btn-sm" data-act="reward-ok" data-id="${q.id}">승인</button><button class="btn btn-ghost btn-sm" data-act="reward-no" data-id="${q.id}">다음에</button></div>`; }).join('') || `<div class="card p-5 sub text-center">신청이 없어요</div>`}
+    </div>
+  </div>`;
+}
+
+/** ===== 9) 부모: 주간 플래너 (한눈에 확인) ===== */
+function pageKids() {
+  const k = parentKid();
+  const paused = DATA.profiles.filter(p => p.role === 'child' && p.status === 'paused');
+  if (!k) return `<div class="card p-5 sub text-center">운영 중인 아이가 없어요. 아래에서 시작해 주세요.</div>${paused.map(pausedCard).join('')}`;
+  return `
+  <div class="flex flex-col gap-4">
+    <div class="flex gap-2 flex-wrap">${DATA.profiles.filter(p => p.role === 'child').map(p => `<button class="chip" style="padding:8px 14px;font-size:15px;${p.id === k.id ? 'background:var(--brand);color:#fff' : 'background:#fff;border:1px solid var(--line);opacity:.6'}" data-act="${p.status === 'paused' ? 'demo-toast' : 'parent-kid'}" data-id="${p.status === 'paused' ? esc(p.nickname) + '는 아래에서 시작할 수 있어요' : p.id}">${p.emoji} ${esc(p.nickname)}${p.status === 'paused' ? ' (준비 중)' : ''}</button>`).join('')}</div>
+    ${plannerCard(k.id)}
+    <div class="split" style="gap:16px">
+      <div class="flex flex-col gap-4">${weekReport(k.id, true)}
+        <div class="card p-4"><b>${k.emoji} ${esc(k.nickname)}</b> <span class="sub text-sm">${LEVELS[k.autonomyLevel - 1].emoji} ${LEVELS[k.autonomyLevel - 1].name} · ⭐ ${DATA.points[k.id]}${pendingPts(k.id) ? ` (+${pendingPts(k.id)} 대기)` : ''} · 🔥 ${DATA.streak[k.id]}일</span>
+          <p class="sub text-sm mt-1">${k.autonomyLevel < 4 ? `🌿 다음 단계(${LEVELS[k.autonomyLevel].name})는 부모님이 설정에서 올려 줘요. 기준: 4주 동안 제시간 시작 80%` : '🏆 가장 높은 단계예요'}</p></div>
+      </div>
+      <div class="flex flex-col gap-4">${noticeCard(k.id, true)}
+        ${paused.map(pausedCard).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function pausedCard(p) {
+  return `<div class="card p-4"><div class="flex items-center gap-3"><span class="text-4xl" style="opacity:.6">${p.emoji}</span><div class="flex-1"><b>${esc(p.nickname)}</b> <span class="sub text-sm">${esc(p.grade || '')}</span><div class="sub text-sm">쉬는 중 · 요일별 계획을 시트(C_Routine)에 넣은 뒤 시작해요</div></div><button class="btn btn-soft btn-sm" data-act="kid-start" data-id="${p.id}">▶️ 시작하기</button></div></div>`;
+}
+function parentKid() {
+  const act = DATA.profiles.filter(p => p.role === 'child' && p.status === 'active');
+  return act.find(p => p.id === STATE.parentKid) || act[0] || null;
+}
+
+/** ===== 10) 부모: 설정 ===== */
+// 알림 규칙표 (PRD 2-5와 같은 내용). [아이콘, 설명]
+const NOTIFY_RULES = {
+  kid: [
+    ['⏰', '집에서 할 일 시작 시각 → 안 하면 10분 뒤·20분 뒤 다시 (돌봄 시간엔 안 울림)'],
+    ['💤', '미루기(15분)를 누르면 그 시각에 다시'],
+    ['🚪', '학원·활동 출발 10분 전 + 출발 시각 (챙길 것 함께) · 집 과외는 시작 10분 전 + 시작'],
+    ['🎒', '아침 07:00·07:10: 오늘 챙길 것 (등교일만)'],
+  ],
+  parent: [
+    ['👀', '아이가 "다 했어요"·"오늘은 없어요"를 누르면 바로'],
+    ['🧭', '내일 계획이 오면 · 🛍️ 보상 신청이 오면'],
+    ['🚪', '"출발!"을 누르면 "출발했어요" · 출발 시각 5분이 지나도 안 누르면'],
+    ['⏰', '점수 있는 할 일을 20분 넘게 시작 안 하면'],
+  ],
+};
+function pageSetup() {
+  const k = parentKid() || { id: '', nickname: '아이', emoji: '🙂', autonomyLevel: 1 };
+  return `
+  <div class="split">
+    <div class="flex flex-col gap-4">
+      <div class="card p-4"><b>📋 할 일 메뉴</b><p class="sub text-sm">내용·진도는 적지 않아요. 이름·예상 시간·포인트만</p>
+        ${DATA.taskMenu.map(m => `<div class="flex items-center gap-2 py-2 border-b text-sm" style="border-color:var(--line)"><span>${CAT[m.category].emoji}</span><span class="flex-1 font-bold">${esc(m.title)}${m.noneOk ? ' <span class="chip" style="background:#eef2f7;color:var(--sub)">🙅 없어요 가능</span>' : ''}</span><span class="sub text-xs">${m.est}분 · +${m.points}${m.needCheck ? ' · 확인' : ''}</span></div>`).join('')}
+        <p class="sub text-xs mt-3">✏️ 메뉴·요일별 계획·학원은 구글 시트의 C_Menu · C_Routine · C_Academies 탭에서 고쳐요. 고친 다음 날부터 반영돼요.</p>
+      </div>
+      <div class="card p-4"><b>🔁 요일별 기본 계획 (${esc(k.nickname)})</b><p class="sub text-sm">계획을 안 보내거나 승인 전이면 이대로 알려 줘요</p>
+        ${[1, 2, 3, 4, 5].map(w => `<div class="py-2 border-b text-sm" style="border-color:var(--line)"><b>${WEEK[w]}</b> ${((DATA.routine[k.id] || {})[w] || []).map(([key, t, pl]) => `<span class="chip" style="background:var(--bg);color:var(--ink);margin:2px">${pl === 'care' ? '🏫' : '🏠'} ${t} ${esc(((DATA.menuAll || DATA.taskMenu).find(m => m.key === key) || {}).title || key)}</span>`).join('')}</div>`).join('')}
+      </div>
+    </div>
+    <div class="flex flex-col gap-4">
+      <div class="card p-4"><b>🔔 알림 — 누가 무엇을 받나</b>
+        <p class="sub text-xs mt-1">조용한 시간: 돌봄 중(집 기기로는 안 보냄) · 잘 시간(${esc(k.nickname)} ${esc(DATA.bedtime[k.id] || '21:30')}) ~ 07:00 · 밤 22:00 이후 모두</p>
+        <div class="mt-3 text-sm"><b>${esc(k.emoji)} 아이 (거실 아이패드·아이 폰 — ntfy 거실 주제)</b>
+          <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.kid.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
+        <div class="mt-3 text-sm"><b>🧢 엄마·아빠 폰</b>
+          <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.parent.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
+        <button class="btn btn-soft w-full mt-3" data-act="notify-test">📲 알림 시험 보내기 (거실·부모 둘 다)</button>
+      </div>
+      <div class="card p-4"><b>🌱 자립 단계</b><p class="sub text-sm">${esc(k.nickname)}: ${LEVELS[k.autonomyLevel - 1].emoji} ${LEVELS[k.autonomyLevel - 1].name}</p>
+        <div class="grid grid-cols-4 gap-2 mt-2">${LEVELS.map(l => `<button class="btn btn-sm ${l.n === k.autonomyLevel ? 'btn-main' : 'btn-ghost'}" data-act="set-level" data-id="${l.n}" aria-label="${l.name}">${l.emoji}</button>`).join('')}</div>
+      </div>
+      <div class="card p-4"><b>📱 이 기기</b><p class="sub text-sm">지금: ${DEVICE_LABEL[DEVICE.role] || '정하지 않음'}</p><button class="btn btn-ghost w-full mt-2" data-act="open-settings">이 기기 역할 바꾸기</button></div>
+    </div>
+  </div>`;
+}
+
+/** ===== 11) 작은 창(모달) ===== */
+function modalHtml(inner) { return `<div class="modal-bg" data-act="modal-bg"><div class="modal" role="dialog" aria-modal="true">${inner}</div></div>`; }
+
+function pinModal(p, buf, err) {
+  return modalHtml(`<div class="text-center">
+    <div class="text-5xl">${p.emoji}</div><div class="display text-2xl mt-1">${esc(p.nickname)}</div>
+    <p class="sub text-sm">${STATE.pin.stage === 'new' ? '🆕 처음이에요! 내 숫자 4개를 정해요' : STATE.pin.stage === 'confirm' ? '한 번 더 눌러 주세요' : '내 숫자 4개'}</p>
+    <div class="pin-dots ${err ? 'shake' : ''}">${[0, 1, 2, 3].map(i => `<span class="${i < buf.length ? 'on' : ''}"></span>`).join('')}</div>
+    <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)">${esc(err || '')}</p>
+    <div class="pin-pad mt-2">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="pin-key" data-act="pin" data-id="${n}">${n}</button>`).join('')}
+      <button class="pin-key" data-act="close-modal" style="font-size:16px">취소</button><button class="pin-key" data-act="pin" data-id="0">0</button><button class="pin-key" data-act="pin-del" style="font-size:20px" aria-label="지우기">⌫</button></div>
+  </div>`);
+}
+function addPlanModal() {
+  const used = DATA.planDraft.map(x => x.key).filter(Boolean);
+  return modalHtml(`<h3 class="display text-2xl">할 일 고르기</h3><p class="sub text-sm">누르면 바로 계획에 들어가요. 시간은 계획 화면에서 ± 로 바꿔요</p>
+  <div class="grid grid-cols-2 gap-2 mt-3">${DATA.taskMenu.map(m => `<button class="btn ${used.includes(m.key) ? 'btn-ghost' : 'btn-soft'}" style="justify-content:flex-start;min-height:52px" data-act="plan-pick" data-id="${m.key}" ${used.includes(m.key) ? 'disabled' : ''}>${CAT[m.category].emoji} ${esc(m.title)}</button>`).join('')}</div>
+  <details class="mt-3"><summary class="sub text-sm" style="cursor:pointer">＋ 메뉴에 없는 것 직접 쓰기 (놀이·자유 시간 등)</summary>
+  <form data-form="plan-add" class="flex flex-col gap-3 mt-3">
+    <input name="title" class="input" placeholder="예: 캐치볼, 자유 시간" maxlength="30" required>
+    <div class="flex flex-wrap gap-2">${['play', 'study', 'life'].map((c, i) => `<label class="chip" style="background:#fff;border:1.5px solid var(--line);padding:8px 12px;cursor:pointer"><input type="radio" name="category" value="${c}" ${i === 0 ? 'checked' : ''}> ${CAT[c].emoji} ${CAT[c].label}</label>`).join('')}</div>
+    <div class="grid grid-cols-2 gap-2"><label class="text-sm sub">시작<input name="start" type="time" class="input" value="20:00"></label><label class="text-sm sub">예상(분)<input name="estimate" type="number" min="5" step="5" class="input" value="30"></label></div>
+    <button class="btn btn-main">추가</button>
+  </form></details>
+  <button class="btn btn-ghost w-full mt-3" data-act="close-modal">닫기</button>`);
+}
+function redoModal(id) {
+  const reasons = ['풀이 과정을 써 주세요', '틀린 문제 다시 풀기', '글씨를 바르게', '빠진 쪽이 있어요'];
+  return modalHtml(`<h3 class="display text-2xl">↩️ 다시 하기</h3><p class="sub text-sm">아이 화면에 이유가 보여요. 짧고 다정하게!</p>
+  <div class="flex flex-col gap-2 mt-3">${reasons.map(r => `<button class="btn btn-ghost" style="justify-content:flex-start" data-act="redo-pick" data-id="${id}" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+  <button class="btn btn-ghost w-full mt-3" data-act="close-modal">취소</button>`);
+}
+function reflectModal() {
+  const goods = ['바로 시작했어', '집중 잘했어', '준비물 잘 챙겼어', '계획대로 했어'];
+  const bads = ['미뤘어', '시간이 오래 걸렸어', '딴짓했어', '없어!'];
+  const pick = (name, arr) => `<div class="flex flex-wrap gap-2 mt-2">${arr.map(x => `<label class="chip" style="background:#fff;border:1.5px solid var(--line);padding:8px 12px;cursor:pointer;font-size:14px"><input type="radio" name="${name}" value="${x}"> ${x}</label>`).join('')}</div>`;
+  return modalHtml(`<h3 class="display text-2xl">🌙 하루 마무리 1분</h3>
+  <form data-form="reflect" class="flex flex-col gap-4 mt-2">
+    <div><b>오늘 잘한 것</b>${pick('good', goods)}</div>
+    <div><b>아쉬운 것</b>${pick('bad', bads)}</div>
+    <div><b>오늘 기분</b><div class="flex gap-2 mt-2 text-3xl">${['😀', '🙂', '😐', '😣'].map(m => `<label style="cursor:pointer"><input type="radio" name="mood" value="${m}" class="sr-only">${m}</label>`).join('')}</div></div>
+    <div class="grid grid-cols-2 gap-2"><button type="button" class="btn btn-ghost" data-act="close-modal">다음에</button><button class="btn btn-main">저장 🔥</button></div>
+  </form>`);
+}
+// 이 기기 역할: kiosk(거실) / parent(부모 폰) / 아이 프로필 id(아이 폰)
+const DEVICE_BASE = { kiosk: '🏠 거실 아이패드 (모두 함께)', parent: '🧢 부모 폰' };
+function deviceLabels() { const o = Object.assign({}, DEVICE_BASE); DATA.profiles.filter(p => p.role === 'child').forEach(p => { o[p.id] = `${p.emoji} ${p.nickname} 폰·기기`; }); return o; }
+const DEVICE_LABEL = new Proxy({}, { get: (t, k) => deviceLabels()[k] });
+function deviceModal() {
+  return modalHtml(`<h3 class="display text-2xl">이 기기는 누구 거예요?</h3><p class="sub text-sm">기기마다 한 번만 정하면 다음부터 바로 맞는 화면이 열려요.</p>
+  <div class="flex flex-col gap-2 mt-3">${Object.entries(deviceLabels()).map(([k, l]) => `<button class="btn ${DEVICE.role === k ? 'btn-main' : 'btn-ghost'}" style="justify-content:flex-start;min-height:54px" data-act="set-device" data-id="${k}">${l}</button>`).join('')}</div>
+  <button class="btn btn-ghost w-full mt-4" data-act="lock-now">🔒 이 기기 잠그기</button>
+  <button class="btn btn-ghost w-full mt-2" data-act="close-modal">닫기</button>`);
+}
+function badgeModal(b) {
+  return modalHtml(`<div class="text-center"><div style="font-size:72px">${b.emoji}</div><h3 class="display text-2xl">${b.hidden ? '숨은 뱃지' : esc(b.name)}</h3>
+  <p class="sub mt-1">${b.hidden ? '어떻게 얻는지는 비밀! 찾아보세요 🔍' : `단계: ${b.levels.join(' → ')} · 지금 ${b.progress}`}</p>
+  <button class="btn btn-main w-full mt-4" data-act="close-modal">좋아요</button></div>`);
+}
+
+/** 부모 비밀번호 창 (숫자 4개가 아니라 부모 비밀번호) */
+function parentModal(err) {
+  return modalHtml(`<div class="text-center"><div class="text-5xl">🧢</div><div class="display text-2xl mt-1">부모 모드</div>
+    <p class="sub text-sm">부모 비밀번호를 넣어 주세요 (2시간 동안 유지)</p></div>
+    <form data-form="parent" class="flex flex-col gap-3 mt-4" novalidate>
+      <input id="parentPw" type="password" class="input" placeholder="부모 비밀번호" autocomplete="current-password">
+      <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)" role="alert">${esc(err || '')}</p>
+      <div class="grid grid-cols-2 gap-2"><button type="button" class="btn btn-ghost" data-act="close-modal">취소</button><button class="btn btn-main">들어가기</button></div>
+    </form>`);
+}
+function noticeModal(pid) {
+  const k = DATA.profiles.find(p => p.id === pid) || { nickname: '' };
+  return modalHtml(`<h3 class="display text-2xl">📎 학교 안내 올리기</h3><p class="sub text-sm">${esc(k.nickname)} · 참고용이에요. 사진·PDF는 밴드나 구글 드라이브 링크로 붙여요</p>
+  <form data-form="notice" data-id="${pid}" class="flex flex-col gap-3 mt-3">
+    <input name="week" class="input" placeholder="예: 12월 2주" maxlength="20">
+    <textarea name="memo" class="input" style="min-height:90px;padding:10px" placeholder="예: 수 교복 정복 · 금 당근책 5권 마감" maxlength="300"></textarea>
+    <input name="link" class="input" placeholder="원본 링크 (https://… 없어도 돼요)" maxlength="500">
+    <div class="grid grid-cols-2 gap-2"><button type="button" class="btn btn-ghost" data-act="close-modal">취소</button><button class="btn btn-main">올리기</button></div>
+  </form>`);
+}
+
+// 계획 짤 때 도움말: 이번 주 예상보다 오래 걸린 할 일
+function planTip() {
+  const w = (DATA.weekStats || []).filter(x => x.actual > x.estimate * 1.1).sort((a, b) => (b.actual - b.estimate) - (a.actual - a.estimate))[0];
+  return w ? `<p class="sub text-sm">💡 이번 주 <b>${esc(w.subject)}</b>는 예상보다 <b>${w.actual - w.estimate}분</b> 더 걸렸어요. 넉넉하게 잡아 볼까요?</p>`
+    : `<p class="sub text-sm">💡 시작 시각에 알림이 와요. 5분 안에 시작하면 +2점!</p>`;
+}
+
+// 타임라인에서 눌러서 순서와 상관없이 시작·끝내기 (점수 있는 할 일·학원)
+function canOpen(x) { return me().role === 'child' && ['todo', 'doing', 'snoozed', 'redo'].includes(x.status); }
+function taskModal(t) {
+  const doing = t.status === 'doing';
+  if (t.category === 'academy') return modalHtml(`<h3 class="display text-2xl">🚪 ${esc(t.title)}</h3><p class="sub text-sm mt-1">${academyLine(t)}</p>
+    <button class="btn btn-sun w-full mt-4" style="min-height:52px" data-act="depart" data-id="${t.id}">🚪 출발! (엄마·아빠에게 알려요)</button>
+    <button class="btn btn-ghost w-full mt-2" data-act="close-modal">닫기</button>`);
+  return modalHtml(`<div class="flex gap-2 flex-wrap">${catChip(t.category)}${placeChip(t)}</div>
+    <h3 class="display text-2xl mt-2">${esc(t.title)}</h3><p class="sub text-sm">${t.start} · 예상 ${t.estimate}분${t.points ? ` · +${t.points}점` : ''}</p>
+    ${t.status === 'redo' && t.redoReason ? `<p class="text-sm mt-2" style="color:var(--warn)">💬 ${esc(t.redoReason)}</p>` : ''}
+    <div class="flex flex-col gap-2 mt-4">
+      ${doing ? `<button class="btn btn-main" style="min-height:52px" data-act="task-done" data-id="${t.id}">✅ 다 했어요</button>`
+        : `<button class="btn btn-sun" style="min-height:52px" data-act="task-start" data-id="${t.id}">▶ 지금 시작하기</button>`}
+      ${t.noneOk && !doing ? `<button class="btn btn-ghost" data-act="task-none" data-id="${t.id}">🙅 오늘은 없어요</button>` : ''}
+      <button class="btn btn-ghost" data-act="close-modal">닫기</button>
+    </div>`);
+}

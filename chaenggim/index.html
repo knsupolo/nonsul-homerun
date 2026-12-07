@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>챙김이</title>
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <!-- 홈 화면에 추가했을 때 앱처럼 보이게 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="챙김이">
+  <meta name="theme-color" content="#f6f4ee">
+  <!-- 글꼴: 제목은 둥근 손글씨 느낌(Jua), 본문은 읽기 편한 고딕(Gothic A1) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+  <!-- Tailwind v4 브라우저 CDN (버전 고정) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+  <style>
+    /* VOICE 다정한 비서: 짧고 따뜻한 말, 재촉보다 응원
+       IDEA 공부 책상 위 "오늘 카드" 한 장 — 지금 할 일 하나만 크게
+       COLOUR 종이색 바탕, 숲 초록(기본 테마), 지금 할 일은 햇살 노랑, 확인 대기는 보라
+       TYPE Jua(제목·숫자) + Gothic A1(본문)
+       LAYOUT 폰: 1열 + 아래 탭 / 아이패드 가로·PC: 왼쪽 타임라인 + 오른쪽 지금 할 일 / 거실 모드: 큰 시계 */
+    :root{
+      --bg:#f6f4ee; --card:#ffffff; --ink:#1d2a24; --sub:#5b6a61; --line:#e4e0d4;
+      --brand:#2f7d5b; --brand-soft:#e3f1e9; --sun:#f5b82e; --sun-soft:#fff4d6;
+      --review:#7458d0; --review-soft:#efeafd; --warn:#d2553f; --warn-soft:#fdebe7;
+      /* 할 일 종류별 색 */
+      --c-homework:#2f6fb2; --c-study:#7458d0; --c-reading:#c47d12; --c-play:#2f9d63; --c-academy:#55606e; --c-life:#c2577f;
+    }
+    *{box-sizing:border-box;min-width:0}
+    [hidden]{display:none!important}
+    html,body{margin:0}
+    body{background:var(--bg);color:var(--ink);font:16px/1.55 'Gothic A1',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    .display{font-family:'Jua','Gothic A1',sans-serif;font-weight:400;letter-spacing:-.01em}
+    .sub{color:var(--sub)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+    .btn{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;font-weight:800;padding:0 16px;cursor:pointer;border:0;font-size:15px}
+    .btn:focus-visible,.tab:focus-visible,.pin-key:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+    .btn-main{background:var(--brand);color:#fff}
+    .btn-sun{background:var(--sun);color:#3a2a00}
+    .btn-review{background:var(--review);color:#fff}
+    .btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+    .btn-soft{background:var(--brand-soft);color:var(--brand)}
+    .btn-sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:11px}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:800;white-space:nowrap}
+    .input{min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:16px;width:100%}
+
+    /* ---------- 잠금·PIN ---------- */
+    .center-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .pin-dots{display:flex;gap:14px;justify-content:center;margin:18px 0}
+    .pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--brand)}
+    .pin-dots span.on{background:var(--brand)}
+    .pin-pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
+    .pin-key{width:72px;height:72px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);font:28px 'Jua',sans-serif;color:var(--ink);cursor:pointer}
+    .pin-key:active{background:var(--brand-soft)}
+    .shake{animation:shake .35s}
+    @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+    /* ---------- 거실 비서 모드 ---------- */
+    .kiosk{min-height:100dvh;display:flex;flex-direction:column;padding:max(24px,env(safe-area-inset-top)) 28px max(24px,env(safe-area-inset-bottom))}
+    .kiosk-clock{font-size:clamp(72px,16vw,150px);line-height:1}
+    .kid-card{display:flex;flex-direction:column;gap:10px;text-align:left;padding:22px;cursor:pointer;border-width:2px;transition:transform .15s}
+    .kid-card:active{transform:scale(.98)}
+    .kid-emoji{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:38px}
+
+    /* ---------- 본 화면 ---------- */
+    .topbar{position:sticky;top:0;z-index:30;background:rgba(246,244,238,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+    .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+    .page{padding-top:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    /* 아래 탭 (폰·아이패드 세로) */
+    .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
+    .tabbar-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:640px}
+    .tab{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800;color:var(--sub);background:none;border:0;cursor:pointer;position:relative}
+    .tab .ico{font-size:22px;line-height:1}
+    .tab[aria-current=page]{color:var(--brand)}
+    .tab[aria-current=page]::before{content:'';position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--brand)}
+    .tab .dot{position:absolute;top:8px;right:calc(50% - 20px);min-width:18px;height:18px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+
+    /* 지금 할 일 카드 */
+    .now{background:var(--sun-soft);border:2px solid var(--sun);border-radius:24px;padding:20px}
+    .now-title{font-size:clamp(24px,5vw,34px);line-height:1.2}
+    .alert-bar{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:#8a2c1b;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+
+    /* 타임라인 */
+    .tl{position:relative;display:flex;flex-direction:column;gap:10px}
+    .tl-item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:stretch}
+    .tl-time{font:17px 'Jua',sans-serif;color:var(--sub);padding-top:14px;text-align:right}
+    .tl-card{display:flex;gap:12px;align-items:center;padding:12px 14px;border-left:6px solid var(--cat,#999);border-radius:16px;background:var(--card);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .tl-card.is-now{box-shadow:0 0 0 3px var(--sun)}
+    .tl-card.is-done{opacity:.6}
+    .tl-card.is-done .tl-title{text-decoration:line-through}
+    .status-ico{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid var(--line);background:#fff}
+
+    .progress{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+    .progress>i{display:block;height:100%;background:var(--brand);border-radius:999px}
+
+    /* 시간표 */
+    .tt{width:100%;border-collapse:separate;border-spacing:4px;font-size:14px}
+    .tt th{font-weight:800;color:var(--sub);font-size:13px}
+    .tt td{background:var(--card);border:1px solid var(--line);border-radius:10px;text-align:center;height:42px;font-weight:700}
+    .tt td.today{background:var(--brand-soft);border-color:var(--brand)}
+    .tt td.tomorrow{background:var(--sun-soft);border-color:var(--sun)}
+
+    /* 세그먼트 버튼 */
+    /* 주간 플래너 표: 첫 칸(할 일) 고정, 폰에서는 옆으로 밀어 보기 */
+    .planner{width:100%;min-width:440px;table-layout:fixed;border-collapse:separate;border-spacing:3px;font-size:12.5px}
+    .planner th{font-weight:800;color:var(--sub);font-size:13px;text-align:center;padding:4px 2px}
+    .planner th.pl-today{color:var(--brand)}
+    .planner .pl-date{display:block;font-size:11px;font-weight:600}
+    .planner .pl-head{text-align:left;color:var(--ink);background:var(--card);position:sticky;left:0;z-index:1;width:92px;padding:6px 4px;border-radius:10px;font-size:12.5px}
+    .planner td{border:1px solid var(--line);border-radius:10px;text-align:center;height:52px;padding:4px 3px;line-height:1.25;vertical-align:middle}
+    .planner .pl-sub{font-size:11px;font-weight:600;opacity:.85}
+    .planner td.pl-empty{border-style:dashed;background:transparent}
+    .bar-row{grid-template-columns:96px minmax(0,1fr) !important}
+    .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px;flex-wrap:wrap}
+    .seg-btn{min-height:40px;min-width:44px;padding:0 14px;border-radius:11px;font-weight:800;font-size:14px;color:var(--sub);background:none;border:0;cursor:pointer}
+    .seg-btn[aria-pressed=true]{background:var(--brand);color:#fff}
+
+    .check{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer;width:100%;text-align:left;font-weight:700}
+    .check .box{width:28px;height:28px;flex:0 0 28px;border-radius:9px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+    .check[aria-pressed=true] .box{background:var(--brand);border-color:var(--brand)}
+    .check[aria-pressed=true]{background:var(--brand-soft);border-color:transparent}
+
+    .badge-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;text-align:center}
+    .badge-tile .em{font-size:34px;line-height:1;filter:grayscale(0)}
+    .badge-tile.locked .em{filter:grayscale(1);opacity:.45}
+
+    .bar-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+    .bar{height:12px;border-radius:6px}
+
+    /* 두 칸 화면: 아이패드 가로·PC */
+    .split{display:grid;gap:16px}
+    @media (min-width:900px){
+      .split{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
+      .split>.sticky-col{position:sticky;top:84px}
+    }
+    @media (min-width:1024px){
+      .tabbar{left:50%;transform:translateX(-50%);bottom:14px;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(29,42,36,.1);max-width:560px;width:calc(100% - 32px);padding-bottom:0}
+    }
+
+    .modal-bg{position:fixed;inset:0;background:rgba(20,30,25,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+    @media (min-width:640px){.modal-bg{align-items:center;padding:20px}}
+    .modal{width:100%;max-width:480px;max-height:88dvh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+    @media (min-width:640px){.modal{border-radius:24px}}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    .demo-pill{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 64px);z-index:20;background:var(--review);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;opacity:.85;pointer-events:none}
+
+    /* ========== ⚾ 야구 테마 (body[data-theme=baseball]) — 팀 색은 --team1/--team2 ========== */
+    body[data-theme=baseball]{--bg:#1f6b3a;--brand:var(--team1,#1b1b1b);--brand-soft:color-mix(in srgb,var(--team1,#1b1b1b) 12%,white);--sun:#ffd23f;--sun-soft:#fff8e1;
+      background:#277a40 linear-gradient(180deg,#0d1f2d 0,#16354d 220px,#2e8b4a 220px,#277a40 900px) no-repeat;min-height:100dvh}
+    html:has(body[data-theme=baseball]){background:#277a40}
+    body[data-theme=baseball]::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+      background:radial-gradient(circle at 10% -8%,rgba(255,255,220,.35),transparent 30%),radial-gradient(circle at 90% -8%,rgba(255,255,220,.35),transparent 30%),repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.045) 46px 92px)}
+    body[data-theme=baseball] #appView{position:relative;z-index:1}
+    body[data-theme=baseball] .topbar{background:#10261b;border-bottom:3px solid var(--team2,#e4002b)}
+    body[data-theme=baseball] .bb-ghost-btn{background:rgba(255,255,255,.08);color:#fff;border:1.5px solid rgba(255,255,255,.25)}
+    .bb-led{font-family:'Jua',sans-serif;color:#ffd23f;text-shadow:0 0 8px rgba(255,210,63,.65);letter-spacing:.03em}
+    .bb-teamname{font-size:12px;font-weight:800;color:#9fb8a8}
+    .bb-jersey{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 6px;border-radius:10px;background:var(--team1,#1b1b1b);color:#fff;font:20px 'Jua',sans-serif;border:2px solid var(--team2,#e4002b)}
+    .bb-jersey.big{min-width:64px;height:64px;font-size:34px;border-radius:14px}
+    body[data-theme=baseball] .bb-on-grass,body[data-theme=baseball] .bb-on-grass .sub{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+    body[data-theme=baseball] .tl-time{color:#e8f5ec;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+    body[data-theme=baseball] .card{background:#fffdf6;border-color:#e6dcc6}
+    body[data-theme=baseball] .tabbar{background:#10261b;border-top:3px solid var(--team2,#e4002b)}
+    body[data-theme=baseball] .tab{color:#9fb8a8}
+    body[data-theme=baseball] .tab[aria-current=page]{color:#ffd23f}
+    body[data-theme=baseball] .tab[aria-current=page]::before{background:#ffd23f}
+    body[data-theme=baseball] .btn-main{background:var(--team1,#1b1b1b);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+    body[data-theme=baseball] .seg-btn[aria-pressed=true]{background:var(--team1,#1b1b1b)}
+    body[data-theme=baseball] .progress>i{background:var(--team2,#e4002b)}
+    body[data-theme=baseball] .modal{background:#fffdf6}
+    /* 지금 타석 카드 */
+    .bb-bat{position:relative;background:#fffdf6!important;border:3px solid #c98b55!important;box-shadow:0 6px 0 #8f5b32;margin-top:12px}
+    .bb-bat .btn-sun{background:var(--team2,#e4002b);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+    .bb-order{position:absolute;top:-14px;left:16px;background:var(--team2,#e4002b);color:#fff;font:15px 'Jua',sans-serif;padding:3px 12px;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+    /* 이닝 전광판 + 다이아몬드 */
+    .bb-board{background:#10261b;border:3px solid #2b4a38;border-radius:18px;padding:12px;box-shadow:inset 0 0 0 2px #0a1912}
+    .bb-inn{display:grid;gap:2px;font:13px 'Jua',sans-serif;text-align:center}
+    .bb-inn div{background:#0a1912;padding:4px 0;color:#9fb8a8;border-radius:3px}
+    .bb-inn .h{color:#6e8c7a}.bb-inn .hit{color:#ffd23f;text-shadow:0 0 6px rgba(255,210,63,.7)}.bb-inn .rv{color:#c8b6ff}.bb-inn .k{color:#ff7a6b}
+    .bb-inn .now{color:#fff;background:#244d36;animation:bbBlink 1.2s infinite}
+    @keyframes bbBlink{50%{background:#0a1912}}
+    /* 타순표 */
+    .bb-no{width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:var(--team1,#1b1b1b);color:#fff;font:20px 'Jua',sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid var(--team2,#e4002b)}
+    .bb-no.life{background:#fff;border-color:var(--line);font-size:18px}
+    .bb-res{display:inline-flex;border-radius:7px;padding:1px 9px;font:13px 'Jua',sans-serif}
+    .bb-res.hit{background:#e3f1e9;color:#1f6b45}.bb-res.rv{background:var(--review-soft);color:var(--review)}.bb-res.k{background:var(--warn-soft);color:var(--warn)}.bb-res.now{background:var(--team2,#e4002b);color:#fff}.bb-res.wait{background:#eef2f7;color:var(--sub)}
+    body[data-theme=baseball] .tl-card.is-done{opacity:.8}
+    body[data-theme=baseball] .tl-card.is-done .tl-title{text-decoration:none}
+    /* 선수 카드 */
+    .bb-pcard{border-radius:22px;padding:6px;background:linear-gradient(135deg,#ffd23f,#fff3b0 40%,#e2a400);box-shadow:0 12px 26px rgba(0,0,0,.35)}
+    .bb-pcard .in{border-radius:17px;background:linear-gradient(160deg,var(--team1,#1b1b1b) 0 55%,color-mix(in srgb,var(--team2,#e4002b) 80%,black) 100%);padding:18px;position:relative;overflow:hidden}
+    .bb-pcard .num{position:absolute;right:-4px;top:-24px;font:130px 'Jua',sans-serif;color:rgba(255,255,255,.13);line-height:1}
+    .bb-pcard .face{width:84px;height:84px;flex:0 0 84px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:52px;border:4px solid #ffd23f}
+    .bb-rank{font:13px 'Jua',sans-serif;color:#ffd23f;letter-spacing:.12em}
+    .bb-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative}
+    .bb-stat div{background:rgba(255,255,255,.13);border-radius:12px;padding:8px;text-align:center}
+    .bb-stat b{display:block;font:26px 'Jua',sans-serif;color:#ffd23f}
+    .bb-stat small{font-size:12px;color:#e6ecff;font-weight:700}
+    .bb-steps{display:flex;gap:4px;margin-top:12px}
+    .bb-steps span{flex:1;text-align:center;font:13px 'Jua',sans-serif;padding:5px 0;border-radius:9px;background:rgba(255,255,255,.13);color:#e6ecff}
+    .bb-steps span.on{background:#ffd23f;color:#3a2a00}
+    /* 팀 고르기 */
+    .bb-team{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:800;cursor:pointer;text-align:left}
+    .bb-team.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+    .bb-team .sw{width:30px;height:30px;flex:0 0 30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ccc}
+    /* 안타·홈런 연출 */
+    .bb-fx{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,25,.72);cursor:pointer}
+    .bb-fx .word{font:clamp(64px,16vw,120px) 'Jua',sans-serif;color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.9),0 5px 0 #8a5a00;animation:bbPop .5s cubic-bezier(.2,1.6,.4,1) both}
+    .bb-fx .sub2{font:20px 'Jua',sans-serif;color:#fff;margin-top:8px;padding:0 20px;text-align:center;animation:bbFade .4s .35s both}
+    .bb-fx .flyball{position:absolute;left:12%;bottom:16%;font-size:40px;animation:bbFly 1s ease-out both}
+    .bb-fx .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+    .bb-fx .confetti i{position:absolute;top:-12px;width:9px;height:15px;border-radius:2px;animation:bbFall 1.8s linear forwards}
+    @keyframes bbPop{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+    @keyframes bbFade{from{opacity:0;transform:translateY(8px)}}
+    @keyframes bbFly{0%{transform:translate(0,0) scale(1.5)}60%{transform:translate(40vw,-50vh) scale(.7)}100%{transform:translate(60vw,-70vh) scale(.3);opacity:0}}
+    @keyframes bbFall{to{transform:translateY(110vh) rotate(560deg)}}
+    /* 서버와 통신 중 표시 */
+    body.busy::after{content:'';position:fixed;top:calc(env(safe-area-inset-top) + 18px);right:18px;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:spin .8s linear infinite;z-index:80}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <!-- 1) 잠금 화면 (가족 비밀번호) -->
+  <section id="lockView"></section>
+  <!-- 2) 거실 비서 모드 (아이패드 미니 기본 화면) -->
+  <section id="kioskView" hidden></section>
+  <!-- 3) 아이·부모 화면 -->
+  <main id="appView" hidden>
+    <header class="topbar"><div id="topbar" class="wrap"></div></header>
+    <div id="page" class="wrap page"></div>
+    <nav id="tabbar" class="tabbar" aria-label="메뉴"></nav>
+  </main>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" aria-live="polite"></div>
+  <div id="fxRoot" aria-live="polite"></div>
+  <div class="demo-pill" id="demoPill">체험 모드 · 가짜 데이터</div>
+
+  <!-- 순서 중요: 화면 그리기 → 테마 → 동작(서버 연결) -->
+  <script src="render.js"></script>
+  <script src="theme.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
