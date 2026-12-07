@@ -58,7 +58,7 @@ function renderProfiles() {
   return `<div class="wrap pad">
     <header class="top"><h1 class="display">누가 칠 차례?</h1><button class="btn btn-ghost" data-act="lockApp" aria-label="잠그기">🔒 잠그기</button></header>
     <div class="pf-grid">${kids}
-      <button class="pf parent" data-act="pickParent"><span class="pf-emoji">🧑‍🏫</span><b>부모</b><span class="sub">댓글 · 쿠폰 · 단계</span></button>
+      <button class="pf parent" data-act="pickParent"><span class="pf-emoji">🧑‍🏫</span><b>부모</b><span class="sub">인정 · 상점 · 독서</span></button>
     </div>
     ${CONFIG.DEMO ? '<p class="demo-note">체험판 · 가짜 데이터 · 아이 숫자 비밀번호는 1234</p>' : '<p class="sub small">아이는 처음 들어갈 때 숫자 4자리를 직접 정해요.</p>'}
   </div>`;
@@ -90,11 +90,11 @@ function renderParentLogin(msg) {
 
 /** ===== 아이 화면 틀: 위 머리 + 아래 탭 ===== */
 function renderKidShell(p, inner) {
-  const tabs = [['home', '🏠', '홈'], ['list', '📒', '내 글'], ['badges', '🏅', '뱃지'], ['coupons', '🎟️', '쿠폰'], ['growth', '📈', '성장']]
+  const tabs = [['home', '🏠', '홈'], ['list', '📒', '내 글'], ['read', '📚', '독서'], ['shop', '🏪', '상점'], ['badges', '🏅', '뱃지'], ['growth', '📈', '성장']]
     .map(([k, i, n]) => `<button class="tab ${STATE.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-label="${n}"><span>${i}</span><small>${n}</small></button>`).join('');
   return `<header class="kid-top" style="--c:${p.color}"><div class="wrap top">
       <div class="brand"><span class="ball sm" aria-hidden="true"></span><b class="display">논술홈런</b></div>
-      <div class="top-r"><span class="pts" title="챙김이 포인트 통장">⭐ ${p.points.toLocaleString()}점</span>
+      <div class="top-r"><button class="pts" data-act="tab" data-tab="shop" title="⭐ 별점수 (논술홈런 + 챙김이) · 눌러서 상점">⭐ ${p.points.toLocaleString()}점</button>
       <button class="btn btn-ghost who" data-act="backToProfiles">${p.emoji} ${esc(p.nickname)} · 나가기</button></div></div></header>
     ${p.status === 'paused' ? '<div class="wrap"><p class="demo-note">이 프로필은 아직 "준비 중"이에요. 부모님 화면에서 시작을 누르면 정식으로 시작해요.</p></div>' : ''}
     <main class="wrap pad">${inner}</main>
@@ -128,7 +128,8 @@ function renderKidHome(p) {
   const w = weekInfo(p.id); const L = lvInfo(p.writingLevel);
   const next = nextBadge(p.id); const st = seasonInfo(p.id);
   const unseen = commentsForKid(p.id).filter(c => !c.seen).length;
-  const owned = STATE.db.coupons.filter(c => c.profileId === p.id && (c.status === 'owned' || c.status === 'choose')).length;
+  const owned = Shop.owned(STATE.db, p.id).length;
+  const reading = (STATE.db.reading || []).filter(r => r.profileId === p.id && r.status === 'reading');
   const pend = weekPendingOf(p.id); const tc = todayCountOf(p.id); const full = tc >= DAILY_MAX;
   const draft = loadDraft(p.id);
   const weekDots = Array.from({ length: Math.max(p.goal, w.count + pend) }, (_, i) => `<i class="${i < w.count ? 'on' : i < w.count + pend ? 'half' : ''}" title="${i < w.count ? '인정' : i < w.count + pend ? '확인 기다림' : ''}"></i>`).join('');
@@ -153,29 +154,38 @@ function renderKidHome(p) {
         <div class="topics">${cards}</div>
       </div>
       ${renderNextReward(p, st)}
+      ${renderHomeExtras(p, reading)}
       ${next ? `<div class="card"><div class="row-sb"><span>다음 뱃지 <b>${next.b.emoji} ${next.b.name}</b></span><span class="sub">${next.left}</span></div>${bar(next.pct, 'gold')}</div>` : ''}
       <div class="mini-row">
         <button class="card mini" data-act="tab" data-tab="list">💬 아빠 댓글 <b>${unseen}</b>개 새로</button>
-        <button class="card mini" data-act="tab" data-tab="coupons">🎟️ 쓸 수 있는 쿠폰 <b>${owned}</b>장</button>
+        <button class="card mini" data-act="tab" data-tab="shop">🎟️ 내 쿠폰 <b>${owned}</b>장</button>
       </div>
     </div></section>`;
 }
 
-/** 홈 "다음 보상까지" 카드: 누적·연속·최종 세 줄 */
+/** 홈 "다음 보너스까지" 카드: 누적·연속·MVP 세 줄 (모두 ⭐ 점수로 받아 상점에서 사요) */
 function renderNextReward(p, st) {
   const s = st.season;
   if (!st.started) return `<div class="card"><p>📅 <b>${esc(s.name)}</b>은 ${fmtDate(s.start)}에 시작해요.</p></div>`;
-  if (st.ended) return `<div class="card"><p>🏁 <b>${esc(s.name)}</b>이 끝났어요. 다음 시즌을 기다려요!</p></div>`;
-  const prev = st.nextCount.at - COUNT_EVERY;
-  const fin = st.finalCoupon;
-  const weekLeft = Math.max(0, p.goal - st.thisWeek.n);
+  if (st.ended) return `<div class="card"><p>🏁 <b>${esc(s.name)}</b>이 끝났어요. 남은 점수에 저축 이자가 붙어요!</p></div>`;
+  const prev = st.nextCount.at - COUNT_EVERY; const weekLeft = Math.max(0, p.goal - st.thisWeek.n);
   return `<div class="card reward">
-    <div class="row-sb"><h3>🎟️ 다음 보상까지</h3><span class="sub small">${esc(s.name)} · ${fmtDate(s.end)}까지</span></div>
-    <div class="rw"><span>📚 누적 <b>${st.count}편</b></span><span class="sub small">${st.nextCount.left}편 더 → ${esc(st.nextCount.title)}</span>${bar((st.count - prev) / COUNT_EVERY * 100, 'gold')}</div>
-    ${st.nextStreak ? `<div class="rw"><span>🔥 연속 <b>${st.cur}주</b></span><span class="sub small">${st.nextStreak.label} → ${esc(st.nextStreak.title)}${weekLeft ? ` · 이번 주 ${weekLeft}편 더` : ' · 이번 주 목표 달성!'}</span>${bar(st.cur / st.nextStreak.at * 100)}</div>` : ''}
-    <div class="rw"><span>${fin ? '🏆' : '⚾'} 최종</span><span class="sub small">${fin ? `받았어요! ${esc(fin.title)}` : `누적 ${Math.min(st.count, s.finalCount)}/${s.finalCount}편 · 목표 달성 ${Math.min(st.goalWeeks, s.finalWeeks)}/${s.finalWeeks}주`}</span>
-      ${fin ? '' : bar((Math.min(st.count / s.finalCount, 1) + Math.min(st.goalWeeks / s.finalWeeks, 1)) * 50, 'ok')}</div>
-    <p class="sub small">부모님이 글을 확인(인정)하면 숫자가 올라가요.</p></div>`;
+    <div class="row-sb"><h3>⭐ 다음 보너스까지</h3><span class="sub small">${esc(s.name)} · ${fmtDate(s.end)}까지</span></div>
+    <div class="rw"><span>🎯 이번 주 <b>${st.thisWeek.n}/${p.goal}편</b></span><span class="sub small">${weekLeft ? `${weekLeft}편 더 → +${withMult(p, POINTS.weekGoal)}점` : '주 목표 달성! 🎉'}</span>${bar(st.thisWeek.n / p.goal * 100, 'ok')}</div>
+    <div class="rw"><span>📚 누적 <b>${st.count}편</b></span><span class="sub small">${st.nextCount.left}편 더 → +${withMult(p, BONUS.count)}점</span>${bar((st.count - prev) / COUNT_EVERY * 100, 'gold')}</div>
+    ${st.nextStreak ? `<div class="rw"><span>🔥 연속 <b>${st.cur}주</b></span><span class="sub small">${st.nextStreak.label} → +${withMult(p, st.nextStreak.pts)}점</span>${bar(st.cur / st.nextStreak.at * 100)}</div>` : ''}
+    <div class="rw"><span>🏆 시즌 MVP</span><span class="sub small">${st.finalOk ? '달성! +' + withMult(p, BONUS.mvp) + '점' : `누적 ${Math.min(st.count, st.need)}/${st.need}편 · 목표 ${Math.min(st.goalWeeks, s.finalWeeks)}/${s.finalWeeks}주 → +${withMult(p, BONUS.mvp)}점`}</span>
+      ${st.finalOk ? '' : bar(st.finalPct, 'ok')}</div>
+    <p class="sub small">부모님이 글을 확인(인정)하면 점수가 들어와요.${(p.multiplier || 1) !== 1 ? ` 내 점수는 ×${p.multiplier}배!` : ''}</p></div>`;
+}
+/** 홈: 읽는 책 + 상점 목표 */
+function renderHomeExtras(p, reading) {
+  const g = Shop.goal(STATE.db, p.id); const can = Shop.spendable(STATE.db, p.id);
+  const r = reading[0]; const b = r ? Read.book(STATE.db, r.bookId) : null;
+  return `<div class="mini-row">
+    <button class="card mini" data-act="tab" data-tab="read">${r ? `${esc(b.emoji)} <b>${esc(b.title)}</b><br><span class="sub small">${r.page}/${b.pages}쪽 읽는 중</span>${bar(r.page / b.pages * 100, 'ok')}` : '📚 읽을 책 고르기<br><span class="sub small">다 읽으면 🍪 간식 5,000원</span>'}</button>
+    <button class="card mini" data-act="tab" data-tab="shop">🏪 ${g ? `<b>${esc(g.emoji)} ${esc(g.title)}</b>까지<br><span class="sub small">${g.cost - can}점 더 모으면 돼요</span>${bar(can / g.cost * 100, 'gold')}` : '<b>우리집 상점</b><br><span class="sub small">사고 싶은 걸 골라 봐요</span>'}</button>
+  </div>`;
 }
 
 /** ===== 쓰기 + AI 코치 ===== */
@@ -232,23 +242,18 @@ function renderCelebrate(r) {
   return `<div class="modal-bg"><div class="modal celebrate" role="dialog" aria-label="완료">
     <div class="stamp">안타!</div>
     <h2 class="display">오늘 ${r.todayCount}번째 타석 완료!</h2>
-    <ul class="gain"><li>📮 부모님께 보냈어요. <b>확인(인정)</b>되면 ⭐ +10점${r.revised ? ' + 🔁 고쳐 쓰기 +3점' : ''}과 누적 1편이 올라가요.</li>
+    <ul class="gain"><li>📮 부모님께 보냈어요. <b>확인(인정)</b>되면 ⭐ +${r.todayCount > 1 ? POINTS.more : POINTS.first}점${r.revised ? ' + 🔁 고쳐 쓰기 +3점' : ''}과 누적 1편이 올라가요.</li>
       <li>${r.todayCount >= r.max ? `오늘은 ${r.max}편 다 썼어요. 내일 또 만나요!` : `오늘 ${r.max - r.todayCount}편 더 쓸 수 있어요.`}</li></ul>
     <button class="btn btn-main wide" data-act="closeModal">좋아요!</button></div></div>`;
 }
-/** 새로 받은 쿠폰 알림 창 (아이가 들어올 때 한 번) */
+/** 새로 생긴 쿠폰 알림 창 (부모님이 사기를 승인했거나, 책 다 읽음 쿠폰) */
 function renderNewCoupons(list) {
   return `<div class="modal-bg"><div class="modal celebrate" role="dialog" aria-label="쿠폰 도착">
     <div class="stamp">쿠폰!</div><h2 class="display">쿠폰이 도착했어요</h2>
-    <ul class="gain">${list.map(c => `<li class="cp">🎟️ <b>${esc(c.title)}</b> <span class="sub small">${couponFrom(c)}</span></li>`).join('')}</ul>
-    <button class="btn btn-main wide" data-act="goCoupons">쿠폰 지갑 보기</button></div></div>`;
+    <ul class="gain">${list.map(c => `<li class="cp">🎟️ <b>${esc(c.emoji)} ${esc(c.title)}</b> <span class="sub small">${orderFrom(c)}</span></li>`).join('')}</ul>
+    <button class="btn btn-main wide" data-act="goWallet">쿠폰 지갑 보기</button></div></div>`;
 }
-function couponFrom(c) {
-  if (c.kind === 'count') return `누적 ${c.step}편`;
-  if (c.kind === 'streak') { const x = STREAK_STEPS.find(y => String(y.at) === c.step); return x ? x.label : `${c.step}주 연속`; }
-  if (c.kind === 'final') return c.step === 'up' ? '최종 보상 (업그레이드)' : '최종 보상';
-  const b = badgeById(c.from); return b ? `${b.emoji} ${b.name}` : '부모님 선물';
-}
+function orderFrom(o) { return o.kind === 'book' ? `📚 책 다 읽음 ${esc(o.note)}` : o.kind === 'legacy' ? '예전 쿠폰' : o.kind === 'bundle' ? esc(o.note) : `⭐ ${o.cost.toLocaleString()}점으로 삼${o.note ? ' · ' + esc(o.note) : ''}`; }
 const STATE_TAG = { pending: '<span class="tag">📮 확인 기다림</span>', done: '<span class="tag ok">✅ 인정</span>', rejected: '<span class="tag new">↩️ 다시 써 보자</span>', practice: '<span class="tag">연습</span>' };
 
 /** ===== 내 글 ===== */
@@ -284,7 +289,7 @@ function renderWritingDetail(w, forParent) {
     ${fin.hints.length ? `<p class="hint">💡 코치 힌트: ${esc(fin.hints[0])}</p>` : ''}
     ${w.state === 'rejected' ? `<p class="hint">↩️ 부모님: ${esc(w.rejectReason)} <span class="sub small">(새 글로 다시 도전!)</span></p>` : ''}
     ${forParent && (w.state === 'pending' || w.state === 'rejected') ? `<div class="card confirm-box"><h4>이 글을 인정할까요?</h4>
-      <p class="sub small">인정하면 +10점${w.revised ? '(+고쳐 쓰기 3점)' : ''}, 누적·연속에 들어가요.</p>
+      <p class="sub small">인정하면 그날 첫 편 +${POINTS.first}점 · 2·3번째 +${POINTS.more}점${w.revised ? ' (+고쳐 쓰기 3점)' : ''}, 누적·연속에 들어가요.</p>
       <div class="btn-row"><button class="btn btn-main" data-act="confirmWriting" data-id="${w.id}">✅ 인정</button></div>
       ${w.state === 'pending' ? `<form id="rejectForm" data-id="${w.id}" class="reply-f"><input class="input" id="rejectText" required maxlength="60" placeholder="돌려보낼 이유 (아이에게 보여요)"><button class="btn btn-ghost">↩️ 다시 써 보자</button></form>` : ''}</div>` : ''}
     ${cm}</div></div>`;
@@ -295,7 +300,7 @@ function renderBadges(p) {
   const band = Calc.band(p); const bandName = ['초1~2', '초3~4', '초5~6'][band];
   const mine = BADGES.filter(b => STATE.db.badgeLog.some(x => x.profileId === p.id && x.badgeId === b.id)).length;
   return `<h2 class="display">뱃지 진열장 <span class="sub small">${mine}/${BADGES.length}개</span></h2>
-    <p class="sub">잘 쓴 글보다 <b>빠지지 않고 쓴 것</b>에 주는 뱃지예요. ${bandName} 기준이에요. 쿠폰은 🎟️ 쿠폰 탭에서!</p>` + BADGE_GROUPS.map(([group, icon]) => {
+    <p class="sub">잘 쓴 글보다 <b>빠지지 않고 쓴 것</b>에 주는 뱃지예요. ${bandName} 기준이에요. 뱃지 점수는 🏪 상점에서 써요!</p>` + BADGE_GROUPS.map(([group, icon]) => {
     const list = BADGES.filter(b => b.group === group);
     const got = list.filter(b => STATE.db.badgeLog.some(x => x.profileId === p.id && x.badgeId === b.id)).length;
     const items = list.map(b => {
@@ -310,39 +315,103 @@ function renderBadges(p) {
   }).join('');
 }
 
-/** ===== 쿠폰 지갑: 받은 쿠폰 + 시즌 사다리(누적·연속) + 최종 보상 ===== */
-const splitTitle = t => { const [a, ...r] = String(t).split(' '); return r.length && !/[가-힣A-Za-z0-9]/.test(a) ? [a, r.join(' ')] : ['🎟️', String(t)]; };
-function renderCoupons(p) {
-  const st = seasonInfo(p.id); const s = st.season;
-  const mine = STATE.db.coupons.filter(c => c.profileId === p.id && c.status !== 'used' && c.status !== 'expired').sort((a, b) => b.date.localeCompare(a.date));
-  const old = STATE.db.coupons.filter(c => c.profileId === p.id && (c.status === 'used' || c.status === 'expired')).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  const label = { owned: '쓸 수 있음', requested: '부모님 확인 중', used: '사용 완료', expired: '기간 지남', choose: '하나 골라요' };
-  const ticket = c => { const [ic, name] = splitTitle(c.title);
-    return `<div class="ticket ${c.status}"><div class="stub"><b>${esc(ic)}</b></div>
-      <div class="tk-body"><b>${esc(name)}</b><span class="sub small">${couponFrom(c)} · ${fmtDate(c.date)} 받음${c.status === 'owned' || c.status === 'choose' ? ` · ${fmtDate(c.expires)}까지` : ''}</span>
-      <span class="tag ${c.status === 'owned' ? 'ok' : ''}">${label[c.status] || c.status}</span>
-      ${c.status === 'choose' ? `<div class="choices">${c.choices.map((x, i) => `<button class="btn btn-ghost sm" data-act="chooseCoupon" data-id="${c.id}" data-i="${i}">${esc(x)}</button>`).join('')}</div>` : ''}
-      ${c.status === 'owned' ? `<button class="btn btn-main sm" data-act="useCoupon" data-id="${c.id}">쿠폰 쓰기</button>` : ''}</div></div>`; };
-  const step = (got, now, emoji, label, title) => `<li class="${got ? 'got' : now ? 'now' : ''}"><span class="st-dot">${got ? '✓' : emoji}</span><b>${label}</b><span>${esc(title)}</span></li>`;
-  const nextAt = st.nextCount.at;
-  const countSteps = st.countLadder.map(x => step(x.got, x.at === nextAt, '📚', `${x.at}편`, x.title)).join('');
-  const streakSteps = st.streakLadder.map(x => step(x.got, st.nextStreak && x.at === st.nextStreak.at, '🔥', x.label, x.title)).join('');
-  const rw = p.rewards; const fin = st.finalCoupon;
-  return `<h2 class="display">쿠폰 지갑</h2>
-    ${mine.length ? `<div class="wallet">${mine.map(ticket).join('')}</div>` : `<div class="empty card">지금 쓸 수 있는 쿠폰이 없어요. 인정받은 글 ${COUNT_EVERY}편마다 쿠폰이 와요!</div>`}
-    <h3 class="tier">${esc(s.name)} 보상 사다리 <span class="sub small">${fmtDate(s.start)} ~ ${fmtDate(s.end)} · 시즌이 바뀌면 처음부터</span></h3>
-    <div class="ladders">
-      <div class="card"><h4>📚 누적 <span class="sub small">지금 ${st.count}편 · ${COUNT_EVERY}편마다</span></h4><ul class="ladder">${countSteps}</ul></div>
-      <div class="card"><h4>🔥 연속 <span class="sub small">주 ${p.goal}편 · 지금 ${st.cur}주 (최고 ${st.best}주)</span></h4><ul class="ladder">${streakSteps}</ul>
-        <p class="sub small">휴식권 ${st.restLeft}장: 아프거나 바쁜 주는 부모님이 휴식권을 써 주면 연속이 안 끊겨요. 같은 칸 쿠폰은 시즌에 한 번만!</p></div>
-      <div class="card final-card ${fin ? 'got' : ''}"><h4>🏆 시즌 최종 보상</h4>
-        <p><b>${esc(rw.final.join(' / '))}</b>${rw.final.length > 1 ? ' <span class="sub small">(받을 때 골라요)</span>' : ''}</p>
-        <p class="sub small">조건: 누적 ${s.finalCount}편 + 주 목표 달성 ${s.finalWeeks}주 (연속 아니어도 돼요) → 지금 ${Math.min(st.count, s.finalCount)}편 · ${Math.min(st.goalWeeks, s.finalWeeks)}주</p>
-        ${bar((Math.min(st.count / s.finalCount, 1) + Math.min(st.goalWeeks / s.finalWeeks, 1)) * 50, 'ok')}
-        <p class="up">⬆️ <b>${s.upStreak}주 연속</b>이면 업그레이드: ${esc(rw.upgrade.join(' / '))} <span class="sub small">(최고 ${st.best}/${s.upStreak}주)</span></p>
-        ${fin ? `<p class="ok-t">🎉 받았어요: ${esc(fin.title)}</p>` : ''}</div>
+/** ===== 🏪 우리집 상점: 상품 / 내 쿠폰 / 별 은행 ===== */
+const ORDER_LABEL = { requested: '부모님 승인 기다림', owned: '쓸 수 있음', useRequested: '쓰는 중 (부모님 확인)', used: '사용 완료', declined: '다음에 사요', cancelled: '취소함' };
+function renderShop(p) {
+  const db = STATE.db; const pts = p.points; const can = Shop.spendable(db, p.id); const saving = Shop.saving(db, p.id);
+  const sub = STATE.shopTab || 'items';
+  const subTabs = [['items', '🛒 상품'], ['wallet', `🎟️ 내 쿠폰 ${Shop.owned(db, p.id).length}`], ['bank', '🏦 별 은행']]
+    .map(([k, n]) => `<button class="btn ${sub === k ? 'btn-main' : 'btn-ghost'} sm" data-act="shopTab" data-tab="${k}">${n}</button>`).join('');
+  const head = `<h2 class="display">우리집 상점</h2>
+    <div class="card bal"><div><span class="sub small">내 별점수</span><b class="big-num">⭐ ${pts.toLocaleString()}</b></div>
+      <div class="sub small">쓸 수 있는 점수 <b>${can.toLocaleString()}</b>${can !== pts ? ` (승인 기다리는 ${(pts - can).toLocaleString()}점 빼고)` : ''}${saving ? `<br>🏦 적금에 <b>${saving.toLocaleString()}</b>점` : ''}<br>논술홈런 + 챙김이 점수를 함께 모아요</div></div>
+    <div class="btn-row">${subTabs}</div>`;
+  if (sub === 'wallet') return head + renderWallet(p);
+  if (sub === 'bank') return head + renderBank(p, can);
+  const mine = (db.orders || []).filter(o => o.profileId === p.id);
+  const cats = Object.keys(SHOP_CATS).filter(c => c !== 'gift').map(cat => {
+    const list = (db.shop || []).filter(x => x.category === cat); if (!list.length) return '';
+    const items = list.map(x => {
+      const boughtTheme = cat === 'theme' && mine.some(o => o.shopId === x.id && ['requested', 'owned', 'useRequested', 'used'].includes(o.status));
+      const ok = can >= x.cost && !boughtTheme;
+      return `<div class="item-s ${ok ? '' : 'dim'}"><span class="it-e">${esc(x.emoji)}</span><b>${esc(x.title)}</b><span class="cost">⭐ ${x.cost.toLocaleString()}</span>
+        ${boughtTheme ? '<span class="tag ok">이미 있음</span>' : `<button class="btn ${ok ? 'btn-main' : 'btn-ghost'} sm" data-act="buy" data-id="${x.id}" ${ok ? '' : 'disabled'}>${ok ? '사기' : `${(x.cost - can).toLocaleString()}점 더`}</button>`}</div>`;
+    }).join('');
+    return `<h3 class="tier">${SHOP_CATS[cat].emoji} ${SHOP_CATS[cat].name} <span class="sub small">${SHOP_CATS[cat].note}</span></h3><div class="shop-grid">${items}</div>`;
+  }).join('');
+  return head + `<p class="sub small">사기는 언제든! 부모님이 승인하면 점수가 빠지고 쿠폰이 생겨요. 쿠폰은 <b>토·일요일</b>에 써요.</p>` + cats;
+}
+function renderWallet(p) {
+  const list = (STATE.db.orders || []).filter(o => o.profileId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+  const live = list.filter(o => ['requested', 'owned', 'useRequested'].includes(o.status));
+  const old = list.filter(o => !['requested', 'owned', 'useRequested'].includes(o.status)).slice(0, 8);
+  const wk = Shop.isWeekend();
+  const ticket = o => `<div class="ticket ${o.status === 'owned' ? 'owned' : o.status === 'requested' || o.status === 'useRequested' ? 'requested' : 'used'}"><div class="stub"><b>${esc(o.emoji)}</b></div>
+    <div class="tk-body"><b>${esc(o.title)}</b><span class="sub small">${orderFrom(o)} · ${fmtDate(o.date)}</span>
+      <span class="tag ${o.status === 'owned' ? 'ok' : ''}">${ORDER_LABEL[o.status] || o.status}</span>
+      ${o.status === 'owned' ? `<button class="btn ${wk || CONFIG.DEMO ? 'btn-main' : 'btn-ghost'} sm" data-act="useCoupon" data-id="${o.id}">${wk ? '쿠폰 쓰기' : CONFIG.DEMO ? '쿠폰 쓰기 (체험판은 평일도)' : '주말에 쓸 수 있어요'}</button>${o.category === 'big' ? '<span class="sub small">🎡 방학에 쓰면 더 좋아요</span>' : ''}` : ''}
+      ${o.status === 'requested' ? `<button class="btn btn-ghost sm" data-act="cancelOrder" data-id="${o.id}">사기 취소</button>` : ''}
+      ${o.status === 'useRequested' ? `<button class="btn btn-ghost sm" data-act="cancelOrder" data-id="${o.id}">쓰기 취소</button>` : ''}</div></div>`;
+  return (live.length ? `<div class="wallet">${live.map(ticket).join('')}</div>` : `<div class="empty card">아직 쿠폰이 없어요. 🛒 상품에서 사거나, 책을 다 읽으면 🍪 쿠폰이 와요!</div>`)
+    + (old.length ? `<h3 class="tier">지난 쿠폰</h3><div class="wallet">${old.map(ticket).join('')}</div>` : '');
+}
+function renderBank(p, can) {
+  const db = STATE.db; const plans = db.bankPlans || {};
+  const mine = (db.savings || []).filter(v => v.profileId === p.id).sort((a, b) => b.start.localeCompare(a.start));
+  const act = mine.filter(v => v.status === 'active'); const t = todayStr();
+  const card = v => { const pl = plans[v.plan] || { name: '적금' }; const days = Math.max(0, Math.round((new Date(v.end + 'T00:00') - new Date(t + 'T00:00')) / 864e5));
+    const total = Math.round((new Date(v.end + 'T00:00') - new Date(v.start + 'T00:00')) / 864e5) || 1;
+    return `<div class="card sav"><div class="row-sb"><b>${esc(pl.name)}</b><span class="tag ${v.status === 'done' ? 'ok' : ''}">${v.status === 'active' ? `D-${days}` : v.status === 'done' ? `받음 ⭐${v.paid}` : '깸 (원금만)'}</span></div>
+      <p>⭐ ${v.amount} 넣음 → 만기 ⭐ <b>${v.amount + Math.round(v.amount * v.rate)}</b> <span class="sub small">(+${Math.round(v.rate * 100)}%)</span></p>
+      ${v.status === 'active' ? `${bar((total - days) / total * 100, 'gold')}<p class="sub small">${fmtDate(v.end)}에 자동으로 들어와요</p><button class="btn btn-ghost sm" data-act="bankBreak" data-id="${v.id}">깨기 (이자 없이 원금만)</button>` : ''}</div>`; };
+  const opts = Object.keys(plans).map(k => `<option value="${k}">${esc(plans[k].name)} · +${Math.round(plans[k].rate * 100)}% · ${plans[k].min}점부터</option>`).join('');
+  return `<p class="sub">점수를 적금에 넣어 두면 기간이 끝날 때 이자가 붙어서 돌아와요. 시즌이 끝나면 남은 점수에 <b>5% 이자</b>(최대 200점)도 붙어요.</p>
+    ${act.length < 2 ? `<form id="bankForm" class="card stack-form"><h3>🐣 적금 들기 <span class="sub small">한 번에 2개까지</span></h3>
+      <select id="bPlan" class="input">${opts}</select>
+      <input id="bAmt" class="input" type="number" min="100" step="10" max="${Math.max(0, can)}" placeholder="넣을 점수 (지금 쓸 수 있는 ${can}점)" required>
+      <button class="btn btn-main">적금 넣기</button></form>` : '<p class="sub small">적금 2개를 하고 있어요. 하나가 끝나면 또 들 수 있어요.</p>'}
+    <div class="growth">${mine.slice(0, 6).map(card).join('') || '<div class="empty card">아직 적금이 없어요.</div>'}</div>`;
+}
+
+/** ===== 📚 독서 기록 ===== */
+const READ_LABEL = { reading: '읽는 중', finishing: '부모님 확인 기다림', done: '다 읽음 ✅', dropped: '그만 읽음' };
+function renderReading(p) {
+  const db = STATE.db; const st = Read.stats(db, p.id);
+  const mine = (db.reading || []).filter(r => r.profileId === p.id);
+  const now = mine.filter(r => r.status === 'reading' || r.status === 'finishing');
+  const nowIds = now.map(r => r.bookId);
+  const shelf = (db.books || []).filter(b => b.status === 'ok' && !nowIds.includes(b.id));
+  const reqs = (db.books || []).filter(b => b.status === 'requested' && b.by === 'child:' + p.id);
+  const done = mine.filter(r => r.status === 'done').sort((a, b) => b.end.localeCompare(a.end));
+  const max7 = Math.max(10, ...st.last7.map(d => d.pages));
+  const chart = st.last7.map(d => `<div class="hb"><span>${fmtDate(d.date).replace(/^\d+월 /, '')}</span>${bar(d.pages / max7 * 100, 'ok')}<b>${d.pages}쪽</b></div>`).join('');
+  const nowCard = r => { const b = Read.book(db, r.bookId); const pct = b.pages ? r.page / b.pages * 100 : 0; const full = r.page >= b.pages;
+    return `<div class="card book-now"><div class="row-sb"><b>${esc(b.emoji)} ${esc(b.title)}</b><span class="tag ${r.status === 'finishing' ? '' : 'ok'}">${READ_LABEL[r.status]}</span></div>
+      <p class="sub small">${esc(b.author || '')} · ${fmtDate(r.start)}부터</p>
+      <div class="row-sb"><span><b>${r.page}</b>/${b.pages}쪽</span><span class="sub small">${Math.round(pct)}%</span></div>${bar(pct, 'ok')}
+      ${r.status === 'reading' && !full ? `<form class="reply-f" data-read="${r.id}"><input class="input" type="number" inputmode="numeric" name="page" min="${r.page + 1}" max="${b.pages}" placeholder="오늘 몇 쪽까지 읽었어?" required><button class="btn btn-main">기록</button></form>
+        <button class="btn btn-ghost sm" data-act="readDrop" data-id="${r.id}">그만 읽기</button>` : ''}
+      ${r.status === 'reading' && full ? `<form class="stack-form" data-finish="${r.id}"><label class="lbl">🎉 다 읽었어요! 느낀 점 한두 줄 (10자 이상)</label><textarea class="paper" name="feeling" rows="2" maxlength="300" required></textarea><button class="btn btn-main">부모님께 다 읽었다고 알리기</button></form>` : ''}
+      ${r.status === 'finishing' ? `<p class="sub small">💬 ${esc(r.feeling)}</p><p class="sub small">부모님이 확인하면 🍪 간식 5,000원 쿠폰이 와요!</p>` : ''}</div>`; };
+  return `<h2 class="display">나의 독서 기록</h2>
+    <div class="read-stats">
+      <div class="card"><span class="sub small">오늘</span><b class="big-num">${st.today}<small>쪽</small></b></div>
+      <div class="card"><span class="sub small">이번 주</span><b class="big-num">${st.week}<small>쪽</small></b></div>
+      <div class="card"><span class="sub small">이번 달</span><b class="big-num">${st.month}<small>쪽</small></b></div>
+      <div class="card"><span class="sub small">이번 달 · ${st.termName} · 올해</span><b class="big-num">${st.booksMonth}·${st.booksTerm}·${st.booksYear}<small>권</small></b></div>
     </div>
-    ${old.length ? `<h3 class="tier">지난 쿠폰</h3><div class="wallet">${old.map(ticket).join('')}</div>` : ''}`;
+    <h3 class="tier">📖 읽는 중 <span class="sub small">한 번에 3권까지 · 하루 150쪽까지 기록</span></h3>
+    ${now.length ? `<div class="growth">${now.map(nowCard).join('')}</div>` : '<div class="empty card">읽는 책이 없어요. 아래 책장에서 골라 봐요!</div>'}
+    <div class="card"><h3>최근 7일 읽은 쪽</h3>${chart}</div>
+    <h3 class="tier">📚 우리집 책장 <span class="sub small">부모님이 고른 책 · 다 읽으면 🍪 간식 5,000원</span></h3>
+    ${shelf.length ? `<div class="shop-grid">${shelf.map(b => `<div class="item-s"><span class="it-e">${esc(b.emoji)}</span><b>${esc(b.title)}</b><span class="sub small">${esc(b.author || '')} · ${b.pages}쪽${b.grade ? ' · ' + esc(b.grade) : ''}</span>
+      <button class="btn btn-main sm" data-act="readStart" data-id="${b.id}" ${now.length >= 3 ? 'disabled' : ''}>읽기 시작</button></div>`).join('')}</div>` : '<div class="empty card">책장이 비었어요. 부모님께 책을 추천해 달라고 하거나 아래에서 신청해요.</div>'}
+    <form id="bookReqForm" class="card stack-form"><h3>🙋 읽고 싶은 책 신청 <span class="sub small">부모님이 승인하면 책장에 들어가요</span></h3>
+      <div class="grid2"><label>책 제목<input id="rqTitle" class="input" maxlength="40" required></label><label>전체 쪽수<input id="rqPages" class="input" type="number" min="10" max="2000" required></label></div>
+      <label>지은이 (몰라도 돼요)<input id="rqAuthor" class="input" maxlength="30"></label><button class="btn btn-ghost">신청하기</button>
+      ${reqs.length ? `<p class="sub small">기다리는 중: ${reqs.map(b => esc(b.title)).join(', ')}</p>` : ''}</form>
+    ${done.length ? `<h3 class="tier">✅ 다 읽은 책 <span class="sub small">모두 ${st.booksAll}권</span></h3><div class="list">${done.map(r => { const b = Read.book(db, r.bookId);
+      return `<div class="card item"><span class="sub small">${fmtDate(r.start)} ~ ${fmtDate(r.end)} · ${b.pages}쪽</span><b>${esc(b.emoji)} ${esc(b.title)}</b><span class="sub small">💬 ${esc(r.feeling)}</span></div>`; }).join('')}</div>` : ''}`;
 }
 
 /** ===== 성장 그래프 (남이 아니라 지난주의 나와 비교) ===== */
@@ -373,10 +442,36 @@ function renderParent() {
       <span class="sub small">${fmtDate(w.date)}</span><b>${esc(wq(w))}</b>
       <span class="item-f">${STATE_TAG[w.state] || ''}<span>${checkIcons(w.drafts[w.drafts.length - 1].checks)}</span>${w.revised ? '<span class="tag">🔁 고쳐 씀</span>' : ''}<span class="tag ${w.comment ? '' : 'new'}">${w.comment ? (w.comment.reply ? '💬 아이가 답함' : '💬 댓글 완료') : '💬 댓글 달기'}</span></span></button>`).join('')
     : '<div class="empty card">아직 쓴 글이 없어요.</div>';
-  const reqs = STATE.db.coupons.filter(c => c.status === 'requested');
-  const reqHtml = reqs.length ? reqs.map(c => { const k = STATE.db.profiles.find(x => x.id === c.profileId) || {};
-    return `<div class="req"><span>${k.emoji || ''} ${esc(c.title)}</span><button class="btn btn-main sm" data-act="approveCoupon" data-id="${c.id}">✅ 사용 완료</button><button class="btn btn-ghost sm" data-act="laterCoupon" data-id="${c.id}">다음에</button></div>`; }).join('')
-    : '<p class="sub">신청한 쿠폰이 없어요.</p>';
+  const kName = id => { const k = STATE.db.profiles.find(x => x.id === id) || {}; return `${k.emoji || ''} ${esc(k.nickname || '')}`; };
+  // 상점: 사 달라는 것(requested) + 쓰겠다는 것(useRequested)
+  const buyReq = (STATE.db.orders || []).filter(o => o.status === 'requested');
+  const useReq = (STATE.db.orders || []).filter(o => o.status === 'useRequested');
+  const reqHtml = (buyReq.length || useReq.length) ? buyReq.map(o => `<div class="req"><span>${kName(o.profileId)} 🛒 ${esc(o.emoji)} ${esc(o.title)} <b>⭐${o.cost}</b> <span class="sub small">(지금 ${(STATE.db.profiles.find(x => x.id === o.profileId) || {}).points}점)</span></span>
+      <button class="btn btn-main sm" data-act="orderOk" data-id="${o.id}">✅ 사 주기</button><button class="btn btn-ghost sm" data-act="orderNo" data-id="${o.id}">다음에</button></div>`).join('')
+    + useReq.map(o => `<div class="req"><span>${kName(o.profileId)} 🎟️ ${esc(o.emoji)} ${esc(o.title)} 쓰고 싶어요</span>
+      <button class="btn btn-main sm" data-act="useOk" data-id="${o.id}">✅ 사용 완료</button><button class="btn btn-ghost sm" data-act="useNo" data-id="${o.id}">다음에</button></div>`).join('')
+    : '<p class="sub">요청이 없어요.</p>';
+  // 독서: 책 신청 + 다 읽음 확인
+  const bookReq = (STATE.db.books || []).filter(b => b.status === 'requested');
+  const finReq = (STATE.db.reading || []).filter(r => r.status === 'finishing');
+  const readHtml = (bookReq.length || finReq.length) ? bookReq.map(b => `<div class="req"><span>${kName(String(b.by).replace('child:', ''))} 🙋 《${esc(b.title)}》 ${b.pages}쪽</span>
+      <button class="btn btn-main sm" data-act="bookOk" data-id="${b.id}">✅ 책장에 넣기</button><button class="btn btn-ghost sm" data-act="bookNo" data-id="${b.id}">다른 책으로</button></div>`).join('')
+    + finReq.map(r => { const b = Read.book(STATE.db, r.bookId); return `<div class="req"><span>${kName(r.profileId)} 🎉 《${esc(b.title)}》 다 읽음 · 💬 ${esc(r.feeling)}</span>
+      <button class="btn btn-main sm" data-act="readOk" data-id="${r.id}">✅ 확인 (🍪 5,000원 쿠폰)</button><button class="btn btn-ghost sm" data-act="readNo" data-id="${r.id}">다시 읽기</button></div>`; }).join('')
+    : '<p class="sub">요청이 없어요.</p>';
+  // 2주 리포트 (이번 주 + 지난주)
+  const thisMonR = mondayOf(todayStr());
+  const wkRow = m => { const w = (STATE.db.pointWeeks || []).find(x => x.profileId === kid.id && x.monday === m) || { writing: 0, chaenggim: 0, bonus: 0, other: 0, spent: 0, bank: 0 };
+    const earn = w.writing + w.chaenggim + w.bonus + Math.max(0, w.other);
+    return `<tr><td>${m === thisMonR ? '이번 주' : fmtDate(m).replace(/ \(.\)/, '') + ' 주'}</td><td>${w.writing}</td><td>${w.chaenggim}</td><td>${w.bonus}</td><td><b>${earn}</b></td><td>${w.spent}</td><td>${w.bank}</td></tr>`; };
+  const report = `<table class="rep"><thead><tr><th></th><th>논술</th><th>챙김이</th><th>보너스</th><th>번 점수</th><th>쓴 점수</th><th>은행</th></tr></thead><tbody>${[3, 2, 1, 0].map(k => wkRow(addDays(thisMonR, -7 * k))).join('')}</tbody></table>`;
+  const shopAll = STATE.db.shopAll || STATE.db.shop || [];
+  const shopRows = shopAll.map(x => `<form class="shop-row ${x.active ? '' : 'dim'}" data-shop="${x.id}"><span>${esc(x.emoji)} ${esc(x.title)}${x.qty > 1 ? ` (${x.qty}장)` : ''}</span>
+      <input class="input sm-in" name="cost" type="number" min="1" max="100000" value="${x.cost}" aria-label="점수"><button class="btn btn-ghost sm">저장</button>
+      <button type="button" class="btn btn-ghost sm" data-act="shopToggle" data-id="${x.id}" data-on="${x.active ? '' : '1'}">${x.active ? '내리기' : '올리기'}</button></form>`).join('');
+  const catOptsShop = Object.entries(SHOP_CATS).filter(([k]) => k !== 'theme' && k !== 'gift').map(([k, c]) => `<option value="${k}">${c.emoji} ${c.name}</option>`).join('');
+  const kidOpts = '<option value="">모든 아이</option>' + STATE.db.profiles.map(k => `<option value="${k.id}">${k.emoji} ${esc(k.nickname)}만</option>`).join('');
+  const shelf = (STATE.db.books || []).filter(b => b.status === 'ok');
   const ready = levelReadiness(kid.id); const L = lvInfo(kid.writingLevel);
   // 인정 기다리는 글 (모든 아이)
   const pending = STATE.db.writings.filter(w => w.state === 'pending').sort((a, b) => a.date.localeCompare(b.date));
@@ -390,7 +485,6 @@ function renderParent() {
   const restBtn = (m, label) => { const on = (kid.restWeeks || []).includes(m); const wk = st.weeks.find(x => x.monday === m);
     if (!wk) return '';
     return `<button class="btn ${on ? 'btn-main' : 'btn-ghost'} sm" data-act="toggleRest" data-m="${m}" data-on="${on ? '' : '1'}" ${wk.met && !on ? 'disabled' : ''}>${on ? '🛌 ' + label + ' 휴식권 취소' : '🛌 ' + label + ' 휴식권 쓰기'}${wk.met ? ' (목표 달성)' : ` (${wk.n}/${kid.goal}편)`}</button>`; };
-  const rw = kid.rewards;
   const catOpts = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.emoji} ${c.name}</option>`).join('');
   const lvOpts = sel => LEVELS.map(l => `<option value="${l.lv}" ${l.lv === sel ? 'selected' : ''}>Lv.${l.lv} ${l.name}</option>`).join('');
   return `<header class="kid-top" style="--c:#1b1f2a"><div class="wrap top"><div class="brand"><span class="ball sm"></span><b class="display">부모 모드</b></div>
@@ -398,11 +492,12 @@ function renderParent() {
   <main class="wrap pad parent-grid">
     <div class="chips">${chips}</div>
     <section class="card"><h3>✅ 인정 기다리는 글 <span class="sub small">${pending.length}편 · 인정해야 점수·누적·연속에 들어가요</span></h3>${pendHtml}</section>
-    <section class="card"><h3>📮 쿠폰 사용 신청</h3>${reqHtml}</section>
+    <section class="card"><h3>🏪 상점 요청 <span class="sub small">사 주면 그때 점수가 빠져요</span></h3>${reqHtml}</section>
+    <section class="card"><h3>📚 독서 요청</h3>${readHtml}</section>
     <section class="card"><h3>🏆 ${esc(kid.nickname)} ${esc(S.name)} <span class="sub small">${fmtDate(S.start)} ~ ${fmtDate(S.end)}</span></h3>
-      <p>📚 누적 <b>${st.count}편</b> (다음 쿠폰 ${st.nextCount.at}편) · 🔥 연속 <b>${st.cur}주</b> (최고 ${st.best}주) · 🎯 목표 달성 <b>${st.goalWeeks}주</b></p>
-      <p class="sub small">최종: 누적 ${S.finalCount}편 + 목표 ${S.finalWeeks}주 → ${esc(rw.final.join(' / '))} · ${S.upStreak}주 연속이면 ${esc(rw.upgrade.join(' / '))}</p>
-      ${bar((Math.min(st.count / S.finalCount, 1) + Math.min(st.goalWeeks / S.finalWeeks, 1)) * 50, st.finalOk ? 'ok' : 'gold')}
+      <p>📚 누적 <b>${st.count}편</b> (다음 보너스 ${st.nextCount.at}편) · 🔥 연속 <b>${st.cur}주</b> (최고 ${st.best}주) · 🎯 목표 달성 <b>${st.goalWeeks}주</b></p>
+      <p class="sub small">MVP +${BONUS.mvp}: 누적 ${st.need}편(주 ${kid.goal}편 × ${S.finalWeeks}주) + 목표 ${S.finalWeeks}주 · ${S.upStreak}주 연속이면 +${BONUS.up} (배율 ×${kid.multiplier || 1})</p>
+      ${bar(st.finalPct, st.finalOk ? 'ok' : 'gold')}
       <p class="sub small" style="margin-top:8px">휴식권 ${st.restLeft}/${S.rest}장 남음 · 목표를 못 채운 주에 쓰면 연속이 안 끊겨요</p>
       <div class="btn-row">${restBtn(addDays(thisMon, -7), '지난주')}${restBtn(thisMon, '이번 주')}</div></section>
     <section class="card"><h3>🪜 ${esc(kid.nickname)} 글쓰기 단계</h3><p>지금 <b>${L.icon} Lv.${L.lv} ${L.name}</b> · 주 목표 ${kid.goal}편 · ⭐ ${kid.points.toLocaleString()}점</p>
@@ -410,6 +505,8 @@ function renderParent() {
       ${bar(ready.pct, ready.ready ? 'ok' : '')}${ready.ready ? '<p class="ok-t">🎉 올라갈 준비가 됐어요!</p>' : ''}
       <div class="btn-row"><button class="btn btn-ghost sm" data-act="levelDown" ${kid.writingLevel <= 1 ? 'disabled' : ''}>한 단계 내리기</button>
       <button class="btn btn-main sm" data-act="levelUp" ${kid.writingLevel >= 6 ? 'disabled' : ''}>한 단계 올리기</button></div></section>
+    <section class="card span2"><h3>📊 ${esc(kid.nickname)} 점수 리포트 <span class="sub small">최근 4주 · 2주마다 보고 상점 가격을 조정해요 · 지금 ⭐${kid.points.toLocaleString()}</span></h3>${report}
+      <form id="adjForm" class="reply-f"><input class="input" id="adjDelta" type="number" placeholder="+50 / -30 (부모 조정, 배율 없음)" required><input class="input" id="adjMemo" maxlength="30" placeholder="이유 (예: 동생 숙제 도와줌)"><button class="btn btn-ghost">점수 조정</button></form></section>
     <section class="span2"><h3>${kid.emoji} 최근 글 <span class="sub small">눌러서 읽고 칭찬 + 질문 남기기</span></h3><div class="list">${writings}</div></section>
     <section class="card"><h3>👤 ${esc(kid.nickname)} 설정</h3>
       <form id="kidForm" class="stack-form">
@@ -417,13 +514,7 @@ function renderParent() {
         <label>이모지<input id="kEmoji" class="input" value="${esc(kid.emoji)}" maxlength="8"></label>
         <label>학년<input id="kGrade" class="input" value="${esc(kid.grade)}" maxlength="10"></label></div>
         <label>주 목표 (편)<input id="kGoal" class="input" type="number" min="1" max="7" value="${kid.goal}"></label>
-        <p class="lbl">보상 이름 (앞에 이모지 + 띄어쓰기 + 이름)</p>
-        <div class="grid2"><label>간식 쿠폰 (필수)<input id="rwSnack" class="input" value="${esc(rw.snack)}" maxlength="30"></label>
-        <label>게임 쿠폰 (비우면 간식)<input id="rwGame" class="input" value="${esc(rw.game)}" maxlength="30"></label>
-        <label>연속 2주·3주·1달<input id="rwBig" class="input" value="${esc(rw.big)}" maxlength="30"></label>
-        <label>연속 2달<input id="rwChicken" class="input" value="${esc(rw.chicken)}" maxlength="30"></label></div>
-        <label>최종 보상 (여러 개면 쉼표로 → 아이가 골라요)<input id="rwFinal" class="input" value="${esc(rw.final.join(', '))}" maxlength="130"></label>
-        <label>업그레이드 (최종과 같은 순서로)<input id="rwUp" class="input" value="${esc(rw.upgrade.join(', '))}" maxlength="130"></label>
+        <label>점수 배율 (적립할 때 곱해요 · 부모 조정·상점·은행은 그대로)<input id="kMult" class="input" type="number" min="0.5" max="3" step="0.1" value="${kid.multiplier}"></label>
         <button class="btn btn-main">설정 저장</button>
       </form>
       <div class="btn-row"><button class="btn btn-ghost sm" data-act="toggleStatus">${kid.status === 'paused' ? '▶️ 정식 시작하기' : '⏸️ 잠시 쉬기(준비 중)'}</button>
@@ -435,13 +526,23 @@ function renderParent() {
         <input id="tQ" class="input" required minlength="5" maxlength="80" placeholder="예) 야구장에서 응원가를 크게 불러도 될까?">
         <div class="grid2"><label>쉬운 단계<select id="tMin" class="input">${lvOpts(1)}</select></label><label>어려운 단계<select id="tMax" class="input">${lvOpts(6)}</select></label></div>
         <button class="btn btn-ghost">주제 저장</button></form></section>
-    <section class="card"><h3>📅 시즌 설정 <span class="sub small">모든 아이 공통 · 시작 날짜를 바꾸면 새 시즌(사다리 처음부터)</span></h3>
+    <section class="card span2"><h3>🏪 상점 상품 <span class="sub small">모든 아이 공통 · 점수 바꾸고 저장 · 안 파는 건 내리기</span></h3>
+      <div class="shop-admin">${shopRows}</div>
+      <form id="shopAddForm" class="stack-form" style="margin-top:12px"><h4>➕ 새 상품</h4>
+        <div class="grid3"><label>이모지<input id="saEmoji" class="input" maxlength="8" value="🎁"></label><label>이름<input id="saTitle" class="input" maxlength="30" required></label><label>점수<input id="saCost" class="input" type="number" min="1" max="100000" required></label></div>
+        <select id="saCat" class="input">${catOptsShop}</select><button class="btn btn-ghost">상품 추가</button></form></section>
+    <section class="card"><h3>📚 책장 <span class="sub small">추천 책 ${shelf.length}권 · 다 읽으면 🍪 간식 5,000원</span></h3>
+      <div class="list">${shelf.map(b => `<div class="req"><span>${esc(b.emoji)} ${esc(b.title)} · ${b.pages}쪽${b.forProfiles ? ' · ' + kName(b.forProfiles.split(',')[0]) + '만' : ''}</span><button class="btn btn-ghost sm" data-act="bookHide" data-id="${b.id}">빼기</button></div>`).join('') || '<p class="sub">책장이 비었어요.</p>'}</div>
+      <form id="bookAddForm" class="stack-form" style="margin-top:12px"><h4>➕ 추천 책 넣기</h4>
+        <div class="grid2"><label>제목<input id="bkTitle" class="input" maxlength="40" required></label><label>전체 쪽수<input id="bkPages" class="input" type="number" min="10" max="2000" required></label>
+        <label>지은이<input id="bkAuthor" class="input" maxlength="30"></label><label>누구에게<select id="bkFor" class="input">${kidOpts}</select></label></div>
+        <button class="btn btn-ghost">책장에 넣기</button></form></section>
+    <section class="card"><h3>📅 시즌 설정 <span class="sub small">모든 아이 공통 · 시작 날짜를 바꾸면 새 시즌(보너스 처음부터, 지난 시즌 저축 이자 지급)</span></h3>
       <form id="seasonForm" class="stack-form">
         <label>시즌 이름<input id="sName" class="input" value="${esc(S.name)}" maxlength="20" placeholder="예) 중1 1학기"></label>
         <div class="grid2"><label>시작<input id="sStart" class="input" type="date" value="${S.start}"></label><label>끝<input id="sEnd" class="input" type="date" value="${S.end}"></label>
-        <label>최종: 누적 (편)<input id="sCount" class="input" type="number" min="10" max="300" value="${S.finalCount}"></label>
-        <label>최종: 목표 달성 (주)<input id="sWeeks" class="input" type="number" min="1" max="30" value="${S.finalWeeks}"></label>
-        <label>업그레이드: 연속 (주)<input id="sUp" class="input" type="number" min="2" max="30" value="${S.upStreak}"></label>
+        <label>MVP: 목표 달성 (주)<input id="sWeeks" class="input" type="number" min="1" max="30" value="${S.finalWeeks}"></label>
+        <label>MVP 보너스: 연속 (주)<input id="sUp" class="input" type="number" min="2" max="30" value="${S.upStreak}"></label>
         <label>휴식권 (장)<input id="sRest" class="input" type="number" min="0" max="10" value="${S.rest}"></label></div>
         <button class="btn btn-ghost">시즌 저장</button></form></section>
     <section class="card"><h3>🔑 비밀번호 바꾸기</h3>

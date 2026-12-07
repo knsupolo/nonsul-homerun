@@ -6,15 +6,15 @@
 /** 가족 프로필 (실제로는 챙김이 Profiles 시트와 공용) */
 const DUMMY_PROFILES = [
   { id: 'p1', role: 'child', nickname: '첫째', emoji: '🦁', grade: '초6', color: '#2348c9',
-    writingLevel: 3, goal: 4, status: 'active', pin: '1234', points: 1240,
+    writingLevel: 3, goal: 4, status: 'active', pin: '1234', multiplier: 1,
     interests: ['baseball', 'movie', 'food', 'badminton'], wide: ['school', 'society'],
     rewards: { snack: '🍪 간식 1,000원', game: '🎮 게임 30분', chicken: '🍗 치킨 데이', big: '🎮 게임 1시간', final: ['⚾ 야구 배팅장'], upgrade: ['🏟️ 야구 경기 직관'] }, restWeeks: [] },
   { id: 'p2', role: 'child', nickname: '둘째', emoji: '⚽', grade: '초4', color: '#e07b00',
-    writingLevel: 2, goal: 3, status: 'paused', pin: '1234', points: 0,
+    writingLevel: 2, goal: 3, status: 'paused', pin: '1234', multiplier: 1.2,
     interests: ['soccer', 'jumprope', 'food', 'song'], wide: ['school'],
     rewards: { snack: '🍪 간식 1,000원', game: '🎮 게임 30분', chicken: '🍗 치킨 데이', big: '🎮 게임 1시간', final: ['⚾ 야구 배팅장'], upgrade: ['🏟️ 야구 경기 직관'] }, restWeeks: [] },
   { id: 'p3', role: 'child', nickname: '셋째', emoji: '🐰', grade: '초1', color: '#d63384',
-    writingLevel: 1, goal: 2, status: 'paused', pin: '1234', points: 0,
+    writingLevel: 1, goal: 2, status: 'paused', pin: '1234', multiplier: 1.5,
     interests: ['swimming', 'badminton', 'song', 'icecream', 'chocolate'], wide: [],
     rewards: { snack: '🍪 간식 1,000원', game: '', chicken: '🍗 치킨 데이', big: '🍦 간식 2,000원',
       final: ['🐱 고양이 카페', '🐶 강아지 카페', '🦜 다른 동물 카페'], upgrade: ['🐱 고양이 카페 + 🍦 아이스크림', '🐶 강아지 카페 + 🍦 아이스크림', '🦜 다른 동물 카페 + 🍦 아이스크림'] }, restWeeks: [] },
@@ -53,3 +53,23 @@ const SAMPLE_TEXTS = {
     { claim: '급식에 우리가 고른 메뉴가 있으면 좋겠다.', reason: '왜냐하면 먹고 싶은 걸 먹으면 남기지 않기 때문이다.', example: '예를 들어 떡볶이가 나온 날은 다 먹었다.' },
   ],
 };
+
+/** v1.3 우리집 상점 기본 상품 (서버 Code.gs DEFAULT_SHOP과 같음) [이모지, 이름, 점수, 종류, 개수, 테마] */
+const DUMMY_SHOP = [
+  ['🍭', '막대사탕', 30, 'snack'], ['🍬', '젤리', 40, 'snack'], ['🍪', '칸쵸', 60, 'snack'], ['🦐', '새우깡', 60, 'snack'], ['🥔', '포카칩', 70, 'snack'],
+  ['🍫', '초콜릿 과자', 70, 'snack'], ['🧃', '음료수', 70, 'snack'], ['🍦', '아이스크림', 80, 'snack'], ['🍞', '빵', 80, 'snack'],
+  ['🎮', '게임 30분', 150, 'game'], ['🎮', '게임 1시간', 270, 'game'], ['🎮', '게임 1시간 2장 묶음', 480, 'game', 2],
+  ['🍽️', '주말 메뉴 고르기', 200, 'family'], ['⚾', '아빠랑 캐치볼', 200, 'family'], ['🎬', '가족 영화 고르기', 250, 'family'],
+  ['🌙', '30분 늦게 자기', 300, 'family'], ['🍗', '치킨 데이', 600, 'family'], ['📚', '갖고 싶은 책', 1500, 'family'],
+  ['📖', '만화방', 2500, 'big'], ['🐱', '고양이 카페', 3000, 'big'], ['🐶', '동물 카페', 3000, 'big'], ['⚾', '야구 배팅장', 3500, 'big'], ['🏟️', '스크린 야구장', 4000, 'big'],
+  ['⚾', '야구 테마', 800, 'theme', 1, 'baseball'], ['⚽', '축구 테마', 800, 'theme', 1, 'soccer'], ['🏀', '농구 테마', 800, 'theme', 1, 'basketball'],
+];
+/** v1.3 적금 (서버 BANK_PLANS와 같음) */
+const DUMMY_BANK = { w2: { weeks: 2, rate: 0.03, min: 100, name: '🐣 2주 적금' }, w4: { weeks: 4, rate: 0.08, min: 100, name: '🐥 4주 적금' }, w8: { weeks: 8, rate: 0.20, min: 200, name: '🐓 8주 적금' } };
+/** v1.3 체험용 책장 (예시 책 이름은 가상) */
+const DUMMY_BOOKS = [
+  { id: 'b1', emoji: '⚾', title: '9회 말 역전 일기', author: '가상 작가', pages: 168, grade: '초5~6', by: 'parent', status: 'ok', forProfiles: '' },
+  { id: 'b2', emoji: '🐉', title: '용과 함께 등교하기', author: '가상 작가', pages: 212, grade: '초5~6', by: 'parent', status: 'ok', forProfiles: '' },
+  { id: 'b3', emoji: '🔭', title: '별을 세는 아이', author: '가상 작가', pages: 136, grade: '초3~4', by: 'parent', status: 'ok', forProfiles: '' },
+  { id: 'b4', emoji: '🐰', title: '토끼네 빵집', author: '가상 작가', pages: 48, grade: '초1~2', by: 'parent', status: 'ok', forProfiles: '' },
+];

@@ -98,15 +98,17 @@ const Calc = {
 
 
 /**
- * 시즌 보상제 v1.1 (서버 Code.gs의 seasonStatus_·seasonAward_와 같은 규칙)
- * - 부모가 인정한 글만 셈. 누적 10편마다 쿠폰(간식↔게임), 연속 2·3·4·8주 쿠폰, 최종(누적+목표 주), 연속 upStreak주면 업그레이드
+ * 시즌 보너스 v1.3 (서버 Code.gs의 seasonStatus_·seasonAward_와 같은 규칙)
+ * - 부모가 인정한 글만 셈. 쿠폰 대신 ⭐ 보너스 점수 → 우리집 상점에서 사기
+ * - 누적 10편마다 +50, 연속 2·3·4·8주 +40·60·100·200, 최종(누적 = 주 목표 × 목표 주 수 + 목표 주) MVP +300, 연속 upStreak주 +300
+ * - 아이 배율(하준 1.2·하은 1.5)은 서버가 적립할 때 곱함
  */
 const DAILY_MAX = 3;
 const COUNT_EVERY = 10;
-// 연속 보상: 2주·3주·1달 = 게임 1시간(big), 2달 = 치킨 데이(chicken)
-const STREAK_STEPS = [{ at: 2, key: 'big', label: '2주 연속' }, { at: 3, key: 'big', label: '3주 연속' }, { at: 4, key: 'big', label: '1달 연속' }, { at: 8, key: 'chicken', label: '2달 연속' }];
-const rewardTitle = (rw, key) => key === 'game' ? (rw.game || rw.snack) : key === 'big' ? (rw.big || rw.snack) : (rw[key] || rw.snack);
-const countKey = at => (at / COUNT_EVERY) % 2 === 1 ? 'snack' : 'game';
+const POINTS = { first: 20, more: 8, rewrite: 3, pass: 2, reply: 2, weekGoal: 40 };
+const BONUS = { count: 50, streak: { 2: 40, 3: 60, 4: 100, 8: 200 }, mvp: 300, up: 300 };
+const STREAK_STEPS = [{ at: 2, label: '2주 연속' }, { at: 3, label: '3주 연속' }, { at: 4, label: '1달 연속' }, { at: 8, label: '2달 연속' }];
+const withMult = (p, n) => Math.round(n * ((p && p.multiplier) || 1));   // 배율을 곱한 점수 (화면 안내용)
 
 const Season = {
   status(db, pid) {
@@ -126,19 +128,55 @@ const Season = {
       }
     }
     const restUsed = rest.filter(m => m >= mondayOf(s.start) && m <= s.end).length;
-    const mine = db.coupons.filter(c => c.profileId === pid && c.season === s.id);
-    const got = (kind, step) => mine.find(c => c.kind === kind && c.step === String(step));
-    const rw = p.rewards; const count = done.length;
+    const count = done.length; const need = p.goal * s.finalWeeks;
     const nextAt = (Math.floor(count / COUNT_EVERY) + 1) * COUNT_EVERY;
-    const countLadder = [];
-    for (let at = COUNT_EVERY; at <= Math.max(nextAt + COUNT_EVERY, s.finalCount); at += COUNT_EVERY) countLadder.push({ at, title: rewardTitle(rw, countKey(at)), got: !!got('count', at) || count >= at });
-    const streakLadder = STREAK_STEPS.map(x => ({ ...x, title: rewardTitle(rw, x.key), got: !!got('streak', x.at) || best >= x.at }));
+    const streakLadder = STREAK_STEPS.map(x => ({ ...x, pts: BONUS.streak[x.at], got: best >= x.at }));
     const nextStreak = streakLadder.find(x => !x.got);
     const thisWeek = weeks.find(w => w.now) || { n: 0 };
-    return { season: s, count, cur, best, goalWeeks, weeks, restUsed, restLeft: Math.max(0, s.rest - restUsed), thisWeek,
-      nextCount: { at: nextAt, left: nextAt - count, title: rewardTitle(rw, countKey(nextAt)) }, nextStreak, countLadder, streakLadder,
-      finalOk: count >= s.finalCount && goalWeeks >= s.finalWeeks, up: best >= s.upStreak,
-      finalCoupon: mine.find(c => c.kind === 'final') || null,
+    const finalOk = count >= need && goalWeeks >= s.finalWeeks;
+    return { season: s, count, cur, best, goalWeeks, weeks, restUsed, restLeft: Math.max(0, s.rest - restUsed), thisWeek, need,
+      nextCount: { at: nextAt, left: nextAt - count, pts: BONUS.count }, nextStreak, streakLadder,
+      finalOk, up: best >= s.upStreak, finalPct: (Math.min(count / need, 1) + Math.min(goalWeeks / s.finalWeeks, 1)) * 50,
       started: today >= s.start, ended: today > s.end };
+  },
+};
+
+/** 상점·은행: 쓸 수 있는 점수 = 가진 점수 − 사 달라고 한(승인 대기) 상품 */
+const Shop = {
+  held: (db, pid) => (db.orders || []).filter(o => o.profileId === pid && o.status === 'requested').reduce((n, o) => n + o.cost, 0),
+  spendable: (db, pid) => Calc.profile(db, pid).points - Shop.held(db, pid),
+  saving: (db, pid) => (db.savings || []).filter(v => v.profileId === pid && v.status === 'active').reduce((n, v) => n + v.amount, 0),
+  owned: (db, pid) => (db.orders || []).filter(o => o.profileId === pid && (o.status === 'owned' || o.status === 'useRequested')),
+  isWeekend: () => [0, 6].includes(new Date().getDay()),
+  /** 목표 상품: 아직 못 사는 것 중 가장 싼 것 */
+  goal(db, pid) { const can = Shop.spendable(db, pid); return (db.shop || []).filter(x => x.cost > can && x.category !== 'theme').sort((a, b) => a.cost - b.cost)[0] || null; },
+};
+
+/** 📚 독서 숫자: 기록은 "그날까지 읽은 쪽"이라 앞 기록과의 차이가 그날 읽은 쪽 */
+const Read = {
+  book: (db, id) => (db.books || []).find(b => b.id === id) || { title: '(지워진 책)', pages: 0, emoji: '📘' },
+  /** [{date, pages}] 날짜별로 읽은 쪽 수 */
+  daily(db, pid) {
+    const out = {};
+    (db.reading || []).filter(r => r.profileId === pid).forEach(r => {
+      let prev = 0;
+      (db.readingLog || []).filter(l => l.readingId === r.id).sort((a, b) => a.date.localeCompare(b.date)).forEach(l => {
+        out[l.date] = (out[l.date] || 0) + Math.max(0, l.page - prev); prev = Math.max(prev, l.page);
+      });
+    });
+    return out;
+  },
+  /** 학기: 3~8월 = 1학기, 9~2월 = 2학기 */
+  term(s) { const y = +s.slice(0, 4), m = +s.slice(5, 7); return m >= 3 && m <= 8 ? `${y}-1` : `${m <= 2 ? y - 1 : y}-2`; },
+  stats(db, pid) {
+    const t = todayStr(); const day = Read.daily(db, pid); const mon = mondayOf(t); const ym = t.slice(0, 7);
+    const sum = f => Object.keys(day).filter(f).reduce((n, d) => n + day[d], 0);
+    const done = (db.reading || []).filter(r => r.profileId === pid && r.status === 'done' && r.end);
+    const term = Read.term(t);
+    return { today: day[t] || 0, week: sum(d => d >= mon), month: sum(d => d.startsWith(ym)),
+      booksMonth: done.filter(r => r.end.startsWith(ym)).length, booksTerm: done.filter(r => Read.term(r.end) === term).length,
+      booksYear: done.filter(r => r.end.startsWith(t.slice(0, 4))).length, booksAll: done.length,
+      termName: term.endsWith('-1') ? '1학기' : '2학기',
+      last7: Array.from({ length: 7 }, (_, i) => { const d = addDays(t, i - 6); return { date: d, pages: day[d] || 0 }; }) };
   },
 };
