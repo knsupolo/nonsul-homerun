@@ -179,7 +179,7 @@ async function afterLogin(token, remember) {
 }
 
 /** ===== 흐름 2) 거실 화면 (가족 입장권) ===== */
-async function loadKiosk() { const d = await api('cKiosk'); setData(d); return d; }
+async function loadKiosk() { const d = await api('cKiosk'); setData(d); if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'kiosk') renderKiosk(); }); return d; }
 async function goHome() {
   closeModal(); STATE.roleToken = ''; STATE.role = ''; STATE.who = null; STATE.planEditing = false;
   try {
@@ -223,6 +223,7 @@ async function reload() { if (STATE.role === 'child') await loadKid(); else if (
 function send(action, payload, after) {
   return run(async () => { const r = await api(action, payload); await reload(); renderApp(); if (after) after(r); return r; });
 }
+function refreshAfterProfile(msg) { run(async () => { await reload(); renderApp(); toast(msg); }); }
 function saveMySettings(patch, after) { send('cMySettings', patch, after); }
 function openBag(pid, parent) {
   const t = bagTask(pid); if (!t) return toast('오늘은 가방 싸기 할 일이 없어요');
@@ -333,6 +334,14 @@ const ACTIONS = {
   'bag-done': () => { const b = STATE.bag; closeModal(); send('cBag', { taskId: b.taskId, items: b.items, finish: true }, r => {
     toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎒 가방 끝! +${r.points || 0}점`);
     if (isBB() && !r.review) bbFx(!!r.allDone, r.allDone ? SP().w.win.slice(3) + ' 🏆' : '가방 챙기기 끝!'); }); },
+
+  // 👤 공용 프로필 (profile-kit.js): 부모는 전체 편집, 아이는 이모지만
+  'profile-edit': async id => {
+    if (!window.ProfileKit) return toast('프로필 창을 불러오지 못했어요. 새로고침해 주세요');
+    document.body.classList.add('busy'); await ProfileKit.load(); document.body.classList.remove('busy'); // 부모 입장권으로 실명까지 받아 옴
+    ProfileKit.open({ pid: id, onSaved: pr => refreshAfterProfile(`👤 ${pr.nickname} 프로필을 저장했어요 (세 앱 같이)`) });
+  },
+  'my-emoji': () => { if (!window.ProfileKit) return; ProfileKit.openEmoji({ pid: STATE.who, current: me().emoji, onSaved: e => refreshAfterProfile(`${e} 이모지를 바꿨어요`) }); },
 
   // 🕐 시계 · ⏱ 초시계 · 가이드 (공용 부품 family-kit.js)
   'kit-clock': () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요. 새로고침해 주세요'),
@@ -456,6 +465,7 @@ setInterval(() => {
 /** ===== 시작 ===== */
 (function start() {
   $('demoPill').hidden = true;
+  if (window.ProfileKit) ProfileKit.init({ api }); // 👤 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
   STATE.familyToken = safeGet(CONFIG.TOKEN_KEY) || '';
   refreshTimer = setInterval(autoRefresh, CONFIG.REFRESH_MS);
   if (!STATE.familyToken) { showLock(''); return; }

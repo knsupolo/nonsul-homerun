@@ -137,8 +137,8 @@ function bbTopbar(p) {
   return `<div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
     <button class="btn btn-sm bb-ghost-btn whitespace-nowrap shrink-0" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
     <div class="flex items-center gap-2 min-w-0 flex-1">
-      <span class="bb-jersey">${p.jersey ?? 7}</span>
-      <div class="leading-tight min-w-0"><div class="display text-lg truncate" style="color:#fff">${p.emoji} ${esc(p.nickname)}</div>
+      ${face(p, 36)}<span class="bb-jersey">${p.jersey ?? 7}</span>
+      <div class="leading-tight min-w-0"><div class="display text-lg truncate" style="color:#fff">${esc(p.nickname)}</div>
       <div class="bb-teamname truncate">${s.emoji} ${esc(t.name)} · ${s.lv[p.autonomyLevel - 1]}</div></div>
     </div>
     <div class="flex items-center gap-1 sm:gap-2 shrink-0">${kitIcons(false, true)}<div class="text-right leading-tight whitespace-nowrap"><div class="bb-led text-2xl">${DATA.points[p.id] || 0}</div>${pend ? `<div class="text-xs font-bold" style="color:#c8b6ff">${s.w.pending} +${pend}</div>` : `<div class="text-xs" style="color:#9fb8a8">${s.w.score}</div>`}</div></div>
@@ -252,7 +252,7 @@ function bbPlayerCard(p) {
   return `<div class="bb-pcard"><div class="in">
     <div class="num">${p.jersey ?? 7}</div>
     <div class="flex gap-3 items-center relative">
-      <div class="face">${p.emoji}</div>
+      <div class="face">${face(p, 72)}</div>
       <div class="min-w-0"><div class="bb-rank">${s.rank[lv.n - 1]} · ${esc(s.lv[lv.n - 1])}</div>
         <div class="display text-3xl" style="color:#fff">${esc(p.nickname)}</div>
         <div class="text-xs" style="color:#e6ecff">${s.emoji} ${esc(t.name)} · 등번호 ${p.jersey ?? 7} · ${esc(p.playerNick || s.nicks[0])}</div></div>

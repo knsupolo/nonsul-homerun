@@ -54,6 +54,8 @@ function departCard(pid, now, big) {
   </div>`;
 }
 const catStyle = c => `--cat:var(--c-${c})`;
+/** 👤 사진이 있으면 동그란 사진, 없으면 이모지 (공용 프로필 profile-kit.js) */
+function face(p, size) { return window.ProfileKit ? ProfileKit.avatar(p, size) : esc(p.emoji || '🙂'); }
 const catChip = c => `<span class="chip" style="background:color-mix(in srgb,var(--c-${c}) 14%,white);color:var(--c-${c})">${CAT[c].emoji} ${CAT[c].label}</span>`;
 
 /** ===== 1) 잠금 화면 ===== */
@@ -127,7 +129,7 @@ function kioskTodayStrip() {
 function kioskKid(k, now) {
   if (k.status === 'paused') {
     return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="opacity:.6">
-      <div class="flex items-center gap-3"><div class="kid-emoji" style="background:#eef2f7">${k.emoji}</div>
+      <div class="flex items-center gap-3"><div class="kid-emoji" style="background:#eef2f7">${face(k, 52)}</div>
       <div><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">곧 시작해요 · 준비 중</div></div></div></button>`;
   }
   const t = currentTask(k.id, now);
@@ -136,7 +138,7 @@ function kioskKid(k, now) {
   const late = t && t.status !== 'doing' && toMin(t.start) < now ? now - toMin(t.start) : 0;
   return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="border-color:${late ? 'var(--warn)' : 'var(--line)'}">
     <div class="flex items-center gap-3">
-      <div class="kid-emoji" style="background:color-mix(in srgb,${k.color} 15%,white)">${k.emoji}</div>
+      <div class="kid-emoji" style="background:color-mix(in srgb,${k.color} 15%,white)">${face(k, 52)}</div>
       <div class="flex-1"><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">오늘 ${done}/${tasks.length} 완료 · 🔥 ${DATA.streak[k.id] || 0}일 연속</div></div>
     </div>
     ${t ? `<div class="now" style="padding:14px 16px">
@@ -163,7 +165,7 @@ function renderTopbar() {
   <div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
     <button class="btn btn-ghost btn-sm whitespace-nowrap shrink-0" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
     <div class="flex items-center gap-2 font-extrabold min-w-0 flex-1">
-      <span class="text-2xl">${p.emoji}</span><span class="display text-xl truncate">${esc(p.nickname)}${isParent ? ' 모드' : ''}</span>
+      ${isParent ? `<span class="text-2xl">${p.emoji}</span>` : face(p, 34)}<span class="display text-xl truncate">${esc(p.nickname)}${isParent ? ' 모드' : ''}</span>
       ${isParent ? '' : `<span class="hidden sm:inline-flex"><span class="chip" style="background:var(--brand-soft);color:var(--brand)">${LEVELS[p.autonomyLevel - 1].emoji} ${LEVELS[p.autonomyLevel - 1].name}</span></span>`}
     </div>
     ${isParent ? `<div class="flex items-center gap-1 shrink-0">${kitIcons(true)}<button class="kit-btn" data-act="open-settings" aria-label="이 기기 설정">⚙️</button></div>`
@@ -453,6 +455,7 @@ function pageMe() {
   <div class="split">
     <div class="flex flex-col gap-4">
       ${isBB(p) ? bbPlayerCard(p) : ''}
+      <button class="card p-3 flex items-center gap-3 text-left" data-act="my-emoji">${face(p, 48)}<div class="flex-1"><b>${esc(p.nickname)}</b><div class="sub text-sm">내 이모지 바꾸기 → (사진은 부모님이 바꿔요)</div></div></button>
       <div class="card p-5" style="background:linear-gradient(135deg,var(--brand-soft),#fff)">
         <div class="flex items-center gap-4">
           <div class="display" style="font-size:54px;color:var(--brand);line-height:1">⭐ ${pts}</div>
@@ -589,14 +592,15 @@ function pageSetup() {
     <div class="card p-3">
       <div class="sub text-xs mb-2">누구 설정을 볼까요?</div>
       <div class="grid gap-2" style="grid-template-columns:repeat(${Math.max(1, kids.length)},1fr)">${kids.map(p => `<button class="btn ${p.id === k.id ? 'btn-main' : 'btn-ghost'}" style="min-height:56px;flex-direction:column;gap:0" data-act="parent-kid" data-id="${p.id}" aria-pressed="${p.id === k.id}">
-        <span class="text-2xl">${p.emoji}</span><span class="text-sm">${esc(p.nickname)}</span>${p.status === 'paused' ? '<span style="font-size:11px;opacity:.75">쉬는 중</span>' : ''}</button>`).join('')}</div>
+        ${face(p, 34)}<span class="text-sm">${esc(p.nickname)}</span>${p.status === 'paused' ? '<span style="font-size:11px;opacity:.75">쉬는 중</span>' : ''}</button>`).join('')}</div>
     </div>
     <div class="split">
       <div class="flex flex-col gap-4">
-        <div class="card p-4"><div class="flex items-center justify-between gap-2"><b>${k.emoji} ${esc(k.nickname)} 상태</b>
+        <div class="card p-4"><div class="flex items-center justify-between gap-2"><b class="flex items-center gap-2">${face(k, 30)} ${esc(k.nickname)} 상태</b>
           ${k.status === 'paused' ? `<button class="btn btn-main btn-sm" data-act="kid-start" data-id="${k.id}">▶️ 시작하기</button>` : '<span class="chip" style="background:var(--brand-soft);color:var(--brand)">▶️ 운영 중</span>'}</div>
           <p class="sub text-sm mt-2">${esc(k.grade || '')} · ⭐ ${DATA.points[k.id] ?? 0}점 · 🔥 연속 ${DATA.streak[k.id] ?? 0}일${mult > 1 ? ` · 💪 적립 ×${mult}` : ''}</p>
-          <p class="sub text-sm mt-1">😴 잘 시간 ${esc((DATA.bedtime || {})[k.id] || '21:30')} 이후엔 알림을 보내지 않아요</p></div>
+          <button class="btn btn-soft w-full mt-3" data-act="profile-edit" data-id="${k.id}">👤 프로필 바꾸기 (사진·이모지·닉네임·이름·학년) — 세 앱 같이</button>
+          <p class="sub text-sm mt-2">😴 잘 시간 ${esc((DATA.bedtime || {})[k.id] || '21:30')} 이후엔 알림을 보내지 않아요</p></div>
         <div class="card p-4"><b>🌱 자립 단계</b><p class="sub text-sm">지금: ${lv.emoji} ${lv.name}</p>
           <div class="grid grid-cols-4 gap-2 mt-2">${LEVELS.map(l => `<button class="btn btn-sm ${l.n === k.autonomyLevel ? 'btn-main' : 'btn-ghost'}" style="flex-direction:column;min-height:60px;gap:0" data-act="set-level" data-id="${l.n}" data-pid="${k.id}" aria-label="${l.name}"><span class="text-xl">${l.emoji}</span><span class="text-xs">${l.name}</span></button>`).join('')}</div>
           <p class="sub text-xs mt-2">${k.autonomyLevel < 4 ? `다음 단계(${LEVELS[k.autonomyLevel].name}) 기준: 4주 동안 제시간 시작 80%` : '🏆 가장 높은 단계예요'}</p></div>
@@ -630,7 +634,7 @@ function modalHtml(inner) { return `<div class="modal-bg" data-act="modal-bg"><d
 
 function pinModal(p, buf, err) {
   return modalHtml(`<div class="text-center">
-    <div class="text-5xl">${p.emoji}</div><div class="display text-2xl mt-1">${esc(p.nickname)}</div>
+    <div class="text-5xl">${face(p, 64)}</div><div class="display text-2xl mt-1">${esc(p.nickname)}</div>
     <p class="sub text-sm">${STATE.pin.stage === 'new' ? '🆕 처음이에요! 내 숫자 4개를 정해요' : STATE.pin.stage === 'confirm' ? '한 번 더 눌러 주세요' : '내 숫자 4개'}</p>
     <div class="pin-dots ${err ? 'shake' : ''}">${[0, 1, 2, 3].map(i => `<span class="${i < buf.length ? 'on' : ''}"></span>`).join('')}</div>
     <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)">${esc(err || '')}</p>
