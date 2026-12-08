@@ -143,6 +143,7 @@ function vStars() {
 /** ===== 흐름: 잠금 → 프로필 → 아이/부모 ===== */
 function showLock(msg) { STATE.view = 'lock'; STATE.lockErr = msg || ''; render(); }
 async function start() {
+  if (window.ProfileKit) ProfileKit.init({ api }); // 👤 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
   STATE.pending = pendingList().length;
   let token = safeGet(CONFIG.TOKEN_KEY);
   if (!token) for (const k of CONFIG.SHARED_KEYS) { token = safeGet(k); if (token) { safeSet(CONFIG.TOKEN_KEY, token); break; } } // 다른 가족앱 로그인 같이 쓰기
@@ -154,11 +155,14 @@ async function loadProfiles() {
   try {
     const d = await api('profiles'); DATA.profiles = d.profiles || [];
     goProfiles();
+    loadFaces();
   } catch (err) {
     if (err.code === 'AUTH') { safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return; }
     STATE.view = 'lock'; STATE.lockErr = err.message; render();
   }
 }
+/** 👤 공용 프로필 사진 받아 오기 (서버에 Family 파일이 없으면 조용히 이모지 그대로) */
+function loadFaces() { if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view !== 'loading' && !STATE.pad) render(); }); }
 function goProfiles() { STATE.view = 'profiles'; STATE.roleToken = ''; STATE.role = ''; STATE.ses = null; STATE.pad = null; STATE.oral = null; STATE.add = null; STATE.stars = false; STATE.lockErr = ''; render(); }
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.tab = 'home';
@@ -238,6 +242,15 @@ async function finishSes(complete) {
     else { handleError(err); s.result = { o: s.localO, earned: 0, error: true }; }
   }
   s.phase = 'done'; render(); window.scrollTo(0, 0);
+}
+
+/** 프로필을 바꾼 뒤: 목록·화면 다시 받기 */
+function afterProfile(msg) {
+  run(async () => {
+    const d = await api('profiles').catch(() => null); if (d && d.profiles) DATA.profiles = d.profiles;
+    if (STATE.role === 'parent') await bootParent(); else if (STATE.role === 'child') await bootKid();
+    render(); toast(msg);
+  });
 }
 
 /** ===== ✏️ 쓰기 팝업 ===== */
@@ -377,6 +390,13 @@ const ACTIONS = {
     const go = () => { goProfiles(); api('profiles').then(d => { DATA.profiles = d.profiles || DATA.profiles; if (STATE.view === 'profiles') render(); }).catch(() => { /* 인터넷 끊김: 있던 목록 그대로 */ }); };
     if (STATE.ses && STATE.ses.log.length && STATE.ses.phase === 'quiz') { finishSes(false).then(go); return; } go(); },
   resend: () => run(async () => { await flushPending(); render(); }),
+  // 👤 공용 프로필 (profile-kit.js): 부모는 전체 편집, 아이는 이모지만 — 챙김이·논술홈런과 같은 창
+  profileEdit: async (el, ds) => {
+    if (!window.ProfileKit) return toast('프로필 창을 불러오지 못했어요. 새로고침해 주세요');
+    document.body.classList.add('busy'); await ProfileKit.load(); document.body.classList.remove('busy'); // 부모 입장권으로 실명까지 받아 옴
+    ProfileKit.open({ pid: ds.id, onSaved: pr => afterProfile(`👤 ${pr.nickname} 프로필을 저장했어요 (세 앱 같이)`) });
+  },
+  myEmoji: () => { if (!window.ProfileKit) return; ProfileKit.openEmoji({ pid: DATA.me.id, current: DATA.me.emoji, onSaved: e => afterProfile(`${e} 이모지를 바꿨어요`) }); },
   'kit-guide': () => window.FamilyKit ? FamilyKit.guide(STATE.role === 'parent' ? parentGuide() : kidGuide()) : toast('가이드를 불러오지 못했어요'),
   'kit-clock': () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요'),
   'kit-timer': () => window.FamilyKit ? FamilyKit.timer({ labels: ['영단어', '공부', '독서'] }) : toast('초시계를 불러오지 못했어요'),
@@ -478,7 +498,7 @@ function resetIdle() {
   clearTimeout(idleTimer);
   if (STATE.view !== 'kid' && STATE.view !== 'parent') return;
   idleTimer = setTimeout(() => {
-    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen())) { resetIdle(); return; }
+    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen()) || (window.ProfileKit && ProfileKit.isOpen())) { resetIdle(); return; }
     goProfiles();
   }, CONFIG.IDLE_MS);
 }

@@ -45,6 +45,9 @@ function pig(pct, drop) {
   </svg>`;
 }
 
+/** 👤 사진이 있으면 동그란 사진, 없으면 이모지 (공용 프로필 common/profile-kit.js — 세 앱 같이) */
+function face(p, size) { return window.ProfileKit ? ProfileKit.avatar(p, size) : `<span style="font-size:${Math.round(size * 0.72)}px;line-height:1">${esc((p && p.emoji) || '🙂')}</span>`; }
+
 /** ===== 잠금·프로필·PIN ===== */
 function vLock() {
   return `<main class="wrap center narrow" style="padding-top:6vh">${pig(0.55)}
@@ -57,14 +60,14 @@ function vLock() {
 }
 function vProfiles() {
   return `<main class="wrap narrow" style="padding-top:5vh"><h1 class="center" style="margin-bottom:18px">누가 저금할까요?</h1>
-  <div class="prof">${DATA.profiles.map(k => `<button data-a="pickKid" data-id="${esc(k.id)}"><span class="av">${esc(k.emoji || '🙂')}</span><span class="jua" style="font-size:24px">${esc(k.nickname)}</span><span class="muted">${esc(k.grade || '')}</span></button>`).join('')}</div>
+  <div class="prof">${DATA.profiles.map(k => `<button data-a="pickKid" data-id="${esc(k.id)}"><span class="av">${face(k, 64)}</span><span class="jua" style="font-size:24px">${esc(k.nickname)}</span><span class="muted">${esc(k.grade || '')}</span></button>`).join('')}</div>
   <button class="btn ghost" style="width:100%;margin-top:18px" data-a="parentGo">👨‍👩‍👧 부모 모드</button>
   <div class="row" style="margin-top:14px;justify-content:center"><button class="btn ghost sm" data-a="logout">이 기기에서 로그아웃</button></div></main>`;
 }
 function vPin() {
   const k = DATA.profiles.find(x => x.id === STATE.pin.target) || {};
   const title = STATE.pin.stage === 'new' ? '새 숫자 4개를 정해요' : STATE.pin.stage === 'again' ? '한 번 더 눌러요' : `${esc(k.nickname)}의 숫자`;
-  return `<main class="wrap center narrow" style="padding-top:5vh"><div style="font-size:56px">${esc(k.emoji || '🙂')}</div><h2>${title}</h2>
+  return `<main class="wrap center narrow" style="padding-top:5vh"><div>${face(k, 72)}</div><h2>${title}</h2>
   <div class="pinbox">${[0, 1, 2, 3].map(i => `<i class="${STATE.pin.buf.length > i ? 'on' : ''}"></i>`).join('')}</div>
   ${STATE.pin.err ? `<p class="err">${esc(STATE.pin.err)}</p>` : ''}
   <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="key" data-d="${n}">${n}</button>`).join('')}<button data-a="back" style="font-size:17px">← 뒤로</button><button data-a="key" data-d="0">0</button><button data-a="key" data-d="del" aria-label="지우기">⌫</button></div></main>`;
@@ -80,7 +83,7 @@ function vParentPw() {
 function vBar() {
   const isP = STATE.role === 'parent';
   const me = DATA.me || {};
-  const left = isP ? '👨‍👩‍👧 부모' : `${esc(me.emoji || '')} ${esc(me.nickname || '')}`;
+  const left = isP ? '👨‍👩‍👧 부모' : `${face(me, 24)} ${esc(me.nickname || '')}`;
   const kit = `<button class="ic" data-a="kit-guide" aria-label="사용법">❓</button><button class="ic" data-a="kit-clock" aria-label="큰 시계">🕐</button><button class="ic" data-a="kit-timer" aria-label="초시계">⏱</button>`;
   const money = isP ? '' : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="stars" aria-label="내 별">⭐ ${esc(me.stars ?? 0)}</button>`;
   return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm" data-a="lock" aria-label="잠그고 처음 화면">🔒</button></header>
@@ -157,6 +160,7 @@ function vBank() {
   const over = ws.reduce((n, w) => n + (w.over > 0 ? 1 : 0), 0), grad = ws.filter(w => w.grad).length;
   const why = { answer: '저금', daily: '오늘 분량 완료', repeat: '반복 연습', wrong: '오답 복습', over: '오답 극복', test90: '모의 시험 90점↑', retest: '재시험', write: '✏️ 쓰기', hint: '한 글자 보기', manual: '부모님' };
   return `<h1 class="pt">📗 ${esc(DATA.me.nickname)}의 단어 통장</h1>
+  <button class="card row linkcard" data-a="myEmoji" style="padding:10px 14px">${face(DATA.me, 44)}<div class="grow"><b>${esc(DATA.me.nickname)}</b><div class="muted small">내 이모지 바꾸기 → (사진은 부모님이 바꿔요)</div></div></button>
   <div class="card passbook"><div class="row" style="align-items:baseline"><span class="big-num">${total}</span><span class="grow">개 저금</span><span class="muted">💎 졸업 ${grad} · 🏅 극복 ${over}</span></div>
     <div class="prog" style="margin:12px 0 4px;height:14px"><i style="width:${Math.round((total - prev) / Math.max(1, next - prev) * 100)}%"></i></div>
     <div class="row muted small"><span class="grow">${prev ? `🎖️ ${prev}개 달성` : '첫 기념까지'}</span><span>다음 기념 ${next}개 (${Math.max(0, next - total)}개 남음)</span></div>
@@ -305,7 +309,7 @@ function vParent() {
     const tut = k.tests.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
     const hard = wn.slice().sort((a, b) => b.wr - a.wr).slice(0, 3);
     const off = k.settings.status !== 'active';
-    return `<div class="card kid ${off ? 'off' : ''}"><div class="row"><span style="font-size:34px">${esc(k.emoji)}</span><div class="grow"><h3>${esc(k.nickname)}</h3><span class="muted">${esc(k.grade)}${off ? ' · 쉬는 중' : ''}</span></div>${k.doneToday ? '<span class="tag o-ok">오늘 ✓</span>' : '<span class="tag">오늘 아직</span>'}</div>
+    return `<div class="card kid ${off ? 'off' : ''}"><div class="row">${face(k, 44)}<div class="grow"><h3>${esc(k.nickname)}</h3><span class="muted">${esc(k.grade)}${off ? ' · 쉬는 중' : ''}</span></div>${k.doneToday ? '<span class="tag o-ok">오늘 ✓</span>' : '<span class="tag">오늘 아직</span>'}</div>
       <div class="stat"><span>이번 주 공부</span><b>${k.dailyDays}/7일</b></div>
       <div class="stat"><span>저금한 단어</span><b>${saved}/${ws.length}개</b></div>
       <div class="stat"><span>집 모의 시험</span><b>${firstT ? `${firstT.o.right + firstT.o.hint}/${firstT.o.right + firstT.o.hint + firstT.o.wrong + firstT.o.unknown} (${md(firstT.date)})${reT.map(r => ` → 재${r.round} ${r.o.right + r.o.hint}/${r.o.right + r.o.hint + r.o.wrong + r.o.unknown}`).join('')}` : '-'}</b></div>
@@ -325,7 +329,7 @@ function vParent() {
 function vOral() {
   const O = STATE.oral;
   if (!O) return `<h1 class="pt">🗣️ 구두 시험</h1><p class="muted">아이패드를 부모님이 들고, 뜻을 불러 주면 아이가 영어로 말하거나 써요. ⭕/❌만 누르면 돼요. 틀린 단어는 오답 노트로 가요. (코인 없음)</p>
-    <div class="kgrid" style="margin-top:12px">${DATA.kids.filter(k => k.words.length).map(k => `<button class="card linkcard" data-a="oralKid" data-id="${esc(k.id)}"><span style="font-size:34px">${esc(k.emoji)}</span> <span class="jua" style="font-size:22px">${esc(k.nickname)}</span><div class="muted">최근 단어장에서 10개</div></button>`).join('') || '<p class="card">단어가 있는 아이가 없어요.</p>'}</div>`;
+    <div class="kgrid" style="margin-top:12px">${DATA.kids.filter(k => k.words.length).map(k => `<button class="card linkcard" data-a="oralKid" data-id="${esc(k.id)}">${face(k, 44)} <span class="jua" style="font-size:22px">${esc(k.nickname)}</span><div class="muted">최근 단어장에서 10개</div></button>`).join('') || '<p class="card">단어가 있는 아이가 없어요.</p>'}</div>`;
   const k = DATA.kids.find(x => x.id === O.kid);
   if (O.i >= O.ws.length) {
     const r = O.res.filter(Boolean).length;
@@ -353,7 +357,8 @@ function vSettings() {
   return `<h1 class="pt">⚙️ 아이별 설정</h1><p class="muted">바꾸면 바로 저장돼요. 둘째·셋째는 학원 단어 방식을 확인한 뒤 "켜기"로 시작하세요.</p>
   ${DATA.kids.map(k => { const s = k.settings; const sel = (f, opts) => `<select class="inp" data-set="${f}" data-kid="${esc(k.id)}">${opts.map(([v, n]) => `<option value="${v}" ${String(s[f]) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
     const num = (f, lo, hi) => sel(f, Array.from({ length: hi - lo + 1 }, (_, i) => [lo + i, lo + i]));
-    return `<div class="card"><div class="row"><span style="font-size:30px">${esc(k.emoji)}</span><h3 class="grow">${esc(k.nickname)} <span class="muted small">${esc(k.grade)}</span></h3></div>
+    return `<div class="card"><div class="row">${face(k, 40)}<h3 class="grow">${esc(k.nickname)} <span class="muted small">${esc(k.grade)}</span></h3></div>
+    <button class="btn ghost" style="width:100%;margin:10px 0 4px" data-a="profileEdit" data-id="${esc(k.id)}">👤 프로필 바꾸기 (사진·이모지·닉네임·이름·학년) — 세 앱 같이</button>
     <div class="setgrid">
       <label>상태${sel('status', [['active', '켜기'], ['paused', '쉬기'], ['off', '끄기']])}</label>
       <label>하루 새 단어${num('newMax', 1, 20)}</label>
