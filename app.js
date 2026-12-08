@@ -121,6 +121,7 @@ async function boot() {
 }
 async function showProfiles(soft) {
   const r = await api('profiles'); STATE.profiles = r.profiles; STATE.parents = r.parents || [];
+  if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'profiles') render(); });   // 공용 프로필 사진 (없으면 이모지 그대로)
   if (soft && STATE.view !== 'profiles') return;   // 그사이 아이가 벌써 프로필을 눌렀으면 화면을 되돌리지 않음
   STATE.view = 'profiles'; STATE.modal = ''; render();
 }
@@ -366,6 +367,10 @@ const ACTIONS = {
   pickProfile: el => pickProfile(el.dataset.id),
   pickParent: () => { const last = getItem(CONFIG.PARENT_PICK_KEY); STATE.parentPick = STATE.parents.some(x => x.id === last) ? last : '';
     STATE.parentMsg = ''; STATE.view = 'parentLogin'; render(); const i = document.getElementById('ppw'); if (i && !i.disabled) i.focus(); },
+  profileOpen: el => {   // 👤 공용 프로필 편집 (챙김이·영단어 저금통과 같은 한 줄)
+    if (!window.ProfileKit) return toast('프로필 창을 불러오지 못했어요. 새로고침해 주세요.');
+    run('불러오는 중…', async () => { await ProfileKit.load(); ProfileKit.open({ pid: el.dataset.id, onSaved: pr => parentDo('새로 고치는 중…', 'wParentBoot', {}, `👤 ${pr.nickname || ''} 프로필을 저장했어요 (세 앱 같이)`) }); });
+  },
   pickParentWho: el => { STATE.parentPick = el.dataset.id; STATE.parentMsg = ''; render(); const i = document.getElementById('ppw'); if (i) i.focus(); },
   /* v1.7 테마 */
   themeOpen: () => { STATE.modal = renderTheme(); render(); },
@@ -571,4 +576,6 @@ document.addEventListener('familykit:open', () => clearTimeout(idleTimer));
 document.addEventListener('familykit:close', () => { resetIdle(); render(); });   // 초시계 도는 중 표시 새로
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
 
+if (window.ProfileKit) ProfileKit.init({ api });   // 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
+document.addEventListener('familyprofile:changed', () => { if (!STATE.busy) render(); });
 boot(); resetIdle();

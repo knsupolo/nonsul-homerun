@@ -28,6 +28,8 @@ function defBtn(inputId, def) {
   if (def === undefined || def === null || def === '') return '';
   return `<button type="button" class="def-btn" data-act="fieldDefault" data-for="${inputId}" data-def="${esc(def)}" title="처음 값: ${esc(def)}">↺ 처음 값</button>`;
 }
+/** 공용 프로필(profile-kit.js): 사진이 있으면 동그란 사진, 없으면 이모지 */
+function face(p, size) { return window.ProfileKit ? ProfileKit.avatar(p, size) : esc(p.emoji || '🙂'); }
 function lblRow(text, inputId, def) { return `<span class="lbl-row"><span>${text}</span>${defBtn(inputId, def)}</span>`; }
 function checkIcons(checks) {
   const ks = Object.keys(checks || {}); if (!ks.length) return '<span class="sub">칭찬 받음</span>';
@@ -64,7 +66,7 @@ function renderLock(mode, msg = '') {
 function renderProfiles() {
   const kids = STATE.profiles.map(p => `
     <button class="pf" data-act="pickProfile" data-id="${p.id}" style="--c:${p.color}">
-      <span class="pf-emoji">${p.emoji}</span>
+      <span class="pf-emoji">${face(p, 60)}</span>
       <b>${esc(p.nickname)}</b>
       <span class="sub">${esc(p.grade)} · ${lvInfo(p.writingLevel).icon} ${lvInfo(p.writingLevel).name}</span>
       ${p.status === 'paused' ? `<span class="tag">준비 중${CONFIG.DEMO ? ' · 체험 가능' : ''}</span>` : ''}
@@ -86,7 +88,7 @@ function renderPin(p, typed, msg, stage) {
       : k === 'ok' ? '<button class="key" data-act="backToProfiles" aria-label="취소">취소</button>'
         : `<button class="key" data-act="pinKey" data-k="${k}">${k}</button>`).join('');
   return `<div class="lock"><div class="lock-card">
-    <div class="pf-emoji big">${p.emoji}</div><h2 class="display">${esc(p.nickname)}</h2>
+    <div class="pf-emoji big">${face(p, 76)}</div><h2 class="display">${esc(p.nickname)}</h2>
     <p class="sub">${stage === 'new' ? '처음이에요! 나만의 숫자 4자리를 정해요' : stage === 'confirm' ? '한 번 더 눌러 주세요' : '숫자 4자리'}</p><div class="pin-dots">${dots}</div>
     <p class="err" role="alert">${esc(msg)}</p><div class="keypad">${keys}</div>
   </div></div>`;
@@ -112,7 +114,7 @@ function renderKidShell(p, inner) {
   return `<header class="kid-top" style="--c:${p.color}"><div class="wrap top">
       <div class="brand"><span class="ball sm" aria-hidden="true"></span><b class="display">논술홈런</b></div>
       <div class="top-r">${kitIcons(false)}<button class="pts" data-act="tab" data-tab="shop" title="⭐ 별점수 (논술홈런 + 챙김이) · 눌러서 상점">⭐ ${p.points.toLocaleString()}점</button>
-      <button class="btn btn-ghost who" data-act="backToProfiles">${p.emoji} ${esc(p.nickname)} · 나가기</button></div></div></header>
+      <button class="btn btn-ghost who" data-act="backToProfiles">${face(p, 24)} ${esc(p.nickname)} · 나가기</button></div></div></header>
     ${p.status === 'paused' ? '<div class="wrap"><p class="demo-note">이 프로필은 아직 "준비 중"이에요. 부모님 화면에서 시작을 누르면 정식으로 시작해요.</p></div>' : ''}
     <main class="wrap pad">${inner}</main>
     <nav class="tabs">${tabs}</nav>`;
@@ -522,7 +524,7 @@ function renderHistory(p, forParent) {
 function renderParent() {
   const kid = STATE.db.profiles.find(x => x.id === STATE.parentKid) || STATE.db.profiles[0];
   if (!kid) return '<main class="wrap pad"><div class="empty card">아이 프로필이 없어요. 구글 시트 Profiles를 확인해 주세요.</div></main>';
-  const chips = STATE.db.profiles.map(k => `<button class="btn ${k.id === kid.id ? 'btn-main' : 'btn-ghost'} sm" data-act="parentKid" data-id="${k.id}">${k.emoji} ${esc(k.nickname)}${k.status === 'paused' ? ' (준비 중)' : ''}</button>`).join('');
+  const chips = STATE.db.profiles.map(k => `<button class="btn ${k.id === kid.id ? 'btn-main' : 'btn-ghost'} sm" data-act="parentKid" data-id="${k.id}">${face(k, 22)} ${esc(k.nickname)}${k.status === 'paused' ? ' (준비 중)' : ''}</button>`).join('');
   const ws = STATE.db.writings.filter(w => w.profileId === kid.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   const writings = ws.length ? ws.map(w => `<button class="card item" data-act="openWritingParent" data-id="${w.id}">
       <span class="sub small">${fmtDate(w.date)}</span><b>${esc(wq(w))}</b>
@@ -610,7 +612,8 @@ function renderParent() {
         <p class="def-note sub small" hidden></p>
         <div class="btn-row"><button class="btn btn-main">설정 저장</button>${dk.nickname !== undefined ? '<button type="button" class="btn btn-ghost sm" data-act="formDefault" data-form="kidForm">↺ 모두 처음 값</button>' : ''}</div>
       </form>
-      <div class="btn-row"><button class="btn btn-ghost sm" data-act="toggleStatus">${kid.status === 'paused' ? '▶️ 정식 시작하기' : '⏸️ 잠시 쉬기(준비 중)'}</button>
+      <div class="btn-row"><button class="btn btn-ghost sm" data-act="profileOpen" data-id="${kid.id}">👤 프로필 (사진·이름·생일) <span class="sub small">세 앱 같이</span></button>
+      <button class="btn btn-ghost sm" data-act="toggleStatus">${kid.status === 'paused' ? '▶️ 정식 시작하기' : '⏸️ 잠시 쉬기(준비 중)'}</button>
       <button class="btn btn-ghost sm" data-act="resetPin">🔢 숫자 비밀번호 초기화</button></div></section>
     <section class="card"><h3>📝 자주 틀리는 말 <span class="sub small">부모님만 보여요</span></h3>
       <p class="sub">${kid.writingLevel === 1 ? '1단계는 쓰는 재미가 먼저라 맞춤법은 다루지 않아요.' : '글을 눌러 처음 글과 고친 글을 비교해 보세요. 맞춤법 모아 보기는 다음 버전에 붙일게요.'}</p>

@@ -220,6 +220,13 @@ const DemoServer = (() => {
       const id = PARENTS0.some(x => x.id === p.parentId) ? p.parentId : ''; return { token: tok('parent', id), parentId: id }; },
     wParentSave: (p, t) => { need(t, 'parent'); db.parents = db.parents || clone(PARENTS0); const x = db.parents.find(y => y.id === p.id); if (!x) fail('부모 계정을 찾을 수 없어요.');
       if (p.name !== undefined) x.name = String(p.name).trim().slice(0, 10) || x.name; if (p.emoji !== undefined) x.emoji = String(p.emoji).trim().slice(0, 8) || x.emoji; save(); return parentsPub(); },
+    /* ---- 공용 프로필 (Family.gs 흉내) ---- */
+    fProfiles: (p, t) => { const s = need(t, 'family'); return { profiles: db.profiles.map(k => ({ id: k.id, nickname: k.nickname, emoji: k.emoji, color: k.color, grade: k.grade, photo: k.photo || '', birthday: k.birthday || '', ...(s.role === 'parent' ? { realName: k.realName || '' } : {}) })), photoMax: 45000 }; },
+    fProfileSave: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); if (!k) fail('아이를 찾을 수 없어요.');
+      ['nickname', 'emoji', 'color', 'grade', 'realName', 'birthday', 'photo'].forEach(x => { if (p[x] !== undefined) k[x] = p[x]; }); save();
+      return { profile: { id: k.id, nickname: k.nickname, emoji: k.emoji, color: k.color, grade: k.grade, photo: k.photo || '', birthday: k.birthday || '', realName: k.realName || '' } }; },
+    fPinReset: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); k.hasPin = false; delete db.pins[k.id]; save(); return { done: true }; },
+    fMyEmoji: (p, t) => { const pid = need(t, 'child').pid; Calc.profile(db, pid).emoji = p.emoji; save(); return { emoji: p.emoji }; },
     wDefaultsSave: (p, t) => { need(t, 'parent'); return ensureDefaults(true); },
     logout: () => ({ done: true }),
     wBoot: (p, t) => bootFor([need(t, 'child').pid]),
