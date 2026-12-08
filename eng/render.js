@@ -64,7 +64,7 @@ function vLock() {
 }
 function vProfiles() {
   return `<main class="wrap narrow" style="padding-top:5vh"><h1 class="center" style="margin-bottom:18px">누가 저금할까요?</h1>
-  <div class="prof">${DATA.profiles.map(k => `<button data-a="pickKid" data-id="${esc(k.id)}"><span class="av">${face(k, 64)}</span><span class="jua" style="font-size:24px">${esc(k.nickname)}</span><span class="muted">${esc(k.grade || '')}</span></button>`).join('')}</div>
+  <div class="prof">${DATA.profiles.map(k => `<button data-a="pickKid" data-id="${esc(k.id)}" class="${k.status === 'paused' ? 'off' : ''}"><span class="av">${face(k, 64)}</span><span class="pinfo"><span class="jua pname">${esc(k.nickname)}</span><span class="muted">${esc(k.grade || '')}</span></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div>
   <button class="btn ghost" style="width:100%;margin-top:18px" data-a="parentGo">👨‍👩‍👧 부모 모드</button>
   <div class="row" style="margin-top:14px;justify-content:center"><button class="btn ghost sm" data-a="logout">이 기기에서 로그아웃</button></div></main>`;
 }
@@ -90,7 +90,7 @@ function vBar() {
   const left = isP ? esc(DATA.me ? byName(DATA.me) : '👨‍👩‍👧 부모') : `${face(me, 24)} ${esc(me.nickname || '')}`;
   const kit = `<button class="ic" data-a="kit-guide" aria-label="사용법">❓</button><button class="ic" data-a="kit-clock" aria-label="큰 시계">🕐</button><button class="ic" data-a="kit-timer" aria-label="초시계">⏱</button>`;
   const money = isP ? '' : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="stars" aria-label="내 별">⭐ ${esc(me.stars ?? 0)}</button>`;
-  return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm" data-a="lock" aria-label="잠그고 처음 화면">🔒</button></header>
+  return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm out" data-a="lock" aria-label="나가기 (처음 화면)">🚪<span class="${isP ? '' : 'lbl'}"> 나가기</span></button></header>
   ${STATE.pending ? `<div class="banner">📮 보내지 못한 공부 기록이 있어요. <button class="btn sm" data-a="resend">다시 보내기</button></div>` : ''}`;
 }
 
@@ -277,7 +277,8 @@ function vAdd(isParent) {
   const review = A.mode === 'review';
   const kids = isParent ? DATA.kids : [];
   const kidSel = isParent && !review ? `<div class="seg">${kids.map(k => `<button data-a="addKid" data-id="${esc(k.id)}" class="${A.kid === k.id ? 'on' : ''}">${esc(k.emoji)} ${esc(k.nickname)}</button>`).join('')}</div>` : '';
-  const methods = review ? '' : `<div class="seg">${[['paste', '📋 붙여넣기'], ['manual', '✏️ 직접 쓰기']].map(([m, n]) => `<button data-a="method" data-m="${m}" class="${A.method === m ? 'on' : ''}">${n}</button>`).join('')}<button disabled title="4단계에서 열려요">📷 사진 (준비 중)</button></div>`;
+  const methods = review ? '' : `<div class="seg">${[['paste', '📋 붙여넣기'], ['manual', '✏️ 직접 쓰기']].map(([m, n]) => `<button data-a="method" data-m="${m}" class="${A.method === m ? 'on' : ''}">${n}</button>`).join('')}<button disabled title="4단계에서 열려요">📷 사진 (준비 중)</button></div>
+  <div class="row tplrow"><button class="btn ghost sm" data-a="tplDown">📥 양식 내려받기</button><label class="btn ghost sm" for="addFile">📤 양식 올리기</label><input id="addFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><span class="muted small">엑셀·구글 시트에서 A열 영어, B열 뜻 → CSV로 저장해서 올려요</span></div>`;
   const src = !review && A.method === 'paste' ? `<textarea id="pasteBox" class="inp" placeholder="한 줄에 하나씩&#10;ancient 고대의&#10;borrow - 빌리다&#10;gather: 모으다">${esc(A.paste)}</textarea><button class="btn ghost" style="margin-top:8px" data-a="parse">표로 정리하기</button>` : '';
   const rows = A.rows.length || A.method === 'manual' || review ? `<table class="wt"><thead><tr><th>영어</th><th>뜻</th><th style="width:48px"></th></tr></thead><tbody>${A.rows.map((r, i) => `<tr class="${r.unclear ? 'unclear' : ''}"><td><input data-i="${i}" data-f="word" value="${esc(r.word)}" autocapitalize="off" spellcheck="false" aria-label="영어 ${i + 1}"></td><td><input data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="${r.unclear ? '뜻을 채워 주세요' : ''}" aria-label="뜻 ${i + 1}"></td><td><button class="btn ghost sm" data-a="delRow" data-i="${i}" aria-label="줄 지우기">✕</button></td></tr>`).join('')}</tbody></table>
     <button class="btn ghost sm" style="margin-top:8px" data-a="addRow">+ 줄 추가</button>` : '';
