@@ -244,6 +244,15 @@
     body.busy::after{content:'';position:fixed;top:calc(env(safe-area-inset-top) + 18px);right:18px;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:spin .8s linear infinite;z-index:80}
     @keyframes spin{to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    /* v1.2: 상단 작은 아이콘(❓/📖 가이드 · 🕐 큰 시계 · ⏱ 초시계) */
+    .kit-btn{min-width:36px;height:36px;padding:0 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    .kit-btn.dark{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+    .kit-btn.running{background:#fff3c4;border-color:#f0b400;animation:kitPulse 1.6s ease-in-out infinite}
+    .kit-btn.dark.running{background:rgba(255,214,90,.35)}
+    @media (max-width:420px){.kit-btn{min-width:32px;height:32px;font-size:16px;padding:0 3px;border-radius:10px}}
+    @keyframes kitPulse{50%{box-shadow:0 0 0 4px rgba(240,180,0,.25)}}
+    /* v1.2: 연습 기간 안내 띠 */
+    .beta-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:12px;background:#eefbea;border:1px solid #cdeec3;color:#2f6b22;font-size:13px;font-weight:600}
   </style>
   <!-- 화면 확대 돌아오기 (v1.4): 두 번 톡 확대는 막고, 두 손가락 확대는 되지만 손을 떼면 원래 크기로 -->
   <style>html,body{touch-action:manipulation} input,select,textarea{font-size:max(16px,1em)}</style>
@@ -282,6 +291,8 @@
   <div class="demo-pill" id="demoPill">체험 모드 · 가짜 데이터</div>
 
   <!-- 순서 중요: 화면 그리기 → 테마 → 동작(서버 연결) -->
+  <!-- 공용 시계·초시계·가이드 (논술홈런과 같이 씀) -->
+  <script src="../common/family-kit.js"></script>
   <script src="render.js"></script>
   <script src="theme.js"></script>
   <script src="app.js"></script>

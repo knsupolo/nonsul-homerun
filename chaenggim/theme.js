@@ -62,7 +62,7 @@ const SPORTS = {
       res: { hit: '⚾ 안타', rv: '판독 중', noneRv: '휴식 · 판독 중', redo: '재도전', now: '타석', wait: '⏱ 타임' }, away: '원정 경기',
       now: { doing: '⚾ 타석에서 승부 중', ready: '지금 타석', start: '⚾ 플레이볼!', snooze: '⏱ 타임 15분', done: '⚾ 다 했어요! (안타)', at: '타석' },
       endAll: '🏆 오늘 경기 끝! 승리!', record: '📋 시즌 기록표', avg: '타율', statHit: '안타', streak: '연속 경기',
-      pstat: { ok: '⚾ 안타', late: '내야안타', miss: 'K 삼진', none: '휴식', review: '판독 중', now: '⚾ 타석' },
+      pstat: { ok: '⚾ 안타', late: '내야안타', miss: 'K 삼진', none: '휴식', review: '판독 중', now: '⚾ 타석', practice: '🌱 연습' },
       fxSmall: '안타!', fxBig: '홈런!', go: '⚾ 플레이볼!', hello: '오늘도 플레이볼!', sound: '타격음',
       fxSmallBtn: '⚾ 안타 연출 보기', fxBigBtn: '🏆 홈런 연출 보기', reviewWait: '부모님 판독 대기', promote: '타율 .800 이상 4주 → 다음 단계 승격!',
     },
@@ -78,7 +78,7 @@ const SPORTS = {
       res: { hit: '⚽ 골', rv: 'VAR 판독 중', noneRv: '휴식 · VAR', redo: '다시 슈팅', now: '공격 중', wait: '⏱ 작전 타임' }, away: '원정 경기',
       now: { doing: '⚽ 골문 앞에서 공격 중', ready: '지금 공격', start: '⚽ 킥오프!', snooze: '⏱ 작전 타임 15분', done: '⚽ 다 했어요! (골)', at: '킥오프' },
       endAll: '🏆 오늘 경기 끝! 승리!', record: '📋 시즌 기록표', avg: '골 성공률', statHit: '골', streak: '연속 경기',
-      pstat: { ok: '⚽ 골', late: '늦은 골', miss: '✖ 노골', none: '휴식', review: 'VAR', now: '⚽ 공격' },
+      pstat: { ok: '⚽ 골', late: '늦은 골', miss: '✖ 노골', none: '휴식', review: 'VAR', now: '⚽ 공격', practice: '🌱 연습' },
       fxSmall: '골!', fxBig: '우승!', go: '⚽ 킥오프!', hello: '오늘도 킥오프!', sound: '응원 소리',
       fxSmallBtn: '⚽ 골 연출 보기', fxBigBtn: '🏆 우승 연출 보기', reviewWait: '부모님 VAR 판독 대기', promote: '골 성공률 80% 이상 4주 → 다음 단계 승격!',
     },
@@ -94,7 +94,7 @@ const SPORTS = {
       res: { hit: '🏀 슛 성공', rv: '비디오 판독', noneRv: '휴식 · 판독 중', redo: '리바운드', now: '공격 중', wait: '⏱ 타임아웃' }, away: '원정 경기',
       now: { doing: '🏀 골밑에서 공격 중', ready: '지금 공격', start: '🏀 점프볼!', snooze: '⏱ 타임아웃 15분', done: '🏀 다 했어요! (슛 성공)', at: '점프볼' },
       endAll: '🏆 오늘 경기 끝! 승리!', record: '📋 시즌 기록표', avg: '야투율', statHit: '슛 성공', streak: '연속 경기',
-      pstat: { ok: '🏀 슛 성공', late: '늦은 슛', miss: '✖ 실패', none: '휴식', review: '판독 중', now: '🏀 공격' },
+      pstat: { ok: '🏀 슛 성공', late: '늦은 슛', miss: '✖ 실패', none: '휴식', review: '판독 중', now: '🏀 공격', practice: '🌱 연습' },
       fxSmall: '슛!', fxBig: '버저비터!', go: '🏀 점프볼!', hello: '오늘도 점프볼!', sound: '농구 소리',
       fxSmallBtn: '🏀 슛 연출 보기', fxBigBtn: '🏆 버저비터 연출 보기', reviewWait: '부모님 판독 대기', promote: '야투율 80% 이상 4주 → 다음 단계 승격!',
     },
@@ -134,14 +134,14 @@ function applyTheme() {
 /** ===== 위쪽 전광판 ===== */
 function bbTopbar(p) {
   const s = SP(p), t = team(p), pend = pendingPts(p.id);
-  return `<div class="flex items-center justify-between h-16 gap-3">
-    <button class="btn btn-sm bb-ghost-btn whitespace-nowrap" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
-    <div class="flex items-center gap-2 min-w-0">
+  return `<div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
+    <button class="btn btn-sm bb-ghost-btn whitespace-nowrap shrink-0" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
+    <div class="flex items-center gap-2 min-w-0 flex-1">
       <span class="bb-jersey">${p.jersey ?? 7}</span>
       <div class="leading-tight min-w-0"><div class="display text-lg truncate" style="color:#fff">${p.emoji} ${esc(p.nickname)}</div>
       <div class="bb-teamname truncate">${s.emoji} ${esc(t.name)} · ${s.lv[p.autonomyLevel - 1]}</div></div>
     </div>
-    <div class="text-right leading-tight whitespace-nowrap"><div class="bb-led text-2xl">${DATA.points[p.id] || 0}</div>${pend ? `<div class="text-xs font-bold" style="color:#c8b6ff">${s.w.pending} +${pend}</div>` : `<div class="text-xs" style="color:#9fb8a8">${s.w.score}</div>`}</div>
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">${kitIcons(false, true)}<div class="text-right leading-tight whitespace-nowrap"><div class="bb-led text-2xl">${DATA.points[p.id] || 0}</div>${pend ? `<div class="text-xs font-bold" style="color:#c8b6ff">${s.w.pending} +${pend}</div>` : `<div class="text-xs" style="color:#9fb8a8">${s.w.score}</div>`}</div></div>
   </div>`;
 }
 

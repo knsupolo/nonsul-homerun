@@ -102,6 +102,7 @@ function renderKiosk() {
         <div class="display text-2xl sub mt-1">${korDate(d)}</div>
       </div>
       <div class="flex gap-2">
+        <button class="btn btn-ghost" data-act="kit-clock" aria-label="큰 시계">🕐</button>
         <button class="btn btn-ghost" data-act="open-settings" aria-label="이 기기 설정">⚙️</button>
         <button class="btn btn-ghost" data-act="open-parent">🧢 부모</button>
       </div>
@@ -159,15 +160,23 @@ function renderTopbar() {
   const isParent = p.role === 'parent';
   if (isBB(p)) { $('topbar').innerHTML = bbTopbar(p); return; } // 🏟️ 종목 테마: 전광판
   $('topbar').innerHTML = `
-  <div class="flex items-center justify-between h-16 gap-3">
-    <button class="btn btn-ghost btn-sm whitespace-nowrap" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
-    <div class="flex items-center gap-2 font-extrabold min-w-0">
+  <div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
+    <button class="btn btn-ghost btn-sm whitespace-nowrap shrink-0" data-act="go-home" aria-label="처음 화면으로">${DEVICE.role === 'kiosk' ? '🏠<span class="hidden sm:inline"> 거실</span>' : '↩︎<span class="hidden sm:inline"> 나가기</span>'}</button>
+    <div class="flex items-center gap-2 font-extrabold min-w-0 flex-1">
       <span class="text-2xl">${p.emoji}</span><span class="display text-xl truncate">${esc(p.nickname)}${isParent ? ' 모드' : ''}</span>
-      ${isParent ? '' : `<span class="chip hidden sm:inline-flex" style="background:var(--brand-soft);color:var(--brand)">${LEVELS[p.autonomyLevel - 1].emoji} ${LEVELS[p.autonomyLevel - 1].name}</span>`}
+      ${isParent ? '' : `<span class="hidden sm:inline-flex"><span class="chip" style="background:var(--brand-soft);color:var(--brand)">${LEVELS[p.autonomyLevel - 1].emoji} ${LEVELS[p.autonomyLevel - 1].name}</span></span>`}
     </div>
-    ${isParent ? `<button class="btn btn-ghost btn-sm" data-act="open-settings" aria-label="설정">⚙️</button>`
-      : `<div class="text-right leading-tight whitespace-nowrap"><div class="display text-lg" style="color:var(--brand)">⭐ ${DATA.points[p.id] || 0}</div>${pendingPts(p.id) ? `<div class="text-xs font-bold" style="color:var(--review)">+${pendingPts(p.id)} 대기</div>` : ''}</div>`}
+    ${isParent ? `<div class="flex items-center gap-1 shrink-0">${kitIcons(true)}<button class="kit-btn" data-act="open-settings" aria-label="이 기기 설정">⚙️</button></div>`
+      : `<div class="flex items-center gap-1 sm:gap-2 shrink-0">${kitIcons(false)}<div class="text-right leading-tight whitespace-nowrap"><div class="display text-lg" style="color:var(--brand)">⭐ ${DATA.points[p.id] || 0}</div>${pendingPts(p.id) ? `<div class="text-xs font-bold" style="color:var(--review)">+${pendingPts(p.id)} 대기</div>` : ''}</div></div>`}
   </div>`;
+}
+/** 위쪽 작은 아이콘: ❓/📖 가이드 · 🕐 큰 시계 · ⏱ 초시계 (공용 부품 family-kit.js) */
+function kitIcons(isParent, dark) {
+  const c = 'kit-btn' + (dark ? ' dark' : '');
+  const run = window.FamilyKit && FamilyKit.timerRunning() ? ' running' : '';
+  return `<button class="${c}" data-act="kit-guide" aria-label="${isParent ? '부모 가이드' : '사용법'}">${isParent ? '📖' : '❓'}</button>`
+    + `<button class="${c}" data-act="kit-clock" aria-label="큰 시계">🕐</button>`
+    + (isParent ? '' : `<button class="${c}${run}" data-act="kit-timer" aria-label="초시계">⏱</button>`);
 }
 function renderTabbar() {
   const p = me();
@@ -342,6 +351,7 @@ const PSTAT = {
   review: { ico: '👀', bg: 'var(--review-soft)', fg: 'var(--review)' },
   now: { ico: '⏰', bg: 'var(--sun-soft)', fg: 'var(--warn)' },
   plan: { ico: '', bg: 'transparent', fg: 'var(--sub)' },
+  practice: { ico: '🌱', bg: '#eef7f0', fg: '#4f7a5f' }, // 🧪 베타 기간에 못 한 일 (벌점·연속 끊김 없음)
 };
 function pageWeek() {
   const p = me();
@@ -369,7 +379,7 @@ function plannerCard(pid) {
       const okc = c.status === 'ok' ? 'background:#e3f1e9;color:#1f6b45' : `background:${st.bg};color:${st.fg}`;
       return `<td style="${okc}"><div class="font-extrabold">${bbPstat(c.status)}</div><div class="pl-sub">${l2}</div></td>`; }
     const line1 = c.status === 'plan' ? `<span class="sub">${c.plan}</span>`
-      : c.status === 'miss' ? `${st.ico} 못 함` : c.status === 'none' ? `${st.ico} 없음`
+      : c.status === 'miss' ? `${st.ico} 못 함` : c.status === 'practice' ? `${st.ico} 연습` : c.status === 'none' ? `${st.ico} 없음`
       : c.status === 'now' ? `${st.ico} 지금` : `${st.ico} ${c.done || ''}`;
     const line2 = c.status === 'plan' ? (c.place === 'care' ? '🏫 돌봄' : '🏠 집')
       : c.status === 'late' ? `계획 ${c.plan} · ${toMin(c.start) - toMin(c.plan)}분 늦음` : `계획 ${c.plan}`;
@@ -536,7 +546,7 @@ function pageKids() {
         <div class="card p-4"><b>${k.emoji} ${esc(k.nickname)}</b> <span class="sub text-sm">${LEVELS[k.autonomyLevel - 1].emoji} ${LEVELS[k.autonomyLevel - 1].name} · ⭐ ${DATA.points[k.id]}${pendingPts(k.id) ? ` (+${pendingPts(k.id)} 대기)` : ''} · 🔥 ${DATA.streak[k.id]}일</span>
           <p class="sub text-sm mt-1">${k.autonomyLevel < 4 ? `🌿 다음 단계(${LEVELS[k.autonomyLevel].name})는 부모님이 설정에서 올려 줘요. 기준: 4주 동안 제시간 시작 80%` : '🏆 가장 높은 단계예요'}</p></div>
       </div>
-      <div class="flex flex-col gap-4">${noticeCard(k.id, true)}
+      <div class="flex flex-col gap-4">${bagCard(k.id)}${noticeCard(k.id, true)}
         ${paused.map(pausedCard).join('')}
       </div>
     </div>
@@ -572,6 +582,7 @@ function pageSetup() {
   return `
   <div class="split">
     <div class="flex flex-col gap-4">
+      <button class="card p-4 text-left" data-act="kit-guide"><b>📖 부모 가이드</b><div class="sub text-sm mt-1">확인함·계획 승인·상점·시트로 일과 고치기·알림을 그림 카드로 봐요 →</div></button>
       <div class="card p-4"><b>📋 할 일 메뉴</b><p class="sub text-sm">내용·진도는 적지 않아요. 이름·예상 시간·포인트만</p>
         ${DATA.taskMenu.map(m => `<div class="flex items-center gap-2 py-2 border-b text-sm" style="border-color:var(--line)"><span>${CAT[m.category].emoji}</span><span class="flex-1 font-bold">${esc(m.title)}${m.noneOk ? ' <span class="chip" style="background:#eef2f7;color:var(--sub)">🙅 없어요 가능</span>' : ''}</span><span class="sub text-xs">${m.est}분 · +${m.points}${m.needCheck ? ' · 확인' : ''}</span></div>`).join('')}
         <p class="sub text-xs mt-3">✏️ 메뉴·요일별 계획·학원은 구글 시트의 C_Menu · C_Routine · C_Academies 탭에서 고쳐요. 고친 다음 날부터 반영돼요.</p>
@@ -756,9 +767,11 @@ function pageShop() {
         ${past.length ? `<div class="sub text-xs mt-3 mb-1">최근에 쓴 쿠폰</div><div class="flex flex-col gap-2">${past.map(coupon).join('')}</div>` : ''}
       </div>
       <div class="card p-4"><b>🏦 별 은행 (적금)</b>
-        <p class="sub text-sm mt-1">점수를 넣어 두면 기간이 끝날 때 이자가 붙어서 돌아와요. 중간에 깨면 넣은 점수만 돌아와요.</p>
-        <div class="flex flex-col gap-2 mt-3">${sav.map(v => { const pl = plans[v.plan] || { name: '적금' }; const pay = v.amount + Math.round(v.amount * v.rate);
-          return `<div class="coupon" style="border-color:#9cc7b0;background:#f1faf5"><span class="text-2xl">🏦</span><div class="flex-1"><b class="text-sm">${esc(pl.name)} · ${v.amount}점</b>
+        <p class="sub text-sm mt-1">점수를 넣어 두면 1초마다 이자가 쌓이고, 만기에 다 받아요. 중간에 깨면 쌓인 이자의 ${Math.round((DATA.breakRate ?? 0.3) * 100)}%만 받아요.</p>
+        <div class="flex flex-col gap-2 mt-3">${sav.map(v => { const pl = plans[v.plan] || { name: '적금' }; const pay = v.amount + Math.round(v.amount * v.rate); const li = Bank.liveInterest(v);
+          return `<div class="coupon" style="border-color:#9cc7b0;background:#f1faf5"><span class="text-2xl">🏦</span><div class="flex-1 min-w-0"><b class="text-sm">${esc(pl.name)} · ${v.amount}점</b>
+            <div class="text-sm">지금 ⭐ <b data-live="${v.id}" data-amt="${v.amount}" data-rate="${v.rate}" data-start="${v.start}" data-end="${v.end}" style="font-variant-numeric:tabular-nums">${(v.amount + li).toFixed(3)}</b>
+              <span class="sub text-xs">(이자 +<span data-live-i="${v.id}" style="font-variant-numeric:tabular-nums">${li.toFixed(3)}</span>)</span></div>
             <div class="sub text-xs">${v.end.slice(5).replace('-', '/')} 만기 → ⭐ ${pay} (+${pay - v.amount})</div></div><button class="btn btn-ghost btn-sm" data-act="bank-break-ask" data-id="${v.id}">깨기</button></div>`; }).join('') || '<div class="sub text-sm">지금 넣은 적금이 없어요.</div>'}</div>
         <div class="grid grid-cols-3 gap-2 mt-3">${Object.keys(plans).map(k => { const pl = plans[k];
           return `<button class="btn btn-ghost btn-sm" data-act="bank-pick" data-id="${k}" ${can >= pl.min && sav.length < 2 ? '' : 'disabled'}>${esc(pl.name)}<br><span class="sub text-xs">+${Math.round(pl.rate * 100)}% · ${pl.min}점부터</span></button>`; }).join('')}</div>
@@ -795,9 +808,82 @@ function bankModal() {
 }
 function bankBreakModal(id) {
   const v = DATA.savings.find(x => x.id === id); const pay = v.amount + Math.round(v.amount * v.rate);
+  const bi = Bank.breakInterest(v, DATA.breakRate), total = Bank.days(v), held = Bank.held(v);
   return modalHtml(`
     <h2 class="display text-2xl">🔨 적금을 깰까요?</h2>
-    <p class="mt-2">지금 깨면 넣은 <b>${v.amount}점</b>만 돌아와요. ${v.end.slice(5).replace('-', '/')}까지 기다리면 <b>⭐ ${pay}</b>을 받아요.</p>
+    <p class="mt-2">지금 깨면 <b>⭐ ${v.amount + bi}</b> (넣은 ${v.amount} + 이자 ${bi})을 받아요.</p>
+    <p class="sub text-sm mt-1">${total}일 중 ${held}일 지켰어요 → 이자의 ${Math.round((DATA.breakRate ?? 0.3) * 100)}%만 줘요.</p>
+    <p class="mt-2">${v.end.slice(5).replace('-', '/')}까지 기다리면 <b style="color:var(--brand)">⭐ ${pay}</b> (+${pay - v.amount})을 받아요.</p>
     <div class="grid grid-cols-2 gap-2 mt-5"><button class="btn btn-main" data-act="close-modal">조금 더 기다릴래</button>
       <button class="btn btn-ghost" data-act="bank-break" data-id="${id}">깰래요</button></div>`);
+}
+
+/** v1.2 별 은행 계산 (논술홈런 calc.js Bank, 서버 breakInterest_와 같은 계산) */
+const Bank = {
+  ms: s => new Date(s + 'T00:00').getTime(),
+  days: v => Math.max(1, Math.round((Bank.ms(v.end) - Bank.ms(v.start)) / 864e5)),
+  held: v => Math.min(Bank.days(v), Math.max(0, Math.round((Bank.ms(ymd(new Date())) - Bank.ms(v.start)) / 864e5))),
+  /** 지금까지 쌓인 이자 (소수점까지, 초마다 늘어남) */
+  liveInterest(v, now = Date.now()) {
+    const a = Bank.ms(v.start), b = Bank.ms(v.end); const f = Math.min(1, Math.max(0, (now - a) / Math.max(1, b - a)));
+    return v.amount * v.rate * f;
+  },
+  /** 지금 깨면 받는 이자 = 이율 × 유지한 날 비율 × 깨기 비율(30%) */
+  breakInterest: (v, r) => Math.floor(v.amount * v.rate * Bank.held(v) / Bank.days(v) * (r ?? 0.3)),
+};
+
+/** ===== 🎒 가방: 챙길 것을 직접 적기 (아이·부모 같은 창) ===== */
+function bagTask(pid) { return tasksOf(pid).find(t => t.key === 'bag'); }
+function bagSuggest(pid) { // 내일 챙길 것 추천 (매일·매주·학교 안내) — 누르면 목록에 들어감
+  const ds = (DATA.dayInfo && DATA.dayInfo.tomorrowDate) || (DATA.dayInfoBy && DATA.dayInfoBy[pid] && DATA.dayInfoBy[pid].tomorrowDate) || ymd(addDays(1));
+  return suppliesFor(pid, ds).map(x => x.item);
+}
+function bagModal() {
+  const b = STATE.bag, kid = DATA.profiles.find(x => x.id === b.pid) || {};
+  const have = b.items.map(x => x.t);
+  const sug = bagSuggest(b.pid).filter(t => !have.includes(t));
+  const done = b.items.filter(x => x.ok).length;
+  return modalHtml(`
+    <h2 class="display text-2xl">🎒 ${b.parent ? esc(kid.nickname) + ' ' : ''}내일 가방 챙기기</h2>
+    <p class="sub text-sm mt-1">${b.parent ? '챙길 것을 적어 주세요. 아이 화면 가방 목록에 바로 보여요.' : '챙길 것을 적고, 가방에 넣으면 하나씩 눌러 ✅'}</p>
+    <div class="flex flex-col gap-2 mt-3">${b.items.map((x, i) => `<div class="flex items-center gap-2 p-2 rounded-xl" style="background:${x.ok ? 'var(--brand-soft)' : 'var(--bg)'}">
+      <button class="btn btn-sm ${x.ok ? 'btn-main' : 'btn-ghost'}" style="min-width:48px" data-act="bag-check" data-id="${i}" aria-pressed="${x.ok}">${x.ok ? '✅' : '⬜'}</button>
+      <span class="flex-1 font-bold" style="${x.ok ? 'text-decoration:line-through;opacity:.7' : ''}">${esc(x.t)}</span>
+      <button class="btn btn-ghost btn-sm" data-act="bag-del" data-id="${i}" aria-label="${esc(x.t)} 지우기">✕</button></div>`).join('') || '<div class="sub text-sm">아직 적은 게 없어요</div>'}</div>
+    <form data-form="bag-add" class="flex gap-2 mt-3"><input name="item" maxlength="20" placeholder="예: 리코더, 실내화" class="input flex-1" autocomplete="off"><button class="btn btn-soft">+ 넣기</button></form>
+    ${sug.length ? `<div class="sub text-xs mt-3">📌 학교 안내·매일 챙길 것 (누르면 들어가요)</div><div class="flex flex-wrap gap-2 mt-1">${sug.map(t => `<button class="chip" style="background:#fff;border:1px solid var(--line);cursor:pointer" data-act="bag-sug" data-id="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
+    <div class="grid ${b.parent ? 'grid-cols-2' : 'grid-cols-3'} gap-2 mt-5">
+      <button class="btn btn-ghost" data-act="close-modal">닫기</button>
+      <button class="btn ${b.parent ? 'btn-main' : 'btn-soft'}" data-act="bag-save">💾 저장</button>
+      ${b.parent ? '' : `<button class="btn btn-main" data-act="bag-done">✅ 다 챙겼어요${b.items.length ? ` ${done}/${b.items.length}` : ''}</button>`}
+    </div>`);
+}
+function bagCard(pid) { // 부모 주간 플래너 화면: 오늘 가방 목록
+  const t = bagTask(pid); if (!t) return '';
+  return `<div class="card p-4"><div class="flex justify-between items-center"><b>🎒 내일 가방</b><button class="btn btn-soft btn-sm" data-act="bag-parent" data-id="${pid}">✏️ 적기</button></div>
+    <div class="flex flex-wrap gap-2 mt-2">${(t.items || []).map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 적은 게 없어요</span>'}</div></div>`;
+}
+
+/** ===== ❓ 아이 가이드 · 📖 부모 가이드 (그림 카드) ===== */
+function kidGuide() {
+  return { key: 'chaenggim-kid-' + STATE.who, title: '챙김이 사용법', cards: [
+    { emoji: '☀️', title: '오늘 할 일 보기', text: '[오늘] 탭에 오늘 할 일이 시간 순서로 나와요. 맨 위 노란 카드가 "지금 할 일"이에요.' },
+    { emoji: '▶️', title: '시작을 눌러요', text: '알림이 오면 ▶ 시작! 5분 안에 시작하면 ⚡ 보너스 별을 받아요. 조금 뒤에 하고 싶으면 💤 15분만 (하루 2번).' },
+    { emoji: '✅', title: '다 했어요', text: '끝나면 ✅ 다 했어요. 숙제는 부모님이 👀 확인하면 ⭐ 별이 들어와요. 오늘 다 끝내면 🏆 보너스!' },
+    { emoji: '🎒', title: '가방 챙기기', text: '자기 전에 내일 챙길 것을 직접 적고, 가방에 넣으면 하나씩 ✅. 아침에 다시 알려 줘요.' },
+    { emoji: '🧭', title: '내일 계획', text: '[내일 계획]에서 할 일과 시간을 정해 📨 보내요. 부모님이 승인하면 +5점, 내일 그 계획대로 알려 줘요.' },
+    { emoji: '⏱', title: '시계와 초시계', text: '위쪽 🕐는 큰 시계, ⏱는 초시계예요. 공부·독서 시간을 재고 저장할 수 있어요. 켜 둔 동안 화면이 안 꺼져요.' },
+    { emoji: '🛍️', title: '별로 상점에서', text: '모은 ⭐로 [상점]에서 간식·게임·큰 상품을 사요. 쿠폰은 토·일에 써요. 🏦 별 은행에 넣으면 이자도 붙어요!' },
+  ] };
+}
+function parentGuide() {
+  return { key: 'chaenggim-parent', title: '부모 가이드', cards: [
+    { emoji: '📥', title: '확인함', text: '아이가 "다 했어요"를 누르면 확인함에 와요. ✅ 확인을 눌러야 별이 들어가요. "↩️ 다시 하기"는 이유와 함께 돌려보내요.' },
+    { emoji: '🧭', title: '내일 계획 승인', text: '아이가 보낸 계획은 확인함 오른쪽에 와요. 승인하면 +5점, 다음 날 그 계획대로 할 일이 만들어져요.' },
+    { emoji: '🛍️', title: '상점·쿠폰', text: '아이가 상품을 사면 확인함 🛍️ 상점에 와요. 승인할 때 별이 빠지고, 쿠폰은 토·일에 "써도 돼"를 눌러 줘요.' },
+    { emoji: '📅', title: '주간 플래너', text: '[주간 플래너]에서 요일별로 제시간·늦음·못 함을 한눈에 봐요. 🎒 내일 가방도 여기서 적어 줄 수 있어요.' },
+    { emoji: '📊', title: '시트에서 일과 고치기', text: '구글 시트 C_Routine(요일별 할 일), C_Academies(학원), C_Menu(점수)를 고치면 다음 날부터 바뀌어요.' },
+    { emoji: '🔔', title: '알림', text: '할 일 시작·출발·확인 요청 알림은 ntfy 앱으로 와요. [설정]에서 📲 알림 시험을 보낼 수 있어요. 밤 10시~아침 7시는 조용해요.' },
+    { emoji: '🧪', title: '베타 기간', text: `${(DATA.beta && DATA.beta.open) || '2027-01-07'} 정식 오픈 전까지는 못 한 일이 🌱 연습으로 보이고 연속 기록도 끊기지 않아요. 써 보며 고칠 점을 모아 주세요.` },
+  ] };
 }

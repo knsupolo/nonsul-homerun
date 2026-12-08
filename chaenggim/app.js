@@ -21,7 +21,7 @@ const CONFIG = {
 
 /** ===== STATE ===== */
 const DATA = { profiles: [], tasks: [], points: {}, streak: {}, week: {}, plannerRows: {}, routine: {}, dailyItems: {}, bedtime: {}, academies: [], events: [],
-  supplies: [], notices: [], shop: [], orders: [], savings: [], bankPlans: {}, spendable: {}, weekend: false, mult: {}, badges: [], pointLog: [], taskMenu: [], weekStats: [], planDraft: [], planStatus: 'draft',
+  supplies: [], notices: [], shop: [], orders: [], savings: [], bankPlans: {}, breakRate: 0.3, spendable: {}, weekend: false, mult: {}, badges: [], pointLog: [], taskMenu: [], weekStats: [], planDraft: [], planStatus: 'draft',
   dayInfo: { today: '', tomorrow: '' }, goal: { title: '', target: 1 }, familyGoal: { title: '', target: 1, current: 0 }, plansPending: [] };
 const STATE = {
   view: 'loading',     // lock / kiosk / app
@@ -126,7 +126,7 @@ function ordersOf(pid) { return (DATA.orders || []).filter(o => o.profileId === 
 // 서버에서 받은 묶음을 화면용 DATA에 넣기
 function setData(d, pid) {
   ['profiles', 'tasks', 'points', 'streak', 'week', 'plannerRows', 'routine', 'dailyItems', 'bedtime', 'academies', 'events', 'supplies', 'notices',
-    'shop', 'orders', 'savings', 'bankPlans', 'spendable', 'weekend', 'mult', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
+    'shop', 'orders', 'savings', 'bankPlans', 'breakRate', 'spendable', 'weekend', 'mult', 'beta', 'timeLog', 'dayInfoBy', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
     .forEach(k => { if (d[k] !== undefined) DATA[k] = d[k]; });
   // 둘째·셋째는 적립 배율(1.2·1.5배)이 붙어서, 화면의 "+점수"도 실제로 받는 점수로 보여 줌
   if (d.tasks) DATA.tasks.forEach(t => { const m = (DATA.mult || {})[t.profileId] || 1; if (t.points) t.points = Math.round(t.points * m); });
@@ -156,7 +156,10 @@ function renderApp() {
   applyTheme(); // 테마(기본/야구/축구/농구)와 팀 색 먼저 입히기 — theme.js
   renderTopbar(); renderTabbar();
   const pages = { today: pageToday, plan: pagePlan, week: pageWeek, shop: pageShop, me: pageMe, inbox: pageInbox, kids: pageKids, setup: pageSetup };
-  try { $('page').innerHTML = (pages[STATE.tab] || pageToday)(); }
+  // 🧪 베타 기간 띠 (오늘·확인함 맨 위)
+  const beta = DATA.beta && DATA.beta.on && (STATE.tab === 'today' || STATE.tab === 'inbox')
+    ? `<div class="beta-bar">🧪 베타 테스트 중 · ${DATA.beta.open.slice(5).replace('-', '/')} 정식 오픈 · 못 한 일은 🌱 연습으로 보여요</div>` : '';
+  try { $('page').innerHTML = beta + (pages[STATE.tab] || pageToday)(); }
   catch (err) { $('page').innerHTML = `<div class="card p-5">화면을 그리다 문제가 생겼어요: ${esc(err.message)}</div>`; console.error(err); }
 }
 function refresh() { if (STATE.view === 'app') renderApp(); else if (STATE.view === 'kiosk') renderKiosk(); }
@@ -198,6 +201,7 @@ function openParent(err) { openModal(parentModal(err)); setTimeout(() => { const
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.who = pid; STATE.tab = 'today'; STATE.weekView = 'this'; STATE.planEditing = false;
   closeModal(); await loadKid(); show('app');
+  if (window.FamilyKit && !FamilyKit.seen('chaenggim-kid-' + pid)) setTimeout(() => FamilyKit.guide(kidGuide()), 500); // 처음 한 번 사용법
 }
 async function loadKid() {
   const d = await api('cBoot');
@@ -208,6 +212,7 @@ async function loadKid() {
 async function enterParentMode(token) {
   STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
   closeModal(); await loadParent(); show('app');
+  if (window.FamilyKit && !FamilyKit.seen('chaenggim-parent')) setTimeout(() => FamilyKit.guide(parentGuide()), 500);
 }
 async function loadParent() {
   const d = await api('cParentBoot'); setData(d);
@@ -219,6 +224,12 @@ function send(action, payload, after) {
   return run(async () => { const r = await api(action, payload); await reload(); renderApp(); if (after) after(r); return r; });
 }
 function saveMySettings(patch, after) { send('cMySettings', patch, after); }
+function openBag(pid, parent) {
+  const t = bagTask(pid); if (!t) return toast('오늘은 가방 싸기 할 일이 없어요');
+  STATE.bag = { pid, taskId: t.id, parent, items: (t.items || []).map(x => ({ t: x.t, ok: !!x.ok })) };
+  if (!parent && !STATE.bag.items.length) bagSuggest(pid).forEach(x => STATE.bag.items.push({ t: x, ok: false })); // 처음엔 학교 안내·매일 챙길 것을 미리 넣어 줌
+  openModal(bagModal());
+}
 
 /** ===== 작은 창·알림 ===== */
 function openModal(html) { $('modalRoot').innerHTML = html; }
@@ -266,10 +277,11 @@ const ACTIONS = {
   'parent-kid': id => { STATE.parentKid = id; renderApp(); },
 
   // 할 일
-  'task-open': id => { const t = DATA.tasks.find(x => x.id === id); if (t) openModal(taskModal(t)); },
+  'task-open': id => { const t = DATA.tasks.find(x => x.id === id); if (!t) return; if (t.key === 'bag') return openBag(t.profileId, false); openModal(taskModal(t)); },
   'task-start': id => { closeModal(); send('cStart', { taskId: id }, r => toast(r.fast ? `⚡ 바로 시작! +${r.fast}점` : '좋아요, 시작! 끝나면 "다 했어요"를 눌러요')); },
   'task-done': id => {
     closeModal(); const t = DATA.tasks.find(x => x.id === id);
+    if (t && t.key === 'bag') return openBag(t.profileId, false); // 가방은 챙길 것 목록 창에서 끝냄
     send('cDone', { taskId: id }, r => {
       toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎉 +${r.points || 0}점`);
       if (isBB()) bbFx(!!r.allDone, r.allDone ? SP().w.win.slice(3) + ' 🏆' : `${t ? t.title : ''} 끝! ${r.review ? SP().w.reviewWait : '+' + (r.points || 0) + '점'}`);
@@ -310,6 +322,28 @@ const ACTIONS = {
   },
   'redo-pick': (id, el) => { closeModal(); send('cReview', { taskId: id, ok: false, reason: el.dataset.reason }, () => toast('↩️ 아이 화면에 "' + el.dataset.reason + '"이 보여요')); },
 
+  // 🎒 가방 (STATE.bag = { pid, taskId, parent, items } — 저장 전까지 이 화면에서만 바뀜)
+  'bag-check': i => { const x = STATE.bag.items[Number(i)]; if (x) x.ok = !x.ok; openModal(bagModal()); },
+  'bag-del': i => { STATE.bag.items.splice(Number(i), 1); openModal(bagModal()); },
+  'bag-sug': t => { if (STATE.bag.items.length < 15) STATE.bag.items.push({ t, ok: false }); openModal(bagModal()); },
+  'bag-parent': pid => openBag(pid, true),
+  'bag-save': () => { const b = STATE.bag; closeModal(); if (b.parent) send('cBagParent', { profileId: b.pid, items: b.items }, () => toast('🎒 가방 목록을 저장했어요'));
+    else send('cBag', { taskId: b.taskId, items: b.items }, () => toast('🎒 저장했어요')); },
+  'bag-done': () => { const b = STATE.bag; closeModal(); send('cBag', { taskId: b.taskId, items: b.items, finish: true }, r => {
+    toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎒 가방 끝! +${r.points || 0}점`);
+    if (isBB() && !r.review) bbFx(!!r.allDone, r.allDone ? SP().w.win.slice(3) + ' 🏆' : '가방 챙기기 끝!'); }); },
+
+  // 🕐 시계 · ⏱ 초시계 · 가이드 (공용 부품 family-kit.js)
+  'kit-clock': () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요. 새로고침해 주세요'),
+  'kit-guide': () => window.FamilyKit ? FamilyKit.guide(me().role === 'parent' ? parentGuide() : kidGuide()) : toast('가이드를 불러오지 못했어요'),
+  'kit-timer': () => {
+    if (!window.FamilyKit) return toast('초시계를 불러오지 못했어요. 새로고침해 주세요');
+    const doing = tasksOf(STATE.who).find(t => t.status === 'doing' && t.category !== 'academy');
+    FamilyKit.timer({ labels: ['공부', '독서', '숙제', '학습태블릿'], task: doing ? { id: doing.id, title: doing.title } : null,
+      onSave: (min, label, finish) => send('cTimeLog', { minutes: min, label, taskId: finish && doing ? doing.id : '', finish: finish && !!doing }, r =>
+        toast(finish ? (r.review ? `⏱ ${min}분! 부모님께 확인 요청을 보냈어요` : `⏱ ${min}분! +${r.points || 0}점`) : `⏱ ${label} ${min}분 기록했어요`)) });
+  },
+
   // ⭐ 우리집 상점 (논술홈런과 같은 점수·쿠폰)
   'shop-cat': id => { STATE.shopCat = id; renderApp(); },
   'shop-pick': id => { const it = DATA.shop.find(x => x.id === id); if (it) openModal(buyModal(it)); },
@@ -322,7 +356,7 @@ const ACTIONS = {
   'bank-amt': d => { const b = STATE.bank, pl = DATA.bankPlans[b.plan]; b.amount = Math.max(pl.min, Math.min(DATA.spendable[STATE.who] || 0, b.amount + Number(d))); openModal(bankModal()); },
   'bank-open': () => { const b = STATE.bank; closeModal(); send('cBankOpen', { plan: b.plan, amount: b.amount }, () => toast(`🏦 ${b.amount}점을 넣었어요. 만기에 이자와 함께 돌아와요`)); },
   'bank-break-ask': id => openModal(bankBreakModal(id)),
-  'bank-break': id => { closeModal(); send('cBankBreak', { savingId: id }, r => toast(`🔨 적금을 깼어요. 넣은 ${r.paid}점만 돌아왔어요`)); },
+  'bank-break': id => { closeModal(); send('cBankBreak', { savingId: id }, r => toast(`🔨 적금을 깼어요. ⭐ ${r.paid}점이 돌아왔어요${r.interest ? ` (이자 +${r.interest})` : ''}`)); },
 
   // 기록·뱃지·회고
   'badge': id => openModal(badgeModal(DATA.badges.find(b => b.id === id))),
@@ -380,16 +414,27 @@ document.addEventListener('submit', e => {
     const pid = f.dataset.id;
     closeModal(); send('cNoticeAdd', { profileId: pid, week: fd.get('week'), memo: fd.get('memo'), link: fd.get('link') }, () => toast('📎 올렸어요'));
   }
+  if (f.dataset.form === 'bag-add') {
+    const t = String(fd.get('item') || '').trim().slice(0, 20); if (!t || !STATE.bag) return;
+    if (STATE.bag.items.length >= 15) return toast('15개까지 적을 수 있어요');
+    if (!STATE.bag.items.some(x => x.t === t)) STATE.bag.items.push({ t, ok: false });
+    openModal(bagModal()); const inp = document.querySelector('form[data-form=bag-add] input'); if (inp) inp.focus();
+    return;
+  }
   if (f.dataset.form === 'reflect') {
     const text = ['good', 'bad'].map(k => fd.get(k)).filter(Boolean).join(' / ');
     closeModal(); send('cReflect', { mood: fd.get('mood') || '', text }, () => toast('🌙 저장했어요. 오늘도 수고했어! 🔥'));
   }
 });
 // 거실 아이패드: 3분 동안 아무것도 안 누르면 처음 화면으로 (형제가 서로 화면을 못 보게)
-['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+function resetIdle() {
   clearTimeout(idleTimer);
+  if (window.FamilyKit && FamilyKit.isOpen()) return; // 🕐 시계·⏱ 초시계·가이드를 보는 동안은 거실 화면으로 안 넘어감
   if (DEVICE.role === 'kiosk' && STATE.view === 'app') idleTimer = setTimeout(goHome, CONFIG.IDLE_MS);
-}, { passive: true }));
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
+document.addEventListener('familykit:open', () => clearTimeout(idleTimer));
+document.addEventListener('familykit:close', () => { resetIdle(); if (STATE.view === 'app') renderTopbar(); }); // 초시계 도는 중 표시 새로
 // 1분마다 새로 받아오기 (창을 열고 있거나, 다시 앱으로 돌아왔을 때)
 function autoRefresh() {
   if (document.hidden || STATE.busy || $('modalRoot').innerHTML || STATE.planEditing) return;
@@ -397,6 +442,15 @@ function autoRefresh() {
   else if (STATE.view === 'app') run(async () => { await reload(); renderApp(); }, true);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
+
+/** v1.2 별 은행 실시간 이자: 적금 카드가 보이면 1초마다 숫자만 바꿈 (화면 전체를 다시 그리지 않음) */
+setInterval(() => {
+  document.querySelectorAll('[data-live]').forEach(el => {
+    const v = { amount: +el.dataset.amt, rate: +el.dataset.rate, start: el.dataset.start, end: el.dataset.end };
+    const i = Bank.liveInterest(v); el.textContent = (v.amount + i).toFixed(3);
+    const ie = document.querySelector(`[data-live-i="${el.dataset.live}"]`); if (ie) ie.textContent = i.toFixed(3);
+  });
+}, 1000);
 
 /** ===== 시작 ===== */
 (function start() {
