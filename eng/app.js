@@ -307,6 +307,33 @@ function newAdd(kid, isParent) {
   const fri = (() => { const d = new Date(DATA.today + 'T12:00'); const n = ((5 - d.getDay() + 7) % 7) || 7; return addDays(DATA.today, n); })();
   return { kid: isParent ? k.id : '', mode: 'new', method: 'paste', title: `${md(DATA.today)} ${first ? '과외' : '학원'} 단어`, source: first ? 'tutor' : 'academy', testDate: first ? fri : '', paste: '', rows: [], deckId: '' };
 }
+/** 📤 올린 양식(CSV·TSV) 읽기: 첫 줄이 '영어/word'면 제목 줄로 보고 건너뜀 */
+function parseCsv(txt) {
+  const out = []; let row = [], cell = '', q = false;
+  const delim = (txt.split('\n')[0].match(/\t/) ? '\t' : txt.split('\n')[0].match(/;/) && !txt.split('\n')[0].match(/,/) ? ';' : ',');
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"' && txt[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
+    if (c === '"') q = true; else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; row.push(cell); out.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  const rows = out.map(r => r.map(x => String(x || '').trim())).filter(r => r.some(Boolean));
+  if (rows.length && /영어|word|english|단어/i.test(rows[0][0] || '') && !/^[A-Za-z][A-Za-z '\-.]*$/.test(rows[0][1] || '')) rows.shift();
+  return rows.map(r => { const word = (r[0] || '').replace(/^\uFEFF/, ''), meaning = r[1] || '';
+    return { word, meaning, unclear: !/^[A-Za-z][A-Za-z '\-.]*$/.test(word) || !meaning }; });
+}
+async function readUpload(file) {
+  if (/\.xlsx?$/i.test(file.name)) return toast('엑셀 파일은 [다른 이름으로 저장 → CSV UTF-8]로 저장해서 올려 주세요');
+  const buf = await file.arrayBuffer();
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if (txt.includes('\uFFFD')) try { txt = new TextDecoder('euc-kr').decode(buf); } catch (e) { /* 그대로 */ } // 옛 엑셀 CSV(한글 윈도우)
+  const rows = parseCsv(txt).slice(0, 200);
+  if (!rows.length) return toast('올린 파일에서 단어를 찾지 못했어요');
+  const A = STATE.add; A.rows = A.rows.filter(r => r.word || r.meaning).concat(rows); render();
+  toast(`${rows.length}개를 불러왔어요${rows.some(r => r.unclear) ? ' · 노란 줄은 확인해 주세요' : ''}`);
+}
 function parseLines(txt) { // "ancient 고대의", "borrow - 빌리다", "gather: 모으다", 탭 구분 모두 읽기
   return String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => {
     const m = l.match(/^([A-Za-z][A-Za-z '\-.]*?)\s*[-:=\t,]?\s*([^A-Za-z].*)$/);
@@ -450,6 +477,13 @@ const ACTIONS = {
   // 단어 넣기
   method: (el, ds) => { STATE.add.method = ds.m; if (ds.m === 'manual' && !STATE.add.rows.length) STATE.add.rows = [{ word: '', meaning: '' }]; render(); },
   parse: () => { const A = STATE.add, rows = parseLines(A.paste); if (!rows.length) return toast('붙여 넣은 글이 없어요'); A.rows = A.rows.concat(rows); A.paste = ''; render(); if (rows.some(r => r.unclear)) toast('뜻을 못 찾은 줄은 노란색으로 표시했어요'); },
+  // 📥 단어 양식 내려받기 (엑셀·구글 시트·Numbers에서 열림. 한글 안 깨지게 BOM 붙임)
+  tplDown: () => {
+    const csv = '\uFEFF영어,뜻\nancient,고대의\nborrow,빌리다\ngather,모으다\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = '영단어_양식.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('양식을 받았어요. A열 영어, B열 뜻으로 채워서 CSV로 저장해 올려요');
+  },
   addRow: () => { STATE.add.rows.push({ word: '', meaning: '' }); render(); },
   delRow: (el, ds) => { STATE.add.rows.splice(+ds.i, 1); render(); },
   addKid: (el, ds) => { const keep = STATE.add.rows; STATE.add = newAdd(ds.id, true); STATE.add.rows = keep; render(); },
@@ -494,6 +528,7 @@ app.addEventListener('input', e => {
 app.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'addSrc' && STATE.add) STATE.add.source = t.value;
+  if (t.id === 'addFile' && t.files && t.files[0] && STATE.add) { const f = t.files[0]; t.value = ''; readUpload(f).catch(() => toast('파일을 읽지 못했어요')); }
   if (t.id === 'addTest' && STATE.add) STATE.add.testDate = t.value;
   if (t.dataset.set) { // 부모 설정: 바꾸면 바로 저장
     const v = t.dataset.set === 'canAdd' ? t.value === 'true' : t.value;

@@ -173,6 +173,19 @@ select.inp{appearance:auto}
 .line canvas{flex:1;height:84px;touch-action:none;display:block;border-radius:10px;cursor:crosshair}
 @media(min-width:700px){.line canvas{height:96px}}
 .list.card{padding:4px 18px}
+/* v1.2: 프로필 고르기 한 줄에 1명씩 크게 · 나가기 버튼 · 양식 받기/올리기 */
+.prof{display:flex;flex-direction:column;gap:12px}
+.prof button{flex-direction:row;justify-content:flex-start;gap:16px;padding:14px 18px;text-align:left;width:100%;min-height:92px;transition:transform .12s,border-color .12s}
+.prof button:active{transform:scale(.98)}
+.prof button:hover{border-color:var(--pink)}
+.prof button.off{opacity:.75}
+.prof .pinfo{display:flex;flex-direction:column;flex:1;gap:2px}
+.prof .pname{font-size:26px;line-height:1.1}
+.prof .go{font-size:34px;color:var(--pinkd);line-height:1}
+.bar .out{white-space:nowrap}
+@media(max-width:520px){.bar .out .lbl{display:none}}
+.tplrow{margin:6px 0 10px;gap:8px}
+.tplrow label.btn{cursor:pointer}
 body.busy{cursor:progress}
 body.busy #app button{pointer-events:none}
 </style>
@@ -206,13 +219,13 @@ body.busy #app button{pointer-events:none}
 <noscript><p class="center">이 앱은 자바스크립트가 켜져 있어야 해요.</p></noscript>
 
 <!-- 순서 중요: 공용 부품(시계·초시계·가이드·프로필·부모 입장) → 화면 그리기 → 동작(서버 연결) -->
-<script src="../common/family-kit.js"></script>
+<script src="../common/family-kit.js?v=1.2.0"></script>
 <!-- 공용 아이 프로필(사진·이모지·닉네임) — 한 곳에서 바꾸면 세 앱 모두 -->
-<script src="../common/profile-kit.js"></script>
+<script src="../common/profile-kit.js?v=1.2.0"></script>
 <!-- 공용 부모 입장(👨 아빠 / 👩 엄마 고르기) — 세 앱 같은 방법·같은 비밀번호 -->
-<script src="../common/parent-kit.js"></script>
-<script src="render.js"></script>
-<script src="app.js"></script>
+<script src="../common/parent-kit.js?v=1.2.0"></script>
+<script src="render.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
 <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
 <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>
