@@ -229,7 +229,7 @@ function bbTlItem(x, isNow, cls) {
     <div class="tl-card ${cls}" style="${catStyle(x.category)}${canOpen(x) ? ';cursor:pointer' : ''}" ${canOpen(x) ? `data-act="task-open" data-id="${x.id}" role="button" tabindex="0"` : ''}>${badge}
       <div class="flex-1"><div class="tl-title font-extrabold">${esc(x.title)}</div>
       <div class="sub text-xs mt-0.5">${sub}</div>
-      ${res || placeChip(x) ? `<div class="mt-1 flex flex-wrap gap-1">${placeChip(x)}${res}</div>` : ''}${x.status === 'redo' && x.redoReason ? `<div class="text-xs mt-1" style="color:var(--warn)">💬 ${esc(x.redoReason)}</div>` : ''}</div>
+      ${res || placeChip(x) ? `<div class="mt-1 flex flex-wrap gap-1">${placeChip(x)}${res}</div>` : ''}${x.status === 'redo' && x.redoReason ? `<div class="text-xs mt-1" style="color:var(--warn)">💬 ${x.checkedBy ? byWho(x.checkedBy) + ': ' : ''}${esc(x.redoReason)}</div>` : ''}</div>
     </div></div>`;
 }
 

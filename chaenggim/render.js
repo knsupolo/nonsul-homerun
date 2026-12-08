@@ -54,6 +54,8 @@ function departCard(pid, now, big) {
   </div>`;
 }
 const catStyle = c => `--cat:var(--c-${c})`;
+/** 👨👩 누가 했는지: 'dad' → '👨 아빠' (예전 공용 비밀번호로 했으면 '부모님') */
+function byWho(id) { const x = (DATA.parents || []).find(p => p.id === id); return x ? `${esc(x.emoji)} ${esc(x.name)}` : '부모님'; }
 /** 👤 사진이 있으면 동그란 사진, 없으면 이모지 (공용 프로필 profile-kit.js) */
 function face(p, size) { return window.ProfileKit ? ProfileKit.avatar(p, size) : esc(p.emoji || '🙂'); }
 const catChip = c => `<span class="chip" style="background:color-mix(in srgb,var(--c-${c}) 14%,white);color:var(--c-${c})">${CAT[c].emoji} ${CAT[c].label}</span>`;
@@ -266,12 +268,13 @@ function tlItem(x, cur) {
     : x.status === 'review' ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">부모님 확인 대기</span>`
     : x.status === 'redo' ? `<span class="chip" style="background:var(--warn-soft);color:var(--warn)">다시 하기</span>`
     : x.status === 'doing' ? `<span class="chip" style="background:var(--sun-soft);color:#7a5600">하는 중</span>`
-    : x.status === 'snoozed' ? `<span class="chip" style="background:#eef2f7;color:var(--sub)">💤 미룸</span>` : '';
+    : x.status === 'snoozed' ? `<span class="chip" style="background:#eef2f7;color:var(--sub)">💤 미룸</span>`
+    : x.status === 'done' && x.checkedBy ? `<span class="chip" style="background:var(--brand-soft);color:var(--brand)">✅ ${byWho(x.checkedBy)} 확인</span>` : '';
   return `<div class="tl-item"><div class="tl-time">${x.start}</div>
     <div class="tl-card ${cls}" style="${catStyle(x.category)}${canOpen(x) ? ';cursor:pointer' : ''}" ${canOpen(x) ? `data-act="task-open" data-id="${x.id}" role="button" tabindex="0"` : ''}>${ico}
       <div class="flex-1"><div class="tl-title font-extrabold">${x.required ? '🔒 ' : ''}${esc(x.title)}</div>
       <div class="sub text-xs mt-0.5">${x.category === 'academy' ? academyLine(x) : `${CAT[x.category].label} · 예상 ${x.estimate}분${x.actual ? ` · 실제 ${x.actual}분` : ''}${x.doneAt ? ` · ${x.doneAt} 끝` : ''}${x.points ? ` · +${x.points}점` : ''}`}</div>
-      ${tail || placeChip(x) ? `<div class="mt-1 flex flex-wrap gap-1">${placeChip(x)}${tail}</div>` : ''}${x.status === 'redo' && x.redoReason ? `<div class="text-xs mt-1" style="color:var(--warn)">💬 ${esc(x.redoReason)}</div>` : ''}</div>
+      ${tail || placeChip(x) ? `<div class="mt-1 flex flex-wrap gap-1">${placeChip(x)}${tail}</div>` : ''}${x.status === 'redo' && x.redoReason ? `<div class="text-xs mt-1" style="color:var(--warn)">💬 ${x.checkedBy ? byWho(x.checkedBy) + ': ' : ''}${esc(x.redoReason)}</div>` : ''}</div>
     </div></div>`;
 }
 function academyLine(x) {
@@ -297,9 +300,9 @@ function pagePlan() {
   const items = DATA.planDraft.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
   const total = items.reduce((s, x) => s + Number(x.estimate || 0), 0);
   const st = DATA.planStatus;
-  const banner = DATA.planReturned && st === 'draft' ? `<div class="card p-4" style="background:var(--warn-soft);border-color:transparent"><b style="color:var(--warn)">↩️ 부모님이 다시 짜 달래요</b>${DATA.planNote ? `<p class="text-sm mt-1">💬 ${esc(DATA.planNote)}</p>` : ''}</div>`
+  const banner = DATA.planReturned && st === 'draft' ? `<div class="card p-4" style="background:var(--warn-soft);border-color:transparent"><b style="color:var(--warn)">↩️ ${DATA.planBy ? byWho(DATA.planBy) + '가' : '부모님이'} 다시 짜 달래요</b>${DATA.planNote ? `<p class="text-sm mt-1">💬 ${esc(DATA.planNote)}</p>` : ''}</div>`
     : st === 'pending' ? `<div class="card p-4" style="background:var(--review-soft);border-color:transparent"><b style="color:var(--review)">👀 부모님 승인 기다리는 중</b><p class="sub text-sm mt-1">승인이 안 나도 하교 시간이 되면 기본 일과대로 알려 줄게요.</p></div>`
-    : st === 'approved' ? `<div class="card p-4" style="background:var(--brand-soft);border-color:transparent"><b style="color:var(--brand)">✅ 승인 완료! +5점</b><p class="sub text-sm mt-1">내일은 이 계획대로 챙겨 줄게요.</p></div>` : '';
+    : st === 'approved' ? `<div class="card p-4" style="background:var(--brand-soft);border-color:transparent"><b style="color:var(--brand)">✅ ${DATA.planBy ? byWho(DATA.planBy) + '가 ' : ''}승인 완료! +5점</b><p class="sub text-sm mt-1">내일은 이 계획대로 챙겨 줄게요.</p></div>` : '';
   return `
   <div class="split">
     <div class="flex flex-col gap-4">
@@ -726,7 +729,7 @@ function taskModal(t) {
     <button class="btn btn-ghost w-full mt-2" data-act="close-modal">닫기</button>`);
   return modalHtml(`<div class="flex gap-2 flex-wrap">${catChip(t.category)}${placeChip(t)}</div>
     <h3 class="display text-2xl mt-2">${esc(t.title)}</h3><p class="sub text-sm">${t.start} · 예상 ${t.estimate}분${t.points ? ` · +${t.points}점` : ''}</p>
-    ${t.status === 'redo' && t.redoReason ? `<p class="text-sm mt-2" style="color:var(--warn)">💬 ${esc(t.redoReason)}</p>` : ''}
+    ${t.status === 'redo' && t.redoReason ? `<p class="text-sm mt-2" style="color:var(--warn)">💬 ${t.checkedBy ? byWho(t.checkedBy) + ': ' : ''}${esc(t.redoReason)}</p>` : ''}
     <div class="flex flex-col gap-2 mt-4">
       ${doing ? `<button class="btn btn-main" style="min-height:52px" data-act="task-done" data-id="${t.id}">✅ 다 했어요</button>`
         : `<button class="btn btn-sun" style="min-height:52px" data-act="task-start" data-id="${t.id}">▶ 지금 시작하기</button>`}
@@ -763,7 +766,7 @@ function pageShop() {
       : st === 'owned' ? (DATA.weekend ? `<button class="btn btn-main btn-sm" data-act="coupon-use" data-id="${o.id}">🎟️ 쓸래요</button>` : `<span class="sub text-xs">토·일에 쓸 수 있어요</span>`)
       : st === 'useRequested' ? `<span class="chip" style="background:var(--review-soft);color:var(--review)">⏳ 부모님 확인 중</span><button class="btn btn-ghost btn-sm" data-act="order-cancel" data-id="${o.id}">취소</button>`
       : st === 'used' ? `<span class="sub text-xs">${o.used ? o.used.slice(5).replace('-', '/') + ' 씀' : '씀'}</span>` : `<span class="sub text-xs">${st === 'declined' ? '다음에' : ''}</span>`;
-    return `<div class="coupon ${st === 'used' || st === 'declined' ? 'used' : ''}"><span class="text-2xl">${o.emoji}</span><div class="flex-1 min-w-0"><b class="text-sm">${esc(o.title)}</b>${o.note ? `<div class="sub text-xs">${esc(o.note)}</div>` : ''}</div>${right}</div>`;
+    return `<div class="coupon ${st === 'used' || st === 'declined' ? 'used' : ''}"><span class="text-2xl">${o.emoji}</span><div class="flex-1 min-w-0"><b class="text-sm">${esc(o.title)}</b>${o.note ? `<div class="sub text-xs">${esc(o.note)}</div>` : ''}${o.decidedBy && st !== 'requested' ? `<div class="sub text-xs">${st === 'used' && o.usedBy ? byWho(o.usedBy) + ' 확인' : byWho(o.decidedBy) + '가 승인'}</div>` : ''}</div>${right}</div>`;
   };
   const live = mine.filter(o => ['requested', 'owned', 'useRequested'].includes(o.status) && o.category !== 'theme');
   const past = mine.filter(o => o.status === 'used' && o.category !== 'theme').slice(-4).reverse();

@@ -126,7 +126,7 @@ function ordersOf(pid) { return (DATA.orders || []).filter(o => o.profileId === 
 // 서버에서 받은 묶음을 화면용 DATA에 넣기
 function setData(d, pid) {
   ['profiles', 'tasks', 'points', 'streak', 'week', 'plannerRows', 'routine', 'dailyItems', 'bedtime', 'academies', 'events', 'supplies', 'notices',
-    'shop', 'orders', 'savings', 'bankPlans', 'breakRate', 'spendable', 'weekend', 'mult', 'beta', 'timeLog', 'dayInfoBy', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
+    'parents', 'me', 'shop', 'orders', 'savings', 'bankPlans', 'breakRate', 'spendable', 'weekend', 'mult', 'beta', 'timeLog', 'dayInfoBy', 'badges', 'pointLog', 'taskMenu', 'menuAll', 'weekStats', 'goal', 'familyGoal', 'plansPending']
     .forEach(k => { if (d[k] !== undefined) DATA[k] = d[k]; });
   // 둘째·셋째는 적립 배율(1.2·1.5배)이 붙어서, 화면의 "+점수"도 실제로 받는 점수로 보여 줌
   if (d.tasks) DATA.tasks.forEach(t => { const m = (DATA.mult || {})[t.profileId] || 1; if (t.points) t.points = Math.round(t.points * m); });
@@ -134,7 +134,7 @@ function setData(d, pid) {
     const pl = d.planBy[pid];
     // 아이가 계획을 고치는 중이면(초안) 서버 값으로 덮지 않음
     if (!(STATE.planEditing && DATA.planDate === pl.date && pl.status === 'draft')) DATA.planDraft = pl.items;
-    DATA.planStatus = pl.status; DATA.planDate = pl.date; DATA.planReturned = pl.returned; DATA.planNote = pl.note;
+    DATA.planStatus = pl.status; DATA.planDate = pl.date; DATA.planReturned = pl.returned; DATA.planNote = pl.note; DATA.planBy = pl.decidedBy || '';
   }
   if (pid && d.dayInfoBy && d.dayInfoBy[pid]) DATA.dayInfo = d.dayInfoBy[pid];
   STATE.snoozeUsed = d.snoozeUsed || 0;
@@ -195,7 +195,11 @@ function openPin(pid) {
   STATE.pin = { target: pid, buf: '', err: '', stage: p.hasPin ? 'enter' : 'new', first: '' };
   openModal(pinModal(p, '', ''));
 }
-function openParent(err) { openModal(parentModal(err)); setTimeout(() => { const el = $('parentPw'); if (el) el.focus(); }, 50); }
+function openParent(err) {
+  // v1.3 세 앱 같은 부모 입장 창 (👨 아빠 / 👩 엄마 고르기 → 같은 비밀번호 규칙) — common/parent-kit.js
+  if (window.ParentKit && !err) { closeModal(); return ParentKit.login({ api, onEnter: r => run(async () => { await enterParentMode(r.token, r.parentId); }) }); }
+  openModal(parentModal(err)); setTimeout(() => { const el = $('parentPw'); if (el) el.focus(); }, 50);
+}
 
 /** ===== 흐름 3) 아이 화면 (아이 입장권) ===== */
 async function enterKid(pid, token) {
@@ -209,14 +213,15 @@ async function loadKid() {
   setData(d, STATE.who);
 }
 /** ===== 흐름 4) 부모 화면 (부모 입장권) ===== */
-async function enterParentMode(token) {
-  STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
+async function enterParentMode(token, parentId) {
+  STATE.parentId = parentId || ''; STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
   closeModal(); await loadParent(); show('app');
   if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(parentGuide(), { icon: '📖' })), 500);
 }
 async function loadParent() {
   const d = await api('cParentBoot'); setData(d);
-  DATA.profiles = d.profiles.concat([{ id: 'pa', role: 'parent', nickname: '부모', emoji: '🧢', color: '#334155' }]);
+  const who = (DATA.parents || []).find(x => x.id === (d.me || STATE.parentId)); // 들어온 사람 (아빠·엄마)
+  DATA.profiles = d.profiles.concat([{ id: 'pa', role: 'parent', nickname: who ? who.name : '부모', emoji: who ? who.emoji : '🧢', color: '#334155' }]);
 }
 async function reload() { if (STATE.role === 'child') await loadKid(); else if (STATE.role === 'parent') await loadParent(); }
 /** 서버에 보내고 → 새로 받아서 → 다시 그리기 */
