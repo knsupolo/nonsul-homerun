@@ -359,13 +359,21 @@ function renderBank(p, can) {
   const db = STATE.db; const plans = db.bankPlans || {};
   const mine = (db.savings || []).filter(v => v.profileId === p.id).sort((a, b) => b.start.localeCompare(a.start));
   const act = mine.filter(v => v.status === 'active'); const t = todayStr();
+  const br = db.breakRate ?? 0.3;
   const card = v => { const pl = plans[v.plan] || { name: '적금' }; const days = Math.max(0, Math.round((new Date(v.end + 'T00:00') - new Date(t + 'T00:00')) / 864e5));
     const total = Math.round((new Date(v.end + 'T00:00') - new Date(v.start + 'T00:00')) / 864e5) || 1;
-    return `<div class="card sav"><div class="row-sb"><b>${esc(pl.name)}</b><span class="tag ${v.status === 'done' ? 'ok' : ''}">${v.status === 'active' ? `D-${days}` : v.status === 'done' ? `받음 ⭐${v.paid}` : '깸 (원금만)'}</span></div>
-      <p>⭐ ${v.amount} 넣음 → 만기 ⭐ <b>${v.amount + Math.round(v.amount * v.rate)}</b> <span class="sub small">(+${Math.round(v.rate * 100)}%)</span></p>
-      ${v.status === 'active' ? `${bar((total - days) / total * 100, 'gold')}<p class="sub small">${fmtDate(v.end)}에 자동으로 들어와요</p><button class="btn btn-ghost sm" data-act="bankBreak" data-id="${v.id}">깨기 (이자 없이 원금만)</button>` : ''}</div>`; };
+    const full = Math.round(v.amount * v.rate); const brk = Bank.breakInterest(v, br);
+    if (v.status !== 'active') return `<div class="card sav"><div class="row-sb"><b>${esc(pl.name)}</b><span class="tag ${v.status === 'done' ? 'ok' : ''}">${v.status === 'done' ? `만기 ⭐${v.paid}` : `깸 ⭐${v.paid}`}</span></div>
+      <p class="sub small">⭐ ${v.amount} 넣음 · ${fmtDate(v.start)} ~ ${fmtDate(v.end)}</p></div>`;
+    return `<div class="card sav live"><div class="row-sb"><b>${esc(pl.name)}</b><span class="tag">D-${days}</span></div>
+      <p class="live-num">⭐ <b data-live="${v.id}" data-amt="${v.amount}" data-rate="${v.rate}" data-start="${v.start}" data-end="${v.end}">${(v.amount + Bank.liveInterest(v)).toFixed(3)}</b></p>
+      <p class="sub small">넣은 점수 ${v.amount} + 지금까지 쌓인 이자 <b class="plus" data-live-i="${v.id}">${Bank.liveInterest(v).toFixed(3)}</b> · 1초마다 늘어나요</p>
+      ${bar((total - days) / total * 100, 'gold')}
+      <div class="sav-grid"><div><span class="sub small">🎉 만기 ${fmtDate(v.end)}</span><b>⭐ ${v.amount + full}</b><span class="sub small">이자 +${full} (${Math.round(v.rate * 100)}%)</span></div>
+        <div><span class="sub small">😢 지금 깨면</span><b>⭐ ${v.amount + brk}</b><span class="sub small">이자 +${brk} (${Math.round(br * 100)}%만)</span></div></div>
+      <button class="btn btn-ghost sm" data-act="bankBreak" data-id="${v.id}">깨기</button></div>`; };
   const opts = Object.keys(plans).map(k => `<option value="${k}">${esc(plans[k].name)} · +${Math.round(plans[k].rate * 100)}% · ${plans[k].min}점부터</option>`).join('');
-  return `<p class="sub">점수를 적금에 넣어 두면 기간이 끝날 때 이자가 붙어서 돌아와요. 시즌이 끝나면 남은 점수에 <b>5% 이자</b>(최대 200점)도 붙어요.</p>
+  return `<p class="sub">점수를 적금에 넣어 두면 기간이 끝날 때 이자가 붙어서 돌아와요. 중간에 깨면 그때까지 쌓인 이자의 30%만 받아요. 시즌이 끝나면 남은 점수에 <b>5% 이자</b>(최대 200점)도 붙어요.</p>
     ${act.length < 2 ? `<form id="bankForm" class="card stack-form"><h3>🐣 적금 들기 <span class="sub small">한 번에 2개까지</span></h3>
       <select id="bPlan" class="input">${opts}</select>
       <input id="bAmt" class="input" type="number" min="100" step="10" max="${Math.max(0, can)}" placeholder="넣을 점수 (지금 쓸 수 있는 ${can}점)" required>

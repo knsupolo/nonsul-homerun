@@ -179,7 +179,7 @@ const DemoServer = (() => {
       levelLog: pick(db.levelLog), topics: clone(db.topics), season: clone(db.season), today: todayStr(),
       shop, orders: pick(db.orders), savings: pick(db.savings), bankPlans: clone(DUMMY_BANK),
       books: clone(db.books.filter(b => b.status !== 'rejected' && b.status !== 'hidden' && (!b.forProfiles || b.forProfiles.split(',').some(i => ids.includes(i))))),
-      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids), pastSeasons: clone(db.pastSeasons || []),
+      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids), breakRate: 0.3, pastSeasons: clone(db.pastSeasons || []),
       ...(parent ? { shopAll: clone(db.shop).sort((a, b) => a.sortOrder - b.sortOrder) } : {}) };
   }
   const pub = p => ({ id: p.id, nickname: p.nickname, emoji: p.emoji, color: p.color, grade: p.grade, writingLevel: p.writingLevel, status: p.status, hasPin: p.hasPin });
@@ -311,7 +311,7 @@ const DemoServer = (() => {
       const v = { id: uid(), profileId: pid, plan: p.plan, amount: amt, rate: pl.rate, start: todayStr(), end: addDays(todayStr(), pl.weeks * 7), status: 'active', paid: 0 };
       db.savings.push(v); addPoints(pid, -amt, 'bank', 'SAVE_' + v.id, pl.name + ' 넣기'); save(); return { saving: clone(v) }; },
     bankBreak: (p, t) => { const pid = need(t, 'child').pid; const v = db.savings.find(x => x.id === p.savingId && x.profileId === pid); if (!v || v.status !== 'active') fail('깰 수 있는 적금이 아니에요.');
-      v.status = 'broken'; v.paid = v.amount; addPoints(pid, v.amount, 'bank', 'BREAK_' + v.id, '적금 깨기'); save(); return { paid: v.amount }; },
+      const bi = Bank.breakInterest(v, 0.3); v.status = 'broken'; v.paid = v.amount + bi; addPoints(pid, v.paid, 'bank', 'BREAK_' + v.id, '적금 깨기'); save(); return { paid: v.paid, interest: bi }; },
     /* ---- v1.3 독서 ---- */
     wBookRequest: (p, t) => { const pid = need(t, 'child').pid; const b = bookRow(p, 'child:' + pid); b.status = 'requested'; b.forProfiles = pid; db.books.push(b); save(); return clone(b); },
     wBookSave: (p, t) => { need(t, 'parent'); if (p.id) { const b = db.books.find(x => x.id === p.id); if (p.hide) b.status = 'hidden'; else Object.assign(b, bookRow({ ...b, ...p }, b.by), { id: b.id, status: 'ok' }); save(); return clone(b); }

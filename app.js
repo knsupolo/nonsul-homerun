@@ -281,6 +281,14 @@ function loadHistory() {
     .then(r => { if (STATE.hist && STATE.hist.key === w.key) { STATE.hist = { key: w.key, loading: false, points: r.points || [] }; render(); } })
     .catch(err => { STATE.hist = { key: w.key, loading: false, points: [] }; handleError(err); });
 }
+/** v1.5 별 은행 실시간 이자: 화면에 적금 카드가 있으면 1초마다 숫자만 바꿈 (전체를 다시 그리지 않음) */
+setInterval(() => {
+  document.querySelectorAll('[data-live]').forEach(el => {
+    const v = { amount: +el.dataset.amt, rate: +el.dataset.rate, start: el.dataset.start, end: el.dataset.end };
+    const i = Bank.liveInterest(v); el.textContent = (v.amount + i).toFixed(3);
+    const ie = document.querySelector(`[data-live-i="${el.dataset.live}"]`); if (ie) ie.textContent = i.toFixed(3);
+  });
+}, 1000);
 let toastTimer = 0;
 function toast(msg) { STATE.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { STATE.toast = ''; const t = document.querySelector('.toast'); if (t) t.remove(); }, 3000); }
 
@@ -321,8 +329,10 @@ const ACTIONS = {
     if (!el.dataset.yes) { STATE.modal = renderAsk(`${o.emoji} ${o.title}`, '지금 이 쿠폰을 쓸까요? 부모님이 확인하면 "사용 완료" 도장이 찍혀요.', 'useCoupon', o.id, '쓸래요!'); return render(); }
     kidDo('보내는 중…', 'couponUse', { orderId: o.id, demoAnyDay: CONFIG.DEMO }, '부모님께 쿠폰을 쓴다고 알렸어요! 🎉'); },
   cancelOrder: el => kidDo('취소하는 중…', 'orderCancel', { orderId: el.dataset.id }, '취소했어요.'),
-  bankBreak: el => { if (!el.dataset.yes) { STATE.modal = renderAsk('적금 깨기', '지금 깨면 이자 없이 넣은 점수만 돌아와요. 정말 깰까요?', 'bankBreak', el.dataset.id, '깰래요'); return render(); }
-    kidDo('깨는 중…', 'bankBreak', { savingId: el.dataset.id }, '넣었던 점수가 돌아왔어요.'); },
+  bankBreak: el => { const v = byId(STATE.db.savings, el.dataset.id); if (!v) return;
+    const brk = Bank.breakInterest(v, STATE.db.breakRate ?? 0.3); const full = Math.round(v.amount * v.rate);
+    if (!el.dataset.yes) { STATE.modal = renderAsk('적금 깨기', `지금 깨면 ⭐ ${v.amount + brk} (이자 +${brk})를 받아요. ${v.end.slice(5).replace('-', '/')}까지 기다리면 ⭐ ${v.amount + full} (이자 +${full})! 정말 깰까요?`, 'bankBreak', v.id, '깰래요'); return render(); }
+    kidDo('깨는 중…', 'bankBreak', { savingId: v.id }, `⭐ ${v.amount + brk}점이 돌아왔어요.`); },
   goWallet: () => { STATE.modal = ''; STATE.tab = 'shop'; STATE.shopTab = 'wallet'; render(); window.scrollTo(0, 0); },
   /* ---- 독서 (아이) ---- */
   readStart: el => kidDo('시작하는 중…', 'wReadStart', { bookId: el.dataset.id }, '읽기 시작! 읽은 쪽을 매일 기록해요 📖'),

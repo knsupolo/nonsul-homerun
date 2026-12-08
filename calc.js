@@ -205,3 +205,19 @@ const History = {
     return { st, kid, badges, orders, books, earned, spent, bank, by, pages: books.reduce((n, r) => n + (Read.book(db, r.bookId).pages || 0), 0) };
   },
 };
+
+/** v1.5 별 은행: 실시간 이자·중도해지 이자 (서버 breakInterest_와 같은 계산) */
+const Bank = {
+  ms: s => new Date(s + 'T00:00').getTime(),
+  /** 지금까지 쌓인 이자 (소수점까지, 초마다 늘어남) */
+  liveInterest(v, now = Date.now()) {
+    const a = Bank.ms(v.start), b = Bank.ms(v.end); const f = Math.min(1, Math.max(0, (now - a) / Math.max(1, b - a)));
+    return v.amount * v.rate * f;
+  },
+  /** 지금 깨면 받는 이자 = 이율 × 유지한 날 비율 × 깨기 비율(30%) */
+  breakInterest(v, breakRate) {
+    const total = Math.max(1, Math.round((Bank.ms(v.end) - Bank.ms(v.start)) / 864e5));
+    const held = Math.min(total, Math.max(0, Math.round((Bank.ms(todayStr()) - Bank.ms(v.start)) / 864e5)));
+    return Math.floor(v.amount * v.rate * held / total * (breakRate ?? 0.3));
+  },
+};
