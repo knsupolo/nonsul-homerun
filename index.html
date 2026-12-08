@@ -192,6 +192,11 @@
     .shop-row{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)} .shop-row span{flex:1;font-weight:700;font-size:14px}
     .sm-in{width:86px;min-height:40px}
     .reply-f{display:flex;gap:8px;flex-wrap:wrap} .reply-f .input{flex:1;min-width:140px}
+    /* v1.6 공용 시계·초시계·가이드 아이콘 */
+    .kit-btn{min-width:40px;height:40px;padding:0 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:19px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    .kit-btn.running{background:#fff3c4;border-color:#f0b400;animation:kitPulse 1.6s ease-in-out infinite} @keyframes kitPulse{50%{transform:scale(1.08)}}
+    .kit-row{display:flex;gap:4px;flex-shrink:0;align-items:center}
+    @media(max-width:420px){.kit-btn{min-width:34px;height:34px;font-size:16px;padding:0 3px;border-radius:10px}.top-r{gap:4px}.who{font-size:13px;padding:0 8px}}
     /* v1.5 별 은행 실시간 */
     .live-num{font:34px 'Jua';color:light-dark(#8a5a00,#ffd36b);margin:4px 0;font-variant-numeric:tabular-nums} .plus{color:var(--ok)}
     .sav-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0} .sav-grid>div{display:flex;flex-direction:column;background:light-dark(#f6f4ec,#232736);border-radius:12px;padding:8px 10px}
@@ -224,6 +229,7 @@
 <body>
   <div id="app"><p style="padding:24px">불러오는 중…</p></div>
   <!-- 순서 중요: 규칙 → 샘플 → 계산 → 체험 서버 → 화면 → 동작 -->
+  <script src="common/family-kit.js"></script>  <!-- 공용 부품: 큰 시계·초시계·가이드 (챙김이·영단어 저금통과 같이 씀) -->
   <script src="constants.js"></script>
   <script src="dummy.js"></script>
   <script src="calc.js"></script>

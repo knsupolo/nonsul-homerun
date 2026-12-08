@@ -182,6 +182,7 @@ async function loadKid(first) {
     STATE.view = 'kid'; STATE.tab = 'home'; STATE.rerollLeft = 1; STATE.topicCards = drawTopics(p);
     const dr = loadDraft(p.id); STATE.write = dr && dr.topicId && dr.level === p.writingLevel ? dr : null;
     showNewCoupons(p.id);
+    if (!STATE.modal) firstGuide();
   }
 }
 /** 부모님이 사 줬거나(승인) 책을 다 읽어서 새로 생긴 쿠폰이 있으면 들어올 때 한 번 알려 줌 */
@@ -229,7 +230,7 @@ function onParentSubmit(e) {
   run('확인 중…', async () => {
     try {
       const r = await api('enterParent', { parentPassword: pw });
-      STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(); STATE.view = 'parent'; STATE.parentMsg = '';
+      STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(); STATE.view = 'parent'; STATE.parentMsg = ''; firstGuide();
     } catch (err) { if (err.code) throw err; STATE.parentMsg = err.message; }
   });
 }
@@ -271,6 +272,30 @@ function render() {
   const busy = STATE.busy ? `<div class="busy" role="status"><span class="ball sm spin"></span> ${esc(STATE.busy)}</div>` : '';
   root.innerHTML = html + (STATE.modal || '') + busy + (STATE.toast ? `<div class="toast" role="status">${esc(STATE.toast)}</div>` : '');
   loadHistory();
+}
+/** v1.6 사용법 카드 (아이 ❓ / 부모 📖). 처음 들어올 때 한 번 자동으로 보여 줌 */
+const KID_GUIDE = { key: 'nonsul-kid', title: '논술홈런 사용법', cards: [
+  { emoji: '✏️', title: '하루 한 타석', text: '홈에서 주제를 골라 글을 써요. 하루에 3편까지 쓸 수 있어요.' },
+  { emoji: '🧢', title: '코치의 힌트', text: '코치에게 보내면 힌트를 줘요. 힌트를 보고 직접 고치면 +3점!' },
+  { emoji: '📮', title: '부모님 확인', text: '다 쓰면 부모님께 가요. 부모님이 "인정"하면 ⭐ 점수가 들어와요.' },
+  { emoji: '🎯', title: '주 목표와 연속', text: '이번 주 목표를 채우면 +40점! 몇 주 연속으로 채우면 보너스가 더 커져요.' },
+  { emoji: '🏪', title: '우리집 상점', text: '위쪽 ⭐를 누르면 상점이에요. 사고 싶은 걸 고르면 부모님이 사 줘요. 쿠폰은 주말에 써요.' },
+  { emoji: '🏦', title: '별 은행', text: '점수를 적금에 넣으면 이자가 붙어요. 끝까지 기다리면 이자를 다 받아요!' },
+  { emoji: '📚', title: '독서 기록', text: '책장에서 책을 골라 매일 몇 쪽까지 읽었는지 적어요. 다 읽으면 🍪 간식 쿠폰!' },
+  { emoji: '⏱', title: '시계와 초시계', text: '🕐는 큰 시계, ⏱는 초시계예요. 켜 두면 화면이 꺼지지 않아요.' },
+] };
+const PARENT_GUIDE = { key: 'nonsul-parent', title: '부모 가이드', cards: [
+  { emoji: '✅', title: '글 인정하기', text: '맨 위 "인정 기다리는 글"에서 읽고 ✅ 인정. 아쉬우면 이유를 적어 "다시 써 보자"로 돌려보내요. 인정한 글만 점수·누적·연속에 들어가요.' },
+  { emoji: '💬', title: '칭찬 + 질문 댓글', text: '최근 글을 눌러 칭찬 한 줄과 질문 하나를 남겨요. 아이가 답하면 +2점이에요.' },
+  { emoji: '🏪', title: '상점 요청', text: '"사 주기"를 누르면 그때 점수가 빠지고 쿠폰이 생겨요. 아이가 주말에 쿠폰을 쓰면 "사용 완료"로 도장을 찍어요.' },
+  { emoji: '📚', title: '책장과 다 읽음', text: '책장에 추천 책을 넣고(누구에게 고르기), 아이 신청 책을 승인해요. 다 읽음을 확인하면 🍪 5,000원 쿠폰이 자동으로 가요.' },
+  { emoji: '📊', title: '점수 리포트', text: '최근 4주 번 점수·쓴 점수를 보고 2주마다 상품 가격을 조정해요. 특별한 일은 점수 조정으로 더하거나 빼요(배율 없음).' },
+  { emoji: '🛌', title: '휴식권·쉬기', text: '아프거나 바쁜 주는 휴식권으로 연속을 지켜 줘요. 길게 쉴 때는 아이 설정에서 ⏸️ 잠시 쉬기.' },
+  { emoji: '📅', title: '시즌(학기) 바꾸기', text: '새 학기에 시즌 설정의 시작·끝 날짜를 바꾸면 보너스가 처음부터 다시 시작되고, 지난 시즌은 🏆 시즌 기록실에 남아요. 학년은 아이 설정에서 올려요.' },
+] };
+function firstGuide() {   // 처음 한 번만 자동으로
+  const g = STATE.role === 'parent' ? PARENT_GUIDE : KID_GUIDE;
+  if (window.FamilyKit && !FamilyKit.seen(g.key)) setTimeout(() => { if (!STATE.modal) FamilyKit.guide(g); }, 600);
 }
 /** v1.4 시즌 기록실: 화면에 기록실이 있으면 그 시즌 점수 내역을 한 번 불러옴 (불러온 건 기억) */
 function loadHistory() {
@@ -320,6 +345,17 @@ const ACTIONS = {
   /* ---- 상점 (아이) ---- */
   shopTab: el => { STATE.shopTab = el.dataset.tab; render(); },
   growTab: el => { STATE.growTab = el.dataset.tab; render(); },
+  /* ---- v1.6 공용 시계·초시계·가이드 (family-kit.js) ---- */
+  kitClock: () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요. 새로고침해 주세요.'),
+  kitGuide: () => window.FamilyKit ? FamilyKit.guide(STATE.role === 'parent' ? PARENT_GUIDE : KID_GUIDE) : toast('사용법을 불러오지 못했어요. 새로고침해 주세요.'),
+  kitTimer: () => {
+    if (!window.FamilyKit) return toast('초시계를 불러오지 못했어요. 새로고침해 주세요.');
+    FamilyKit.timer({ labels: ['글쓰기', '책 읽기', '공부'], task: null,
+      onSave: (min, label) => {
+        if (label === '책 읽기') { STATE.tab = 'read'; render(); toast(`📚 ${min}분 읽었어요! 오늘 몇 쪽까지 읽었는지 기록해요`); }
+        else toast(`⏱ ${label} ${min}분! 잘했어요 👍`);
+      } });
+  },
   histFilter: el => { STATE.histFilter = el.dataset.f; STATE.histMore = false; render(); },
   histMore: () => { STATE.histMore = true; render(); },
   buy: el => { const it = byId(STATE.db.shop, el.dataset.id); if (!it) return;
@@ -464,8 +500,11 @@ document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 �
 let idleTimer = 0;
 function resetIdle() {
   clearTimeout(idleTimer);
+  if (window.FamilyKit && FamilyKit.isOpen()) return;   // 🕐 시계·⏱ 초시계·가이드를 보는 동안은 자동으로 나가지 않음
   idleTimer = setTimeout(() => { if (STATE.roleToken) { dropRole(); toast('3분 동안 쉬어서 자동으로 나갔어요.'); } }, CONFIG.IDLE_MS);
 }
+document.addEventListener('familykit:open', () => clearTimeout(idleTimer));
+document.addEventListener('familykit:close', () => { resetIdle(); render(); });   // 초시계 도는 중 표시 새로
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
 
 boot(); resetIdle();

@@ -94,11 +94,19 @@ function renderKidShell(p, inner) {
     .map(([k, i, n]) => `<button class="tab ${STATE.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-label="${n}"><span>${i}</span><small>${n}</small></button>`).join('');
   return `<header class="kid-top" style="--c:${p.color}"><div class="wrap top">
       <div class="brand"><span class="ball sm" aria-hidden="true"></span><b class="display">논술홈런</b></div>
-      <div class="top-r"><button class="pts" data-act="tab" data-tab="shop" title="⭐ 별점수 (논술홈런 + 챙김이) · 눌러서 상점">⭐ ${p.points.toLocaleString()}점</button>
+      <div class="top-r">${kitIcons(false)}<button class="pts" data-act="tab" data-tab="shop" title="⭐ 별점수 (논술홈런 + 챙김이) · 눌러서 상점">⭐ ${p.points.toLocaleString()}점</button>
       <button class="btn btn-ghost who" data-act="backToProfiles">${p.emoji} ${esc(p.nickname)} · 나가기</button></div></div></header>
     ${p.status === 'paused' ? '<div class="wrap"><p class="demo-note">이 프로필은 아직 "준비 중"이에요. 부모님 화면에서 시작을 누르면 정식으로 시작해요.</p></div>' : ''}
     <main class="wrap pad">${inner}</main>
     <nav class="tabs">${tabs}</nav>`;
+}
+
+/** 위쪽 작은 아이콘 (공용 family-kit.js): ❓/📖 사용법 · 🕐 큰 시계 · ⏱ 초시계(도는 중이면 반짝) */
+function kitIcons(isParent) {
+  const run = window.FamilyKit && FamilyKit.timerRunning && FamilyKit.timerRunning() ? ' running' : '';
+  return `<span class="kit-row"><button class="kit-btn" data-act="kitGuide" aria-label="${isParent ? '부모 가이드' : '사용법'}">${isParent ? '📖' : '❓'}</button>`
+    + `<button class="kit-btn" data-act="kitClock" aria-label="큰 시계">🕐</button>`
+    + (isParent ? '' : `<button class="kit-btn${run}" data-act="kitTimer" aria-label="초시계">⏱</button>`) + '</span>';
 }
 
 /** ===== 그림: 야구장 다이아몬드 위 내 단계 ===== */
@@ -536,7 +544,7 @@ function renderParent() {
   const catOpts = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.emoji} ${c.name}</option>`).join('');
   const lvOpts = sel => LEVELS.map(l => `<option value="${l.lv}" ${l.lv === sel ? 'selected' : ''}>Lv.${l.lv} ${l.name}</option>`).join('');
   return `<header class="kid-top" style="--c:#1b1f2a"><div class="wrap top"><div class="brand"><span class="ball sm"></span><b class="display">부모 모드</b></div>
-    <button class="btn btn-ghost who" data-act="backToProfiles">나가기</button></div></header>
+    <div class="top-r">${kitIcons(true)}<button class="btn btn-ghost who" data-act="backToProfiles">나가기</button></div></div></header>
   <main class="wrap pad parent-grid">
     <div class="chips">${chips}</div>
     <section class="card"><h3>✅ 인정 기다리는 글 <span class="sub small">${pending.length}편 · 인정해야 점수·누적·연속에 들어가요</span></h3>${pendHtml}</section>
