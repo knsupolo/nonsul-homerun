@@ -201,7 +201,7 @@ function openParent(err) { openModal(parentModal(err)); setTimeout(() => { const
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.who = pid; STATE.tab = 'today'; STATE.weekView = 'this'; STATE.planEditing = false;
   closeModal(); await loadKid(); show('app');
-  if (window.FamilyKit && !FamilyKit.seen('chaenggim-kid-' + pid)) setTimeout(() => FamilyKit.guide(kidGuide()), 500); // 처음 한 번 사용법
+  if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(kidGuide(), { icon: '❓' })), 500); // 사용법 (7일·30일 안 보기 가능)
 }
 async function loadKid() {
   const d = await api('cBoot');
@@ -212,7 +212,7 @@ async function loadKid() {
 async function enterParentMode(token) {
   STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
   closeModal(); await loadParent(); show('app');
-  if (window.FamilyKit && !FamilyKit.seen('chaenggim-parent')) setTimeout(() => FamilyKit.guide(parentGuide()), 500);
+  if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(parentGuide(), { icon: '📖' })), 500);
 }
 async function loadParent() {
   const d = await api('cParentBoot'); setData(d);

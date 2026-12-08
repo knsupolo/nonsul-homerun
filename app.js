@@ -295,7 +295,7 @@ const PARENT_GUIDE = { key: 'nonsul-parent', title: '부모 가이드', cards: [
 ] };
 function firstGuide() {   // 처음 한 번만 자동으로
   const g = STATE.role === 'parent' ? PARENT_GUIDE : KID_GUIDE;
-  if (window.FamilyKit && !FamilyKit.seen(g.key)) setTimeout(() => { if (!STATE.modal) FamilyKit.guide(g); }, 600);
+  if (window.FamilyKit) setTimeout(() => { if (!STATE.modal) FamilyKit.autoGuide(Object.assign({}, g, { icon: STATE.role === 'parent' ? '📖' : '❓' })); }, 600); // 7일·30일 안 보기 가능
 }
 /** v1.4 시즌 기록실: 화면에 기록실이 있으면 그 시즌 점수 내역을 한 번 불러옴 (불러온 건 기억) */
 function loadHistory() {

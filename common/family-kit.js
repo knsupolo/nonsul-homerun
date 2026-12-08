@@ -47,6 +47,8 @@
   .fk-card p{font-family:'Pretendard',system-ui,sans-serif;font-size:18px;line-height:1.55;color:#3c4a43;margin:0}
   .fk-dots{display:flex;gap:6px;justify-content:center;margin-top:16px}.fk-dots i{width:9px;height:9px;border-radius:50%;background:#d5dbd8}.fk-dots i.on{background:#2e7d5b;width:22px;border-radius:5px}
   .fk-guide{background:rgba(10,18,30,.78)}
+  .fk-snooze{display:flex;gap:8px;justify-content:center;margin-top:14px}
+  .fk-snooze button{border:1px solid #d5dbd8;background:#fff;color:#4b5a53;border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
   .fk-guide .fk-btn{background:#2e7d5b;color:#fff}.fk-guide .fk-btn.ghost{background:#eef2f0;color:#1d2a24}
   @media (prefers-reduced-motion:no-preference){.fk-card{animation:fkIn .25s ease-out}}
   @keyframes fkIn{from{transform:translateY(12px);opacity:0}}`;
@@ -128,7 +130,12 @@
   }
   function timerRunning() { const s = tState(); return s.run ? tSec(s) : 0; }
 
-  /** ===== 그림 카드 가이드 ===== */
+  /** ===== 그림 카드 가이드 =====
+   * opt.auto = true 이면(입장할 때 저절로 뜰 때) 아래에 "7일 안 보기 · 30일 안 보기"가 나옴.
+   * 그냥 닫으면 오늘 하루는 다시 안 뜸. ❓/📖 아이콘으로 열 때는 언제든 보임. */
+  const DAY = 864e5;
+  function snooze(key, days) { if (key) put(KEY_SEEN + key, Date.now() + days * DAY); }
+  function seen(key) { const v = get(KEY_SEEN + key); return v === 1 || (typeof v === 'number' && v > Date.now()); } // 1 = 예전 "다 봤어요" 기록
   function guide(opt) {
     const cards = opt.cards || []; let i = 0;
     const el = $(`<div class="fk-bg fk-guide" role="dialog" aria-label="${esc(opt.title || '사용법')}"><div class="fk-card" data-k="card"></div></div>`);
@@ -137,16 +144,23 @@
         <div class="em">${c.emoji}</div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>
         <div class="fk-dots">${cards.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
-          <button class="fk-btn ghost" data-k="prev">${i ? '◀ 앞으로' : '건너뛰기'}</button>
-          <button class="fk-btn" data-k="next">${i === cards.length - 1 ? '다 봤어요 👍' : '다음 ▶'}</button></div>`;
+          <button class="fk-btn ghost" data-k="prev">${i ? '◀ 앞으로' : '닫기'}</button>
+          <button class="fk-btn" data-k="next">${i === cards.length - 1 ? '다 봤어요 👍' : '다음 ▶'}</button></div>
+        ${opt.auto ? `<div class="fk-snooze"><button data-k="s7">7일 동안 안 보기</button><button data-k="s30">30일 동안 안 보기</button></div>
+          <div style="font-size:13px;color:#8a968f;margin-top:8px">언제든 위쪽 ${esc(opt.icon || '❓')} 아이콘으로 다시 볼 수 있어요</div>` : ''}`;
       el.querySelector('[data-k=prev]').onclick = () => { if (i) { i--; draw(); } else done(); };
       el.querySelector('[data-k=next]').onclick = () => { if (i < cards.length - 1) { i++; draw(); } else done(); };
+      if (opt.auto) {
+        el.querySelector('[data-k=s7]').onclick = () => { snooze(opt.key, 7); close(); };
+        el.querySelector('[data-k=s30]').onclick = () => { snooze(opt.key, 30); close(); };
+      }
     };
-    const done = () => { if (opt.key) put(KEY_SEEN + opt.key, 1); close(); };
+    const done = () => { if (opt.auto) snooze(opt.key, 1); close(); }; // 저절로 뜬 걸 닫으면 오늘은 다시 안 뜸
     el.addEventListener('click', e => { if (e.target === el) done(); });
     open(el); draw();
   }
+  /** 입장할 때: 안 보기 기간이 아니면 가이드를 띄움 */
+  function autoGuide(opt) { if (!opt || !opt.key || seen(opt.key)) return false; guide(Object.assign({}, opt, { auto: true })); return true; }
 
-  window.FamilyKit = { clock, timer, guide, close, timerRunning,
-    seen: key => !!get(KEY_SEEN + key), isOpen: () => !!root };
+  window.FamilyKit = { clock, timer, guide, autoGuide, snooze, seen, close, timerRunning, isOpen: () => !!root };
 })();
