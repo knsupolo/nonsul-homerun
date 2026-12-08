@@ -174,6 +174,10 @@ async function bootKid() {
   DATA = Object.assign({ profiles: DATA.profiles }, await api('eBoot'));
   await flushPending();
 }
+async function enterParentMode(token) { // 부모 모드로 (누가 들어왔는지는 입장권에 들어 있어 서버가 기록)
+  STATE.roleToken = token; STATE.role = 'parent'; STATE.tab = 'p-home'; await bootParent(); STATE.view = 'parent'; render(); resetIdle();
+  if (window.FamilyKit && FamilyKit.autoGuide) setTimeout(() => FamilyKit.autoGuide(parentGuide()), 500);
+}
 async function bootParent() { DATA = Object.assign({ profiles: DATA.profiles }, await api('eParentBoot')); if (!STATE.scoreKid && DATA.kids[0]) STATE.scoreKid = DATA.kids[0].id; }
 async function flushPending() { // 못 보낸 기록 다시 보내기 (같은 기록 번호라 두 번 저장되지 않음)
   const list = pendingList(); if (!list.length || STATE.role !== 'child') return;
@@ -378,11 +382,14 @@ const ACTIONS = {
     });
   },
   back: () => goProfiles(),
-  parentGo: () => { STATE.view = 'ppw'; STATE.lockErr = ''; render(); },
+  // 🧢 부모 입장: 👨 아빠 / 👩 엄마 고르기 → 비밀번호 (세 앱 같은 창, common/parent-kit.js). 부품이 없으면 예전 비밀번호 화면
+  parentGo: () => {
+    if (window.ParentKit) return ParentKit.login({ api, onEnter: r => run(async () => { await enterParentMode(r.token); }) });
+    STATE.view = 'ppw'; STATE.lockErr = ''; render();
+  },
   parentEnter: el => run(async () => {
     const pw = el.querySelector('input').value; if (!pw) { STATE.lockErr = '비밀번호를 넣어 주세요.'; render(); return; }
-    try { const d = await api('enterParent', { parentPassword: pw }); STATE.roleToken = d.token; STATE.role = 'parent'; STATE.tab = 'p-home'; await bootParent(); STATE.view = 'parent'; render(); resetIdle();
-      if (window.FamilyKit && FamilyKit.autoGuide) setTimeout(() => FamilyKit.autoGuide(parentGuide()), 500); }
+    try { const d = await api('enterParent', { parentPassword: pw }); await enterParentMode(d.token); }
     catch (err) { if (err.code === 'AUTH') throw err; STATE.lockErr = err.message; render(); }
   }),
   lock: () => {
@@ -498,7 +505,7 @@ function resetIdle() {
   clearTimeout(idleTimer);
   if (STATE.view !== 'kid' && STATE.view !== 'parent') return;
   idleTimer = setTimeout(() => {
-    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen()) || (window.ProfileKit && ProfileKit.isOpen())) { resetIdle(); return; }
+    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen()) || (window.ProfileKit && ProfileKit.isOpen()) || !!document.querySelector('.ptk-bg')) { resetIdle(); return; }
     goProfiles();
   }, CONFIG.IDLE_MS);
 }

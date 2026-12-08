@@ -48,6 +48,10 @@ function pig(pct, drop) {
 /** 👤 사진이 있으면 동그란 사진, 없으면 이모지 (공용 프로필 common/profile-kit.js — 세 앱 같이) */
 function face(p, size) { return window.ProfileKit ? ProfileKit.avatar(p, size) : `<span style="font-size:${Math.round(size * 0.72)}px;line-height:1">${esc((p && p.emoji) || '🙂')}</span>`; }
 
+/** 👨 아빠 / 👩 엄마: 누가 했는지 이름 (공용 parent-kit.js). 모르면 '부모님' */
+function byName(id) { if (!id) return ''; return window.ParentKit ? ParentKit.label(id, DATA.parents) : '부모님'; }
+const byTag = id => id ? ` <span class="tag">${esc(byName(id))}</span>` : '';
+
 /** ===== 잠금·프로필·PIN ===== */
 function vLock() {
   return `<main class="wrap center narrow" style="padding-top:6vh">${pig(0.55)}
@@ -83,7 +87,7 @@ function vParentPw() {
 function vBar() {
   const isP = STATE.role === 'parent';
   const me = DATA.me || {};
-  const left = isP ? '👨‍👩‍👧 부모' : `${face(me, 24)} ${esc(me.nickname || '')}`;
+  const left = isP ? esc(DATA.me ? byName(DATA.me) : '👨‍👩‍👧 부모') : `${face(me, 24)} ${esc(me.nickname || '')}`;
   const kit = `<button class="ic" data-a="kit-guide" aria-label="사용법">❓</button><button class="ic" data-a="kit-clock" aria-label="큰 시계">🕐</button><button class="ic" data-a="kit-timer" aria-label="초시계">⏱</button>`;
   const money = isP ? '' : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="stars" aria-label="내 별">⭐ ${esc(me.stars ?? 0)}</button>`;
   return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm" data-a="lock" aria-label="잠그고 처음 화면">🔒</button></header>
@@ -135,7 +139,7 @@ function vKidHome() {
 function vDecks() {
   const decks = DATA.decks.slice().sort((a, b) => (a.lesson || a.created) < (b.lesson || b.created) ? 1 : -1);
   return `<h1 class="pt">📒 내 단어장</h1><p class="muted">수업마다 단어장이 하나씩 쌓여요. ✏️로 쓰기 연습을 할 수 있어요.</p>
-  ${decks.map((d, i) => { const ws = DATA.words.filter(w => w.deckId === d.id); return `<details class="card" ${i === 0 ? 'open' : ''}><summary><div class="grow"><h3>${esc(d.title)}</h3><span class="muted">${md(d.lesson || d.created)} · ${ws.length}개</span></div>${d.status === 'pending' ? '<span class="tag wait">부모 확인 대기</span>' : ''}</summary>
+  ${decks.map((d, i) => { const ws = DATA.words.filter(w => w.deckId === d.id); return `<details class="card" ${i === 0 ? 'open' : ''}><summary><div class="grow"><h3>${esc(d.title)}</h3><span class="muted">${md(d.lesson || d.created)} · ${ws.length}개${d.reviewedBy ? ` · ✅ ${esc(byName(d.reviewedBy))} 확인` : ''}</span></div>${d.status === 'pending' ? '<span class="tag wait">부모 확인 대기</span>' : ''}</summary>
     <ul class="list">${ws.map(w => `<li><button class="say sm" data-a="say" data-w="${esc(w.word)}" aria-label="${esc(w.word)} 듣기">🔊</button><div class="grow"><div class="w">${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.word)}</div><div class="muted">${esc(w.meaning)}</div></div>${d.status === 'active' ? `<div class="right">${dots(w)}<div class="muted small">${dueText(w)}</div></div>${writeBtn(w)}` : ''}</li>`).join('')}</ul></details>`; }).join('') || '<p class="card">아직 단어장이 없어요.</p>'}`;
 }
 function vWrong() {
@@ -171,8 +175,8 @@ function vBank() {
     <div class="stat"><span>이번 주 ⭐로 바뀔 양</span><b>${st ? `⭐ ${st}` : '-'}</b></div>
     <div class="stat"><span>오늘 받은 코인 (하루 최대 ${DATA.rule.capDay})</span><b>${DATA.today_.coins}</b></div>
     <p class="muted" style="margin:6px 0 0">${nx ? `${nx[0] - C.week}코인 더 모으면 ⭐ ${nx[1]}` : '이번 주 최고 구간 달성! 🎉'} · 일요일 밤에 ⭐로 바뀌어요 (${ex.map(([n, v]) => `${n}↑ ⭐${v}`).join(' · ')})</p>
-    <ul class="list" style="margin-top:8px">${C.log.slice(0, 12).map(l => `<li><span class="muted" style="width:44px">${md(l.date)}</span><span class="grow">${esc(l.memo || why[l.reason] || l.reason)}</span><b style="color:${l.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${l.amount > 0 ? '+' : ''}${l.amount}</b></li>`).join('') || '<li class="muted">아직 코인 기록이 없어요.</li>'}</ul></div>
-  <div class="card"><h3>입금 내역</h3><ul class="list">${DATA.sessions.slice(0, 14).map(s => `<li style="flex-wrap:wrap"><span class="muted" style="width:44px">${md(s.date)}</span><span class="grow">${KIND_NAME[s.kind] || s.kind}${s.round ? ` ${s.kind === 'test' ? '재시험 ' : ''}${s.round}차` : ''}</span><b style="color:var(--ok)">+${s.o.right + s.o.hint}개</b><div style="flex-basis:100%;padding-left:54px">${outChips(s.o)}</div></li>`).join('') || '<li class="muted">아직 기록이 없어요.</li>'}</ul></div>`;
+    <ul class="list" style="margin-top:8px">${C.log.slice(0, 12).map(l => `<li><span class="muted" style="width:44px">${md(l.date)}</span><span class="grow">${esc(l.memo || why[l.reason] || l.reason)}${byTag(l.by)}</span><b style="color:${l.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${l.amount > 0 ? '+' : ''}${l.amount}</b></li>`).join('') || '<li class="muted">아직 코인 기록이 없어요.</li>'}</ul></div>
+  <div class="card"><h3>입금 내역</h3><ul class="list">${DATA.sessions.slice(0, 14).map(s => `<li style="flex-wrap:wrap"><span class="muted" style="width:44px">${md(s.date)}</span><span class="grow">${KIND_NAME[s.kind] || s.kind}${s.round ? ` ${s.kind === 'test' ? '재시험 ' : ''}${s.round}차` : ''}${byTag(s.by)}</span><b style="color:var(--ok)">+${s.o.right + s.o.hint}개</b><div style="flex-basis:100%;padding-left:54px">${outChips(s.o)}</div></li>`).join('') || '<li class="muted">아직 기록이 없어요.</li>'}</ul></div>`;
 }
 
 /** ===== 공부 세션 ===== */
@@ -351,7 +355,7 @@ function vScore() {
   <form class="card" data-a="scoreSave"><label class="muted" for="sDeck">단어장</label><select id="sDeck" class="inp" style="margin:6px 0 10px"><option value="">(고르지 않음)</option>${decks.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</select>
   <div class="row"><input id="sScore" class="inp" type="number" inputmode="numeric" min="0" placeholder="맞은 수" style="flex:1"><span>/</span><input id="sTotal" class="inp" type="number" inputmode="numeric" min="1" placeholder="전체" style="flex:1"></div>
   <input id="sMemo" class="inp" placeholder="메모 (예: 스펠링 실수 3개)" style="margin-top:10px"><button class="btn big" style="margin-top:12px">점수 저장</button></form>
-  <div class="card"><h3>기록</h3>${list.length ? `<ul class="list">${list.map(t => { const m = k.sessions.find(s => s.kind === 'test' && !s.round && s.date <= t.date); return `<li><span class="muted" style="width:44px">${md(t.date)}</span><span class="grow">선생님 <b>${t.score}/${t.total}</b>${m ? ` · 집 ${m.o.right + m.o.hint}/${m.o.right + m.o.hint + m.o.wrong + m.o.unknown}` : ''}</span><span class="muted small">${esc(t.memo)}</span></li>`; }).join('')}</ul>` : '<p class="muted">아직 기록이 없어요.</p>'}</div>`;
+  <div class="card"><h3>기록</h3>${list.length ? `<ul class="list">${list.map(t => { const m = k.sessions.find(s => s.kind === 'test' && !s.round && s.date <= t.date); return `<li><span class="muted" style="width:44px">${md(t.date)}</span><span class="grow">선생님 <b>${t.score}/${t.total}</b>${m ? ` · 집 ${m.o.right + m.o.hint}/${m.o.right + m.o.hint + m.o.wrong + m.o.unknown}` : ''}</span><span class="muted small">${esc(t.memo)}${t.by ? ' · ' + esc(byName(t.by)) : ''}</span></li>`; }).join('')}</ul>` : '<p class="muted">아직 기록이 없어요.</p>'}</div>`;
 }
 function vSettings() {
   return `<h1 class="pt">⚙️ 아이별 설정</h1><p class="muted">바꾸면 바로 저장돼요. 둘째·셋째는 학원 단어 방식을 확인한 뒤 "켜기"로 시작하세요.</p>
