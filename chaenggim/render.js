@@ -117,10 +117,10 @@ function renderKiosk() {
 function kioskTodayStrip() {
   const tmr = addDays(1);
   const first = DATA.profiles.find(p => p.role === 'child' && p.status === 'active');
-  const sup = first ? suppliesFor(first.id, ymd(tmr)) : [];
+  const sup = first ? ((bagTask(first.id) || {}).items || []) : []; // 직접 적은 가방 목록
   const ev = DATA.events.filter(e => e.end >= ymd(new Date())).slice(0, 2);
   return `<div class="flex flex-wrap gap-2 mt-5">
-    <span class="chip" style="background:var(--sun-soft);color:#7a5600;font-size:14px;padding:6px 12px">🎒 내일 준비물 ${sup.length}개</span>
+    <span class="chip" style="background:var(--sun-soft);color:#7a5600;font-size:14px;padding:6px 12px">🎒 내일 가방 ${sup.length ? sup.length + '개' : '아직 안 적음'}</span>
     ${ev.map(e => `<span class="chip" style="background:var(--brand-soft);color:var(--brand);font-size:14px;padding:6px 12px">📅 ${esc(e.title)} ${dday(e.start)}</span>`).join('')}
   </div>`;
 }
@@ -280,12 +280,12 @@ function academyLine(x) {
 function tomorrowMini(pid) {
   const tmr = addDays(1);
   const ev = DATA.events.filter(e => e.start <= ymd(tmr) && e.end >= ymd(tmr));
-  const sup = suppliesFor(pid, ymd(tmr));
+  const bag = (bagTask(pid) || {}).items || [];
   return `<div class="card p-4">
     <div class="flex justify-between items-center"><b>내일 ${korDate(tmr)}</b><button class="btn btn-soft btn-sm" data-act="tab" data-id="week">주간 플래너</button></div>
     <p class="mt-2 text-sm">🕒 ${esc(DATA.dayInfo.tomorrow)}</p>
     ${ev.map(e => `<p class="mt-1 text-sm font-bold" style="color:var(--review)">📅 ${esc(e.title)}</p>`).join('')}
-    <p class="mt-1 text-sm">🎒 ${sup.length ? sup.map(s => esc(s.item)).join(', ') : '준비물 없음'}</p>
+    <p class="mt-1 text-sm">🎒 ${bag.length ? bag.map(x => (x.ok ? '✅' : '') + esc(x.t)).join(', ') : '가방 목록은 아직 안 적었어요'}</p>
   </div>`;
 }
 
@@ -432,18 +432,15 @@ function noticeCard(pid, parent) {
       ${n.memo ? `<p class="text-sm mt-2">📝 ${esc(n.memo)}</p>` : ''}`).join('') || '<p class="sub text-sm mt-2">아직 올린 안내가 없어요</p>'}
   </div>`;
 }
-function supplyCheckCard(pid) {
-  const tmr = ymd(addDays(1));
-  const list = suppliesFor(pid, tmr);
-  const when = nowMin() < 12 * 60 ? 'am' : 'eve'; // 아침엔 아침 체크, 오후엔 저녁 체크
-  const n = list.filter(s => STATE.checks[tmr + s.item + when]).length;
+function supplyCheckCard(pid) { // v1.2.1: 자동 준비물 목록 대신, 아이·부모가 직접 적은 가방 목록
+  const t = bagTask(pid), items = t ? (t.items || []) : [];
+  const n = items.filter(x => x.ok).length;
   return `<div class="card p-4">
-    <div class="flex justify-between items-baseline"><b>🎒 내일 가방 싸기</b><span class="display text-xl" style="color:var(--brand)">${n}/${list.length}</span></div>
-    <p class="sub text-sm mb-3">저녁에 한 번, 아침 07:00·07:10에 한 번 더 (+3점)</p>
-    <div class="flex flex-col gap-2">${list.map(s => {
-      const k = tmr + s.item + when;
-      return `<button class="check" data-act="supply" data-id="${esc(k)}" aria-pressed="${!!STATE.checks[k]}"><span class="box">${STATE.checks[k] ? '✓' : ''}</span><span class="flex-1">${esc(s.item)}</span><span class="sub text-xs">${esc(s.why)}</span></button>`;
-    }).join('') || '<p class="sub">내일은 준비물이 없어요 🙌</p>'}</div>
+    <div class="flex justify-between items-baseline"><b>🎒 내일 가방 싸기</b>${items.length ? `<span class="display text-xl" style="color:var(--brand)">${n}/${items.length}</span>` : ''}</div>
+    <p class="sub text-sm mb-3">챙길 것만 직접 적고, 가방에 넣으면 ✅ 눌러요</p>
+    ${t ? `<div class="flex flex-wrap gap-2">${items.map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 적은 게 없어요</span>'}</div>
+      <button class="btn btn-main w-full mt-3" data-act="task-open" data-id="${t.id}">✏️ 적고 체크하기</button>`
+      : '<p class="sub text-sm">오늘은 가방 싸기 할 일이 없어요 🙌</p>'}
   </div>`;
 }
 

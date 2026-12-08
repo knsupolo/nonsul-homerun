@@ -227,7 +227,6 @@ function saveMySettings(patch, after) { send('cMySettings', patch, after); }
 function openBag(pid, parent) {
   const t = bagTask(pid); if (!t) return toast('오늘은 가방 싸기 할 일이 없어요');
   STATE.bag = { pid, taskId: t.id, parent, items: (t.items || []).map(x => ({ t: x.t, ok: !!x.ok })) };
-  if (!parent && !STATE.bag.items.length) bagSuggest(pid).forEach(x => STATE.bag.items.push({ t: x, ok: false })); // 처음엔 학교 안내·매일 챙길 것을 미리 넣어 줌
   openModal(bagModal());
 }
 
