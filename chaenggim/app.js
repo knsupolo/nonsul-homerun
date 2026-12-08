@@ -364,7 +364,7 @@ const ACTIONS = {
   'open-reflect': () => openModal(reflectModal()),
 
   // 부모 설정
-  'set-level': n => { const k = parentKid(); if (k) send('cSetKid', { profileId: k.id, autonomyLevel: Number(n) }, () => toast(`${LEVELS[n - 1].emoji} ${LEVELS[n - 1].name} 단계로 바꿨어요`)); },
+  'set-level': (n, el) => { const k = (el && el.dataset.pid && DATA.profiles.find(p => p.id === el.dataset.pid)) || parentKid(); if (k) send('cSetKid', { profileId: k.id, autonomyLevel: Number(n) }, () => toast(`${LEVELS[n - 1].emoji} ${LEVELS[n - 1].name} 단계로 바꿨어요`)); },
   'kid-start': id => send('cSetKid', { profileId: id, status: 'active' }, () => toast('▶️ 시작했어요! 오늘 할 일은 요일별 계획에서 만들어져요')),
   'notify-test': () => send('cNotifyTest', {}, r => toast(r.home && r.parent ? '📲 보냈어요! 거실 아이패드·부모 폰을 확인해 주세요' : '알림 주제가 없어요. 편집기에서 setupChaenggim을 실행해 주세요')),
   'notice-open': id => openModal(noticeModal(id)),

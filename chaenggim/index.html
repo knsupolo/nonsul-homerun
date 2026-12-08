@@ -241,7 +241,10 @@
     .coupon{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:2px dashed #e2c36b;background:#fffaf0}
     .coupon.used{opacity:.5;border-style:solid;border-color:var(--line);background:#fff}
     /* 서버와 통신 중 표시 */
-    body.busy::after{content:'';position:fixed;top:calc(env(safe-area-inset-top) + 18px);right:18px;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:spin .8s linear infinite;z-index:80}
+    /* 서버와 통신 중 표시: 화면 가운데 (0.25초 넘게 걸릴 때만 보여서 깜빡이지 않음) */
+    body.busy::before{content:'';position:fixed;inset:0;z-index:79;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;animation:busyIn .2s ease .25s forwards}
+    body.busy::after{content:'';position:fixed;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--brand);z-index:80;opacity:0;animation:busyIn .2s ease .25s forwards,spin .8s linear infinite}
+    @keyframes busyIn{to{opacity:1}}
     @keyframes spin{to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
     /* v1.2: 상단 작은 아이콘(❓/📖 가이드 · 🕐 큰 시계 · ⏱ 초시계) */
@@ -292,10 +295,10 @@
 
   <!-- 순서 중요: 화면 그리기 → 테마 → 동작(서버 연결) -->
   <!-- 공용 시계·초시계·가이드 (논술홈런과 같이 씀) -->
-  <script src="../common/family-kit.js?v=1.2.2"></script>
-  <script src="render.js?v=1.2.2"></script>
-  <script src="theme.js?v=1.2.2"></script>
-  <script src="app.js?v=1.2.2"></script>
+  <script src="../common/family-kit.js?v=1.2.3"></script>
+  <script src="render.js?v=1.2.3"></script>
+  <script src="theme.js?v=1.2.3"></script>
+  <script src="app.js?v=1.2.3"></script>
   <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
   <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>

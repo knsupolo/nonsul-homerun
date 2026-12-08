@@ -574,33 +574,53 @@ const NOTIFY_RULES = {
     ['⏰', '점수 있는 할 일을 20분 넘게 시작 안 하면'],
   ],
 };
+/** 설정에서 고른 아이 (쉬는 아이도 고를 수 있음) */
+function setupKid() {
+  const kids = DATA.profiles.filter(p => p.role === 'child');
+  return kids.find(p => p.id === STATE.parentKid) || kids.find(p => p.status === 'active') || kids[0] || null;
+}
 function pageSetup() {
-  const k = parentKid() || { id: '', nickname: '아이', emoji: '🙂', autonomyLevel: 1 };
+  const kids = DATA.profiles.filter(p => p.role === 'child');
+  const k = setupKid() || { id: '', nickname: '아이', emoji: '🙂', autonomyLevel: 1, status: 'paused' };
+  const lv = LEVELS[(k.autonomyLevel || 1) - 1];
+  const mult = (DATA.mult || {})[k.id] || 1;
   return `
-  <div class="split">
-    <div class="flex flex-col gap-4">
-      <button class="card p-4 text-left" data-act="kit-guide"><b>📖 부모 가이드</b><div class="sub text-sm mt-1">확인함·계획 승인·상점·시트로 일과 고치기·알림을 그림 카드로 봐요 →</div></button>
-      <div class="card p-4"><b>📋 할 일 메뉴</b><p class="sub text-sm">내용·진도는 적지 않아요. 이름·예상 시간·포인트만</p>
-        ${DATA.taskMenu.map(m => `<div class="flex items-center gap-2 py-2 border-b text-sm" style="border-color:var(--line)"><span>${CAT[m.category].emoji}</span><span class="flex-1 font-bold">${esc(m.title)}${m.noneOk ? ' <span class="chip" style="background:#eef2f7;color:var(--sub)">🙅 없어요 가능</span>' : ''}</span><span class="sub text-xs">${m.est}분 · +${m.points}${m.needCheck ? ' · 확인' : ''}</span></div>`).join('')}
-        <p class="sub text-xs mt-3">✏️ 메뉴·요일별 계획·학원은 구글 시트의 C_Menu · C_Routine · C_Academies 탭에서 고쳐요. 고친 다음 날부터 반영돼요.</p>
-      </div>
-      <div class="card p-4"><b>🔁 요일별 기본 계획 (${esc(k.nickname)})</b><p class="sub text-sm">계획을 안 보내거나 승인 전이면 이대로 알려 줘요</p>
-        ${[1, 2, 3, 4, 5].map(w => `<div class="py-2 border-b text-sm" style="border-color:var(--line)"><b>${WEEK[w]}</b> ${((DATA.routine[k.id] || {})[w] || []).map(([key, t, pl]) => `<span class="chip" style="background:var(--bg);color:var(--ink);margin:2px">${pl === 'care' ? '🏫' : '🏠'} ${t} ${esc(((DATA.menuAll || DATA.taskMenu).find(m => m.key === key) || {}).title || key)}</span>`).join('')}</div>`).join('')}
-      </div>
+  <div class="flex flex-col gap-4">
+    <div class="card p-3">
+      <div class="sub text-xs mb-2">누구 설정을 볼까요?</div>
+      <div class="grid gap-2" style="grid-template-columns:repeat(${Math.max(1, kids.length)},1fr)">${kids.map(p => `<button class="btn ${p.id === k.id ? 'btn-main' : 'btn-ghost'}" style="min-height:56px;flex-direction:column;gap:0" data-act="parent-kid" data-id="${p.id}" aria-pressed="${p.id === k.id}">
+        <span class="text-2xl">${p.emoji}</span><span class="text-sm">${esc(p.nickname)}</span>${p.status === 'paused' ? '<span style="font-size:11px;opacity:.75">쉬는 중</span>' : ''}</button>`).join('')}</div>
     </div>
-    <div class="flex flex-col gap-4">
-      <div class="card p-4"><b>🔔 알림 — 누가 무엇을 받나</b>
-        <p class="sub text-xs mt-1">조용한 시간: 돌봄 중(집 기기로는 안 보냄) · 잘 시간(${esc(k.nickname)} ${esc(DATA.bedtime[k.id] || '21:30')}) ~ 07:00 · 밤 22:00 이후 모두</p>
-        <div class="mt-3 text-sm"><b>${esc(k.emoji)} 아이 (거실 아이패드·아이 폰 — ntfy 거실 주제)</b>
-          <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.kid.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
-        <div class="mt-3 text-sm"><b>🧢 엄마·아빠 폰</b>
-          <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.parent.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
-        <button class="btn btn-soft w-full mt-3" data-act="notify-test">📲 알림 시험 보내기 (거실·부모 둘 다)</button>
+    <div class="split">
+      <div class="flex flex-col gap-4">
+        <div class="card p-4"><div class="flex items-center justify-between gap-2"><b>${k.emoji} ${esc(k.nickname)} 상태</b>
+          ${k.status === 'paused' ? `<button class="btn btn-main btn-sm" data-act="kid-start" data-id="${k.id}">▶️ 시작하기</button>` : '<span class="chip" style="background:var(--brand-soft);color:var(--brand)">▶️ 운영 중</span>'}</div>
+          <p class="sub text-sm mt-2">${esc(k.grade || '')} · ⭐ ${DATA.points[k.id] ?? 0}점 · 🔥 연속 ${DATA.streak[k.id] ?? 0}일${mult > 1 ? ` · 💪 적립 ×${mult}` : ''}</p>
+          <p class="sub text-sm mt-1">😴 잘 시간 ${esc((DATA.bedtime || {})[k.id] || '21:30')} 이후엔 알림을 보내지 않아요</p></div>
+        <div class="card p-4"><b>🌱 자립 단계</b><p class="sub text-sm">지금: ${lv.emoji} ${lv.name}</p>
+          <div class="grid grid-cols-4 gap-2 mt-2">${LEVELS.map(l => `<button class="btn btn-sm ${l.n === k.autonomyLevel ? 'btn-main' : 'btn-ghost'}" style="flex-direction:column;min-height:60px;gap:0" data-act="set-level" data-id="${l.n}" data-pid="${k.id}" aria-label="${l.name}"><span class="text-xl">${l.emoji}</span><span class="text-xs">${l.name}</span></button>`).join('')}</div>
+          <p class="sub text-xs mt-2">${k.autonomyLevel < 4 ? `다음 단계(${LEVELS[k.autonomyLevel].name}) 기준: 4주 동안 제시간 시작 80%` : '🏆 가장 높은 단계예요'}</p></div>
+        <div class="card p-4"><b>🔁 요일별 기본 계획</b><p class="sub text-sm">계획을 안 보내거나 승인 전이면 이대로 알려 줘요</p>
+          ${[1, 2, 3, 4, 5].map(w => `<div class="py-2 border-b text-sm" style="border-color:var(--line)"><b>${WEEK[w]}</b> ${((DATA.routine[k.id] || {})[w] || []).map(([key, t, pl]) => `<span class="chip" style="background:var(--bg);color:var(--ink);margin:2px">${pl === 'care' ? '🏫' : '🏠'} ${t} ${esc(((DATA.menuAll || DATA.taskMenu).find(m => m.key === key) || {}).title || key)}</span>`).join('') || '<span class="sub">없음</span>'}</div>`).join('')}
+          <p class="sub text-xs mt-2">✏️ 구글 시트 C_Routine 탭에서 고쳐요 (다음 날부터 반영)</p></div>
       </div>
-      <div class="card p-4"><b>🌱 자립 단계</b><p class="sub text-sm">${esc(k.nickname)}: ${LEVELS[k.autonomyLevel - 1].emoji} ${LEVELS[k.autonomyLevel - 1].name}</p>
-        <div class="grid grid-cols-4 gap-2 mt-2">${LEVELS.map(l => `<button class="btn btn-sm ${l.n === k.autonomyLevel ? 'btn-main' : 'btn-ghost'}" data-act="set-level" data-id="${l.n}" aria-label="${l.name}">${l.emoji}</button>`).join('')}</div>
+      <div class="flex flex-col gap-4">
+        <div class="sub text-xs font-bold" style="margin-bottom:-6px">👨‍👩‍👧‍👦 가족 공통</div>
+        <button class="card p-4 text-left" data-act="kit-guide"><b>📖 부모 가이드</b><div class="sub text-sm mt-1">확인함·계획 승인·상점·시트로 일과 고치기·알림을 그림 카드로 봐요 →</div></button>
+        <div class="card p-4"><b>📋 할 일 메뉴</b><p class="sub text-sm">내용·진도는 적지 않아요. 이름·예상 시간·포인트만</p>
+          ${DATA.taskMenu.map(m => `<div class="flex items-center gap-2 py-2 border-b text-sm" style="border-color:var(--line)"><span>${CAT[m.category].emoji}</span><span class="flex-1 font-bold">${esc(m.title)}${m.noneOk ? ' <span class="chip" style="background:#eef2f7;color:var(--sub)">🙅 없어요 가능</span>' : ''}</span><span class="sub text-xs">${m.est}분 · +${m.points}${m.needCheck ? ' · 확인' : ''}</span></div>`).join('')}
+          <p class="sub text-xs mt-3">✏️ 메뉴·학원은 구글 시트의 C_Menu · C_Academies 탭에서 고쳐요.</p>
+        </div>
+        <div class="card p-4"><b>🔔 알림 — 누가 무엇을 받나</b>
+          <p class="sub text-xs mt-1">조용한 시간: 돌봄 중(집 기기로는 안 보냄) · 아이별 잘 시간 ~ 07:00 · 밤 22:00 이후 모두</p>
+          <div class="mt-3 text-sm"><b>🧒 아이 (거실 아이패드·아이 폰 — ntfy 거실 주제)</b>
+            <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.kid.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
+          <div class="mt-3 text-sm"><b>🧢 엄마·아빠 폰</b>
+            <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.parent.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
+          <button class="btn btn-soft w-full mt-3" data-act="notify-test">📲 알림 시험 보내기 (거실·부모 둘 다)</button>
+        </div>
+        <div class="card p-4"><b>📱 이 기기</b><p class="sub text-sm">지금: ${DEVICE_LABEL[DEVICE.role] || '정하지 않음'}</p><button class="btn btn-ghost w-full mt-2" data-act="open-settings">이 기기 역할 바꾸기</button></div>
       </div>
-      <div class="card p-4"><b>📱 이 기기</b><p class="sub text-sm">지금: ${DEVICE_LABEL[DEVICE.role] || '정하지 않음'}</p><button class="btn btn-ghost w-full mt-2" data-act="open-settings">이 기기 역할 바꾸기</button></div>
     </div>
   </div>`;
 }
