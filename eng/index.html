@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영단어 저금통</title>
+<!-- 홈 화면에 추가했을 때 앱처럼 보이게 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="영단어 저금통">
+<meta name="theme-color" content="#ff6f98">
+<!-- 글꼴: 제목 Jua(둥근 손글씨), 본문 Noto Sans KR, 쓰기 연습 Andika(아이 손글씨 모양 영어) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika&family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 초등·중학생이 매일 10분 여는 다정하고 또렷한 생활 앱
+   IDEA: 돼지 저금통 — 맞힌 단어 = 저금한 동전, 복습 = 다시 꺼내 세어 보기
+   COLOUR and TYPE: 흰 바탕, 저금통 분홍 주색, 금화 노랑 강조 / Jua 제목 + Noto Sans KR 본문
+   LAYOUT: 위 앱바, 가운데 한 열(최대 760px), 아래 탭, 큰 버튼 (폰·아이패드·PC 같은 화면) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b1520);--card:light-dark(#fff4f7,#2a2030);--line:light-dark(#f3d3de,#45344d);--ink:light-dark(#2b1d2b,#f7eef4);--sub:light-dark(#7a6577,#c4b1c1);--pink:#ff6f98;--pinkd:light-dark(#d9487a,#ff8fb0);--gold:#f5b400;--ok:light-dark(#178a52,#4fd18e);--bad:light-dark(#d23b3b,#ff7a7a);--blue:light-dark(#2f7fc4,#7cc0f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,44px)}h2{font-size:26px}h3{font-size:20px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 110px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px max(4vw,14px)}
+.bar .t{flex:1;font-family:Jua,'Noto Sans KR',sans-serif;font-size:21px;color:var(--pinkd)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--card);font-size:14px;white-space:nowrap}
+.demo{font-size:13px;color:var(--sub);text-align:center;margin:6px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:16px;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
+.btn.big{width:100%;min-height:60px;font-size:20px;font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:#3b2a00}
+.btn.sm{padding:6px 14px;font-size:15px;border-radius:12px}
+.btn:disabled{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.muted{color:var(--sub);font-size:14px}
+.center{text-align:center}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center}
+.hero svg{width:100%;height:auto;max-height:240px}
+@media(max-width:560px){.hero{grid-template-columns:1fr}.hero svg{max-height:200px}}
+.big-num{font-family:Jua,'Noto Sans KR',sans-serif;font-size:clamp(40px,9vw,58px);color:var(--pinkd);line-height:1}
+.stages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:96px}
+.stages div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}
+.stages i{display:block;width:70%;border-radius:8px 8px 3px 3px;background:var(--gold);min-height:4px}
+.stages b{font-size:13px;color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+.week span{display:grid;place-items:center;height:38px;border-radius:12px;background:var(--bg);border:1px dashed var(--line)}
+.week span.on{background:var(--gold);border:0;color:#3b2a00;font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px;color:var(--sub)}
+.tabs button .ic{font-size:20px}
+.tabs button.on{color:var(--pinkd);font-weight:700}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.prof button{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.prof .av{font-size:46px;line-height:1}
+.pinbox{display:flex;justify-content:center;gap:14px;margin:18px 0}
+.pinbox i{width:18px;height:18px;border-radius:50%;border:2px solid var(--pinkd)}
+.pinbox i.on{background:var(--pinkd)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:320px;margin:0 auto}
+.pad button{min-height:64px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:26px;font-family:Jua,'Noto Sans KR',sans-serif}
+.inp{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:18px}
+textarea.inp{min-height:150px;font-size:16px}
+.flash{min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border-radius:28px;border:2px solid var(--line);background:var(--card);padding:24px;width:100%}
+.word{font-family:Jua,'Noto Sans KR',sans-serif;font-size:clamp(40px,10vw,64px);line-height:1.05;overflow-wrap:anywhere}
+.mean{font-size:26px;font-weight:700}
+.say{min-width:48px;min-height:48px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:22px}
+.prog{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.opts button{min-height:72px;border-radius:18px;border:2px solid var(--line);background:var(--bg);font-size:19px;font-weight:700;padding:8px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts button.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.fb{margin-top:14px;padding:12px 16px;border-radius:16px;font-weight:700}
+.fb.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.fb.no{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.w{font-weight:700;font-size:18px}
+.dots{display:inline-flex;gap:3px;white-space:nowrap}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--gold)}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.tag.wait{background:var(--gold);color:#3b2a00;border:0}
+.tag.bad{color:var(--bad)}
+details summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center;min-height:44px}
+details summary::-webkit-details-marker{display:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg button{padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.seg button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--sub);font-weight:400}
+td input{width:100%;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+tr.unclear td input{border:2px solid var(--gold)}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stat{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:15px}
+.stat b{white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+.coin{animation:drop 1s ease-in 2 both}
+@keyframes drop{0%{transform:translateY(-60px);opacity:0}30%{opacity:1}80%{transform:translateY(18px);opacity:1}100%{transform:translateY(26px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.coin{animation:none}}
+.oralw{font-family:Jua,'Noto Sans KR',sans-serif;font-size:clamp(44px,11vw,70px)}
+.flash{position:relative;padding-top:64px}
+.corner{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}
+.corner .say{min-width:44px;min-height:44px;width:44px;height:44px;font-size:19px;display:grid;place-items:center}
+.tag.o-ok{color:var(--ok);border-color:var(--ok)}.tag.o-hint{color:var(--blue);border-color:var(--blue)}.tag.o-fail{color:#b86e00;border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.tag.o-no{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.fb.o-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.fb.o-hint{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.fb.o-fail{background:color-mix(in srgb,var(--gold) 20%,transparent);color:light-dark(#8a5300,#ffd36b)}
+.fb.o-no{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.spark{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:100px}
+.spark div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.spark i{display:block;width:80%;border-radius:5px 5px 2px 2px;background:var(--gold);min-height:3px}
+.spark span{font-size:11px;color:var(--sub);height:16px;white-space:nowrap}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--sub);font-size:13px}}
+.passbook{background:light-dark(#fffbea,#2b2614);border-color:var(--gold)}
+
+/* ===== v1.0 실제 앱에서 더한 모양 ===== */
+[hidden]{display:none!important}
+.narrow{max-width:480px}
+.pt{margin:6px 0 4px}
+.bar .ic{min-width:40px;min-height:40px;border-radius:12px;font-size:19px;background:var(--card);border:1px solid var(--line)}
+.bar .who{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.bar .chip{cursor:pointer;min-height:36px}
+@media(max-width:520px){.bar .t{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar{gap:5px;padding-inline:8px}.bar .ic{min-width:36px;min-height:36px;font-size:17px}}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:8px 14px;background:color-mix(in srgb,var(--gold) 22%,var(--bg));border-bottom:1px solid var(--gold);font-size:14px}
+.tabs .ic2{font-size:20px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px;color:var(--sub)}
+.tabs button.on{color:var(--pinkd);font-weight:700}
+.err{color:var(--bad);font-weight:700;text-align:center;margin:10px 0 0}
+.linkcard{width:100%;text-align:left;cursor:pointer;color:inherit}
+.linkcard:hover{border-color:var(--pink)}
+.rel{position:relative}
+.rel>.corner{top:12px;right:12px}
+.pr{padding-right:104px}
+.word.md{font-size:clamp(28px,7vw,40px)}
+.mean.sm{font-size:18px;font-weight:700}
+.mean.big{font-size:clamp(26px,6vw,34px)}
+.say.sm{min-width:40px;min-height:40px;width:40px;height:40px;font-size:17px;display:grid;place-items:center;flex:none}
+.em{font-size:44px;line-height:1}
+.hintline{font-size:clamp(26px,7vw,38px);letter-spacing:.06em;color:var(--pinkd);margin:6px 0;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag.o-pass{color:var(--sub)}
+.fb.o-pass{background:var(--card);color:var(--sub)}
+.right{margin-left:auto;text-align:right;white-space:nowrap}
+.small{font-size:13px}
+.btn.good{background:var(--ok);color:#fff}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+a.btn{text-decoration:none}
+.card.gold{border-color:var(--gold);background:light-dark(#fffbea,#2b2614)}
+.kid.off{opacity:.7}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0}
+.setgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub)}
+select.inp{appearance:auto}
+.wt td:last-child{text-align:center}
+/* 팝업(쓰기·별) */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(30,15,30,.55);display:flex;align-items:flex-end;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 0 0}
+.sheet{background:var(--bg);width:min(720px,100%);max-height:100%;overflow:auto;border-radius:26px 26px 0 0;padding:18px max(4vw,14px) calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+@media(min-width:700px){.modal{align-items:center;padding:20px}.sheet{border-radius:26px}}
+.padhead{padding:8px 0 4px}
+.padhead.rel{padding-right:104px}
+.lines{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.line{display:flex;gap:8px;align-items:center;border:2px dashed var(--line);border-radius:16px;padding:4px 6px;background:light-dark(#fff,#241b29)}
+.line.done{border-style:solid;border-color:var(--ok)}
+.line .ln{flex:none;width:34px;text-align:center;font-size:12px;color:var(--sub);font-weight:700}
+.line.done .ln{color:var(--ok)}
+.line canvas{flex:1;height:84px;touch-action:none;display:block;border-radius:10px;cursor:crosshair}
+@media(min-width:700px){.line canvas{height:96px}}
+.list.card{padding:4px 18px}
+body.busy{cursor:progress}
+body.busy #app button{pointer-events:none}
+</style>
+<!-- 표를 좁은 화면에서 카드처럼: 칸 이름을 자동으로 붙임 -->
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<!-- 화면 확대 돌아오기: 두 번 톡 확대는 막고, 두 손가락 확대는 되지만 손을 떼면 원래 크기로 -->
+<style>html,body{touch-action:manipulation} input,select,textarea{font-size:max(16px,1em)}</style>
+<script>
+(function () {
+  var vv = window.visualViewport, meta = document.querySelector('meta[name=viewport]');
+  if (!vv || !meta) return;
+  var base = meta.getAttribute('content'), timer = 0;
+  function snapBack() {
+    if (vv.scale <= 1.01) return;
+    // 잠깐 "최대 1배"로 바꿨다가 되돌리면 아이폰 사파리가 원래 크기로 돌아옴
+    meta.setAttribute('content', base + ', maximum-scale=1');
+    setTimeout(function () { meta.setAttribute('content', base); }, 400);
+  }
+  document.addEventListener('touchend', function (e) {
+    if (e.touches.length) return;
+    if (e.target && e.target.tagName === 'CANVAS') return; // 쓰기 줄에서는 건드리지 않음
+    clearTimeout(timer); timer = setTimeout(snapBack, 250);
+  }, { passive: true });
+})();
+</script>
+</head>
+<body>
+<!-- 모든 화면은 render.js가 여기에 그림 -->
+<div id="app"><p class="center" style="padding:60px">🐷 저금통을 여는 중…</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="center">이 앱은 자바스크립트가 켜져 있어야 해요.</p></noscript>
+
+<!-- 순서 중요: 공용 부품(시계·초시계·가이드·프로필) → 화면 그리기 → 동작(서버 연결) -->
+<script src="../common/family-kit.js"></script>
+<!-- 공용 아이 프로필(사진·이모지·닉네임) — 한 곳에서 바꾸면 세 앱 모두 -->
+<script src="../common/profile-kit.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+<!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
+<script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
+</body>
+</html>
