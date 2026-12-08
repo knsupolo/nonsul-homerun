@@ -5,8 +5,9 @@
  * - 데이터는 이 기기에만 보관(localStorage). 비밀번호는 저장하지 않음(아무거나 통과)
  */
 const DemoServer = (() => {
-  const KEY = 'nonsul_demo_db_v4';   // v1.3 상점·은행·독서: 구조가 바뀌어 새 이름
+  const KEY = 'nonsul_demo_db_v5';   // v1.7 부모 계정·누가 했는지: 체험 데이터 새로
   let db = null;
+  let ACT = '';   // v1.7 지금 요청한 부모 (dad/mom) — 서버 ACTOR_ 흉내
   const uid = () => Math.random().toString(36).slice(2, 10);
   const clone = o => JSON.parse(JSON.stringify(o));
   const fail = (msg, code) => { const e = new Error(msg); if (code) e.code = code; throw e; };
@@ -43,8 +44,8 @@ const DemoServer = (() => {
       i++;
     }));
     const ws = d.writings;
-    if (ws[2]) ws[2].comment = { praise: '떡볶이 예시 최고!', question: '다른 친구들은 뭘 고를까?', reply: '피자요!', seen: true };
-    if (ws.length) ws[ws.length - 1].comment = { praise: '예시가 진짜 경기 같았어.', question: '그럼 스퀴즈 번트는 어떻게 생각해?', reply: '', seen: false };
+    if (ws[2]) ws[2].comment = { praise: '떡볶이 예시 최고!', question: '다른 친구들은 뭘 고를까?', reply: '피자요!', seen: true, by: 'mom' };
+    if (ws.length) ws[ws.length - 1].comment = { praise: '예시가 진짜 경기 같았어.', question: '그럼 스퀴즈 번트는 어떻게 생각해?', reply: '', seen: false, by: 'dad' };
     // 이번 주에 쓴 마지막 글은 "부모 확인 기다림"으로 (부모 화면에서 인정해 보기)
     const last = ws[ws.length - 1]; if (last && last.date >= mon) last.state = 'pending';
     db = d;
@@ -85,7 +86,7 @@ const DemoServer = (() => {
     let d = Number(delta) || 0; if (!d) return 0;
     const p = Calc.profile(db, pid); const m = (p && p.multiplier) || 1;
     if (d > 0 && !['manual', 'shop', 'bank'].includes(reason) && m !== 1) { d = Math.round(d * m); memo += ` (×${m})`; }
-    db.pointLog.push({ profileId: pid, delta: d, reason, ref, memo, date }); return d;
+    db.pointLog.push({ profileId: pid, delta: d, reason, ref, memo, date, by: ACT }); return d;
   }
   const hasRef = (pid, ref) => db.pointLog.some(r => r.profileId === pid && r.ref === ref);
   const balance = pid => db.pointLog.filter(r => r.profileId === pid).reduce((n, r) => n + r.delta, 0);
@@ -96,7 +97,7 @@ const DemoServer = (() => {
   }
   function history(pid, p) {
     return { profileId: pid, start: p.start, end: p.end, points: db.pointLog.filter(r => r.profileId === pid && r.date >= p.start && r.date <= p.end && r.delta)
-      .map(r => ({ date: r.date, delta: r.delta, reason: r.reason, memo: r.memo })).sort((a, b) => b.date.localeCompare(a.date)) };
+      .map(r => ({ date: r.date, delta: r.delta, reason: r.reason, memo: r.memo, by: r.by || '' })).sort((a, b) => b.date.localeCompare(a.date)) };
   }
   const spendable = pid => balance(pid) - db.orders.filter(o => o.profileId === pid && o.status === 'requested').reduce((n, o) => n + o.cost, 0);
 
@@ -179,8 +180,18 @@ const DemoServer = (() => {
       levelLog: pick(db.levelLog), topics: clone(db.topics), season: clone(db.season), today: todayStr(),
       shop, orders: pick(db.orders), savings: pick(db.savings), bankPlans: clone(DUMMY_BANK),
       books: clone(db.books.filter(b => b.status !== 'rejected' && b.status !== 'hidden' && (!b.forProfiles || b.forProfiles.split(',').some(i => ids.includes(i))))),
-      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids), breakRate: 0.3, pastSeasons: clone(db.pastSeasons || []),
+      reading: pick(db.reading), readingLog: pick(db.readingLog), pointWeeks: pointWeeks(ids), breakRate: 0.3, pastSeasons: clone(db.pastSeasons || []), parents: parentsPub(),
       ...(parent ? { shopAll: clone(db.shop).sort((a, b) => a.sortOrder - b.sortOrder) } : {}) };
+  }
+  /** v1.7 부모 계정 (체험판: 비밀번호는 아무거나) */
+  const PARENTS0 = [{ id: 'dad', name: '아빠', emoji: '👨' }, { id: 'mom', name: '엄마', emoji: '👩' }];
+  const parentsPub = () => clone(db.parents || PARENTS0).map(x => ({ ...x, ownPw: false }));
+  function ensureDefaults(force) {
+    const d = force || !db.defaults ? { kids: {}, season: null, shop: {}, savedAt: todayStr() } : db.defaults;
+    db.profiles.forEach(k => { if (!d.kids[k.id]) d.kids[k.id] = { nickname: k.nickname, emoji: k.emoji, grade: k.grade, goal: k.goal, multiplier: k.multiplier || 1 }; });
+    if (!d.season) d.season = { name: db.season.name, finalWeeks: db.season.finalWeeks, upStreak: db.season.upStreak, rest: db.season.rest };
+    db.shop.forEach(x => { if (d.shop[x.id] === undefined) d.shop[x.id] = x.cost; });
+    db.defaults = d; save(); return clone(d);
   }
   const pub = p => ({ id: p.id, nickname: p.nickname, emoji: p.emoji, color: p.color, grade: p.grade, writingLevel: p.writingLevel, status: p.status, hasPin: p.hasPin });
 
@@ -198,14 +209,18 @@ const DemoServer = (() => {
       return { token: tok('family') };
     },
     login: p => { if ((p.password || '').length < 4) fail('4자 이상 넣어 주세요. (체험판은 아무거나 통과)'); return { token: tok('family') }; },
-    profiles: (p, t) => { need(t, 'family'); return { profiles: db.profiles.map(pub) }; },
+    profiles: (p, t) => { need(t, 'family'); return { profiles: db.profiles.map(pub), parents: parentsPub() }; },
     enterProfile: (p, t) => {
       need(t, 'family'); const pr = Calc.profile(db, p.profileId); if (!pr) fail('프로필을 찾을 수 없어요.');
       if (!pr.hasPin) { if (!/^\d{4}$/.test(p.newPin || '')) return { needPin: true }; db.pins[pr.id] = p.newPin; pr.hasPin = true; save(); return { token: tok('child', pr.id) }; }
       if (p.pin !== db.pins[pr.id]) fail('숫자가 달라요. 다시 눌러 주세요.');
       return { token: tok('child', pr.id) };
     },
-    enterParent: (p, t) => { need(t, 'family'); if ((p.parentPassword || '').length < 4) fail('4자 이상 넣어 주세요.'); return { token: tok('parent') }; },
+    enterParent: (p, t) => { need(t, 'family'); if ((p.parentPassword || '').length < 4) fail('4자 이상 넣어 주세요.');
+      const id = PARENTS0.some(x => x.id === p.parentId) ? p.parentId : ''; return { token: tok('parent', id), parentId: id }; },
+    wParentSave: (p, t) => { need(t, 'parent'); db.parents = db.parents || clone(PARENTS0); const x = db.parents.find(y => y.id === p.id); if (!x) fail('부모 계정을 찾을 수 없어요.');
+      if (p.name !== undefined) x.name = String(p.name).trim().slice(0, 10) || x.name; if (p.emoji !== undefined) x.emoji = String(p.emoji).trim().slice(0, 8) || x.emoji; save(); return parentsPub(); },
+    wDefaultsSave: (p, t) => { need(t, 'parent'); return ensureDefaults(true); },
     logout: () => ({ done: true }),
     wBoot: (p, t) => bootFor([need(t, 'child').pid]),
     wSubmitDraft: (p, t) => {
@@ -232,16 +247,16 @@ const DemoServer = (() => {
     wReply: (p, t) => {
       const pid = need(t, 'child').pid; const w = db.writings.find(x => x.id === p.writingId && x.profileId === pid);
       if (!w || !w.comment) fail('댓글을 찾을 수 없어요.'); if (w.comment.reply) fail('이미 답했어요.');
-      w.comment.reply = String(p.text || '').trim().slice(0, 100); w.comment.seen = true; const pts = addPoints(pid, POINTS.reply, 'reply', w.id, '댓글 답장');
+      w.comment.reply = String(p.text || '').trim().slice(0, 100); w.comment.seen = true; const pw = parentsPub().find(x => x.id === w.comment.by); const pts = addPoints(pid, POINTS.reply, 'reply', w.id, (pw ? pw.name : '부모님') + ' 질문에 답하기');
       const g = award(pid); save(); return { points: pts, ...g };
     },
     wSeen: (p, t) => { const pid = need(t, 'child').pid; const w = db.writings.find(x => x.id === p.writingId && x.profileId === pid); if (w && w.comment) w.comment.seen = true; save(); return { done: true }; },
-    wParentBoot: (p, t) => { need(t, 'parent'); return bootFor(db.profiles.map(x => x.id), true); },
-    wComment: (p, t) => { need(t, 'parent'); const w = db.writings.find(x => x.id === p.writingId); if (!String(p.praise || '').trim()) fail('칭찬 한 줄을 써 주세요.'); w.comment = { praise: p.praise.trim(), question: String(p.question || '').trim(), reply: '', seen: false }; save(); return { done: true }; },
+    wParentBoot: (p, t) => { need(t, 'parent'); return { ...bootFor(db.profiles.map(x => x.id), true), defaults: ensureDefaults(false), me: ACT }; },
+    wComment: (p, t) => { need(t, 'parent'); const w = db.writings.find(x => x.id === p.writingId); if (!String(p.praise || '').trim()) fail('칭찬 한 줄을 써 주세요.'); w.comment = { praise: p.praise.trim(), question: String(p.question || '').trim(), reply: '', seen: false, by: ACT }; save(); return { done: true }; },
     wConfirm: (p, t) => { need(t, 'parent'); const w = db.writings.find(x => x.id === p.writingId);
       if (!w || (w.state !== 'pending' && w.state !== 'rejected')) fail('확인을 기다리는 글이 아니에요.');
       const pid = w.profileId; const nth = db.writings.filter(x => x.profileId === pid && x.state === 'done' && x.date === w.date).length;
-      w.state = 'done'; w.rejectReason = ''; let pts = 0;
+      w.state = 'done'; w.rejectReason = ''; w.confirmedBy = ACT; let pts = 0;
       pts += addPoints(pid, nth ? POINTS.more : POINTS.first, 'writing', w.id, nth ? `글쓰기 (그날 ${nth + 1}번째)` : '글쓰기 (그날 첫 편)');
       if (w.revised) pts += addPoints(pid, POINTS.rewrite, 'rewrite', w.id, '스스로 고쳐 쓰기');
       if (Calc.passed(w) && Object.keys(w.drafts[w.drafts.length - 1].checks).length) pts += addPoints(pid, POINTS.pass, 'writing', 'PASS_' + w.id, '체크 모두 통과');
@@ -250,7 +265,7 @@ const DemoServer = (() => {
         pts += addPoints(pid, POINTS.weekGoal, 'bonus', 'GOAL_' + mon, '주 목표 달성'); bonus.push('🎯 주 목표 달성'); }
       const b = award(pid); const sb = seasonAward(pid); save(); return { points: pts, badges: b.badges, bonus: bonus.concat(sb) }; },
     wReject: (p, t) => { need(t, 'parent'); const w = db.writings.find(x => x.id === p.writingId); if (!w || w.state !== 'pending') fail('확인을 기다리는 글만 돌려보낼 수 있어요.');
-      const r = String(p.reason || '').trim().slice(0, 60); if (!r) fail('아이에게 보여 줄 이유를 한 줄 써 주세요.'); w.state = 'rejected'; w.rejectReason = r; save(); return { done: true }; },
+      const r = String(p.reason || '').trim().slice(0, 60); if (!r) fail('아이에게 보여 줄 이유를 한 줄 써 주세요.'); w.state = 'rejected'; w.rejectReason = r; w.confirmedBy = ACT; save(); return { done: true }; },
     wRest: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); const s = db.season;
       if (p.on) { const used = k.restWeeks.filter(m => m >= mondayOf(s.start) && m <= s.end).length;
         if (!k.restWeeks.includes(p.monday) && used >= s.rest) fail(`이번 시즌 휴식권(${s.rest}장)을 다 썼어요. 시즌 설정에서 늘릴 수 있어요.`);
@@ -263,7 +278,7 @@ const DemoServer = (() => {
         db.pastSeasons = db.pastSeasons || []; if (!db.pastSeasons.some(x => x.id === db.season.id)) db.pastSeasons.push({ ...db.season, kids }); }
       db.season = { name: String(p.name || '시즌').slice(0, 20), start: p.start, end: p.end, id: p.start, finalCount: +p.finalCount || 40, finalWeeks: +p.finalWeeks || 8, upStreak: +p.upStreak || 12, rest: +p.rest || 0 };
       save(); return clone(db.season); },
-    wSetLevel: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); const to = Math.min(6, Math.max(1, p.toLevel)); if (to !== k.writingLevel) { db.levelLog.push({ profileId: k.id, from: k.writingLevel, to, date: todayStr() }); k.writingLevel = to; } save(); return { level: to }; },
+    wSetLevel: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); const to = Math.min(6, Math.max(1, p.toLevel)); if (to !== k.writingLevel) { db.levelLog.push({ profileId: k.id, from: k.writingLevel, to, date: todayStr(), by: ACT }); k.writingLevel = to; } save(); return { level: to }; },
     wUpdateProfile: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); const f = p.fields || {};
       ['nickname', 'emoji', 'grade', 'status'].forEach(x => { if (f[x] !== undefined) k[x] = f[x]; }); if (f.goal) k.goal = +f.goal; if (f.multiplier !== undefined) k.multiplier = Math.min(3, Math.max(0.5, Math.round((+f.multiplier || 1) * 10) / 10)); save(); return { done: true }; },
     wResetPin: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); k.hasPin = false; delete db.pins[k.id]; save(); return { done: true }; },
@@ -282,17 +297,17 @@ const DemoServer = (() => {
       if (o.status === 'requested') o.status = 'cancelled'; else if (o.status === 'useRequested') o.status = 'owned'; else fail('취소할 수 없는 쿠폰이에요.'); save(); return { done: true }; },
     orderDecide: (p, t) => { need(t, 'parent'); const o = db.orders.find(x => x.id === p.orderId); if (!o) fail('주문을 찾을 수 없어요.');
       if (o.status === 'requested') {
-        if (!p.ok) { o.status = 'declined'; save(); return { status: 'declined' }; }
+        if (!p.ok) { o.status = 'declined'; o.decidedBy = ACT; save(); return { status: 'declined' }; }
         if (balance(o.profileId) < o.cost) fail(`아이 점수가 모자라요 (지금 ${balance(o.profileId)}점).`);
-        addPoints(o.profileId, -o.cost, 'shop', 'ORDER_' + o.id, '상점: ' + o.title); o.decided = todayStr();
+        addPoints(o.profileId, -o.cost, 'shop', 'ORDER_' + o.id, '상점: ' + o.title); o.decided = todayStr(); o.decidedBy = ACT;
         const it = db.shop.find(x => x.id === o.shopId) || { qty: 1 };
-        if (o.category === 'theme') { o.status = 'used'; o.used = todayStr(); save(); return { status: 'used', theme: it.theme }; }
+        if (o.category === 'theme') { o.status = 'used'; o.used = todayStr(); o.usedBy = ACT; save(); return { status: 'used', theme: it.theme }; }
         o.status = 'owned';
         if (it.qty > 1) { const one = o.title.replace(/\s*\d+장\s*묶음/, ''); o.title = one; o.note = '묶음 1/' + it.qty;
           for (let i = 1; i < it.qty; i++) db.orders.push({ ...o, id: uid(), cost: 0, kind: 'bundle', note: `묶음 ${i + 1}/${it.qty}` }); }
         save(); return { status: 'owned' };
       }
-      if (o.status === 'useRequested' || (o.status === 'owned' && p.force)) { o.status = p.ok ? 'used' : 'owned'; if (p.ok) o.used = todayStr(); save(); return { status: o.status }; }
+      if (o.status === 'useRequested' || (o.status === 'owned' && p.force)) { o.status = p.ok ? 'used' : 'owned'; if (p.ok) { o.used = todayStr(); o.usedBy = ACT; } save(); return { status: o.status }; }
       fail('이미 처리한 주문이에요.'); },
     shopSave: (p, t) => { need(t, 'parent');
       if (p.category !== undefined && !SHOP_CATS[p.category]) fail('종류를 골라 주세요.');
@@ -315,8 +330,8 @@ const DemoServer = (() => {
     /* ---- v1.3 독서 ---- */
     wBookRequest: (p, t) => { const pid = need(t, 'child').pid; const b = bookRow(p, 'child:' + pid); b.status = 'requested'; b.forProfiles = pid; db.books.push(b); save(); return clone(b); },
     wBookSave: (p, t) => { need(t, 'parent'); if (p.id) { const b = db.books.find(x => x.id === p.id); if (p.hide) b.status = 'hidden'; else Object.assign(b, bookRow({ ...b, ...p }, b.by), { id: b.id, status: 'ok' }); save(); return clone(b); }
-      const b = bookRow(p, 'parent'); b.status = 'ok'; b.forProfiles = Array.isArray(p.forProfiles) ? p.forProfiles.join(',') : (p.forProfiles || ''); db.books.push(b); save(); return clone(b); },
-    wBookDecide: (p, t) => { need(t, 'parent'); const b = db.books.find(x => x.id === p.bookId); if (!b || b.status !== 'requested') fail('신청한 책이 아니에요.'); b.status = p.ok ? 'ok' : 'rejected'; save(); return { done: true }; },
+      const b = bookRow(p, 'parent'); b.status = 'ok'; b.decidedBy = ACT; b.forProfiles = Array.isArray(p.forProfiles) ? p.forProfiles.join(',') : (p.forProfiles || ''); db.books.push(b); save(); return clone(b); },
+    wBookDecide: (p, t) => { need(t, 'parent'); const b = db.books.find(x => x.id === p.bookId); if (!b || b.status !== 'requested') fail('신청한 책이 아니에요.'); b.status = p.ok ? 'ok' : 'rejected'; b.decidedBy = ACT; save(); return { done: true }; },
     wReadStart: (p, t) => { const pid = need(t, 'child').pid; const b = db.books.find(x => x.id === p.bookId); if (!b || b.status !== 'ok') fail('부모님이 고른(승인한) 책만 읽기 시작할 수 있어요.');
       const mine = db.reading.filter(r => r.profileId === pid && ['reading', 'finishing'].includes(r.status));
       if (mine.some(r => r.bookId === b.id)) fail('이미 읽고 있는 책이에요.'); if (mine.length >= 3) fail('한 번에 3권까지 읽을 수 있어요. 한 권을 먼저 끝내요.');
@@ -335,9 +350,9 @@ const DemoServer = (() => {
     wReadDrop: (p, t) => { const pid = need(t, 'child').pid; const r = db.reading.find(x => x.id === p.readingId && x.profileId === pid); if (!r || r.status !== 'reading') fail('읽고 있는 책이 아니에요.');
       Object.assign(r, { status: 'dropped', end: todayStr() }); save(); return { done: true }; },
     wReadConfirm: (p, t) => { need(t, 'parent'); const r = db.reading.find(x => x.id === p.readingId); if (!r || r.status !== 'finishing') fail('확인을 기다리는 책이 아니에요.');
-      if (!p.ok) { r.status = 'reading'; r.end = ''; save(); return { status: 'reading' }; }
-      r.status = 'done'; const b = Read.book(db, r.bookId);
-      const o = { id: uid(), profileId: r.profileId, shopId: '', emoji: '🍪', title: '간식 5,000원 (책 다 읽음)', cost: 0, category: 'gift', kind: 'book', status: 'owned', note: `《${b.title}》`, date: todayStr(), decided: todayStr(), used: '' };
+      if (!p.ok) { r.status = 'reading'; r.end = ''; r.confirmedBy = ACT; save(); return { status: 'reading' }; }
+      r.status = 'done'; r.confirmedBy = ACT; const b = Read.book(db, r.bookId);
+      const o = { id: uid(), profileId: r.profileId, shopId: '', emoji: '🍪', title: '간식 5,000원 (책 다 읽음)', cost: 0, category: 'gift', kind: 'book', status: 'owned', note: `《${b.title}》`, date: todayStr(), decided: todayStr(), used: '', decidedBy: ACT };
       db.orders.push(o); save(); return { status: 'done', order: clone(o) }; },
     wHistory: (p, t) => history(need(t, 'child').pid, p),
     wHistoryAll: (p, t) => { need(t, 'parent'); return history(p.profileId, p); },
@@ -347,6 +362,7 @@ const DemoServer = (() => {
   return {
     async call(action, payload, token) {
       load(); const fn = ACTIONS[action]; if (!fn) fail('알 수 없는 요청: ' + action);
+      const s = String(token || '').split('|'); ACT = s[1] === 'parent' ? (s[2] || '') : '';
       await new Promise(r => setTimeout(r, action === 'wSubmitDraft' ? 1100 : 150)); // 진짜 서버처럼 잠깐 기다림
       return clone(fn(payload || {}, token));
     },

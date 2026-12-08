@@ -205,6 +205,20 @@
     .pt-row b{white-space:nowrap} .pt-row .plus{color:var(--ok)} .pt-row .minus{color:var(--red)}
     .tags{display:flex;flex-wrap:wrap;gap:6px}
     @media(max-width:380px){.tab small{font-size:11px}.tab span{font-size:20px}}
+    /* v1.7 부모 계정 고르기 · 누가 했는지 · 이모지 고르기 · 처음 값 · 테마 */
+    .who-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:14px}
+    .who-btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+    .who-btn span{font-size:34px;line-height:1.1} .who-btn b{font-size:17px} .who-btn.on{border-color:var(--blue);background:var(--rule);box-shadow:0 0 0 3px light-dark(#c9d5ff,#2a3a7a)}
+    .who-tag{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--sub);background:light-dark(#eef1f8,#262b3a);border-radius:999px;padding:1px 8px;white-space:nowrap}
+    .emoji-sel{font-size:18px}
+    .lbl-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .def-btn{min-height:30px;padding:0 8px;border-radius:999px;border:1px dashed var(--line);background:none;color:var(--blue);font:700 12px 'Gothic A1',sans-serif;cursor:pointer;white-space:nowrap}
+    .def-btn[data-act=fieldRedo]{border-style:solid;border-color:var(--gold);color:light-dark(#8a5a00,#ffd36b)}
+    .input.changed{border-color:var(--gold);box-shadow:0 0 0 2px light-dark(#ffe7a3,#4a3a10)}
+    .def-note{color:light-dark(#8a5a00,#ffd36b)!important;margin:2px 0 0}
+    .theme-list{display:grid;gap:8px;margin-top:10px}
+    .theme-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+    .theme-opt.on{border-color:var(--blue);background:var(--rule)}
   </style>
   <!-- 화면 확대 돌아오기 (v1.4): 두 번 톡 확대는 막고, 두 손가락 확대는 되지만 손을 떼면 원래 크기로 -->
   <style>html,body{touch-action:manipulation} input,select,textarea{font-size:max(16px,1em)}</style>
@@ -225,17 +239,23 @@
     }, { passive: true });
   })();
   </script>
+  <script>
+    /* v1.7 화면 테마를 그리기 전에 먼저 적용 (번쩍임 방지). app.js applyTheme와 같은 계산 */
+    (function () { try { var t = JSON.parse(localStorage.getItem('familyTheme') || '{}') || {}, h = new Date().getHours(), d = t.day >= 0 ? t.day : 7, n = t.night >= 0 ? t.night : 19;
+      var v = t.mode === 'light' || t.mode === 'dark' ? t.mode : t.mode === 'time' ? ((d < n ? h >= d && h < n : h >= d || h < n) ? 'light' : 'dark') : '';
+      if (v) document.documentElement.dataset.theme = v; } catch (e) { /* 기본: 기기 설정 */ } })();
+  </script>
 </head>
 <body>
   <div id="app"><p style="padding:24px">불러오는 중…</p></div>
   <!-- 순서 중요: 규칙 → 샘플 → 계산 → 체험 서버 → 화면 → 동작 -->
   <script src="common/family-kit.js"></script>  <!-- 공용 부품: 큰 시계·초시계·가이드 (챙김이·영단어 저금통과 같이 씀) -->
-  <script src="constants.js"></script>
-  <script src="dummy.js"></script>
-  <script src="calc.js"></script>
-  <script src="demo-server.js"></script>
-  <script src="render.js"></script>
-  <script src="app.js"></script>
+  <script src="constants.js?v=1.7"></script>
+  <script src="dummy.js?v=1.7"></script>
+  <script src="calc.js?v=1.7"></script>
+  <script src="demo-server.js?v=1.7"></script>
+  <script src="render.js?v=1.7"></script>
+  <script src="app.js?v=1.7"></script>
   <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
   <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>

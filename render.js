@@ -15,6 +15,20 @@ const badgeById = id => BADGES.find(b => b.id === id);
 const catOf = t => CATEGORIES[t.cat] || { emoji: '✏️', name: '자유' };
 function fmtDate(s) { const [, m, d] = s.split('-'); const w = '일월화수목금토'[new Date(s + 'T00:00').getDay()]; return `${+m}월 ${+d}일 (${w})`; }
 function bar(pct, cls = '') { return `<div class="meter ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`; }
+/** v1.7 누가 했는지: 'mom' → '👩 엄마' (모르면 빈칸) */
+function whoOf(id) { const p = ((STATE.db && STATE.db.parents) || STATE.parents || []).find(x => x.id === id); return p ? `${p.emoji} ${esc(p.name)}` : ''; }
+function whoTag(id, verb) { const w = whoOf(id); return w ? `<span class="who-tag">${w}${verb ? ' ' + verb : ''}</span>` : ''; }
+/** v1.7 이모지 고르기 (목록 화살표 → 동물 이모지). 지금 값이 목록에 없으면 맨 위에 "지금 것"으로 */
+function emojiSelect(id, cur, extra = []) {
+  const list = [...extra, ...ANIMALS]; const has = list.some(([e]) => e === cur);
+  return `<select id="${id}" class="input emoji-sel">${has || !cur ? '' : `<option value="${esc(cur)}" selected>${esc(cur)} 지금 것</option>`}${list.map(([e, n]) => `<option value="${e}" ${e === cur ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select>`;
+}
+/** v1.7 설정 칸 옆 "↺ 처음 값" 버튼 (누르면 "↻ 다시 실행"으로 바뀌어 되돌릴 수 있음). 저장은 아래 저장 버튼으로 */
+function defBtn(inputId, def) {
+  if (def === undefined || def === null || def === '') return '';
+  return `<button type="button" class="def-btn" data-act="fieldDefault" data-for="${inputId}" data-def="${esc(def)}" title="처음 값: ${esc(def)}">↺ 처음 값</button>`;
+}
+function lblRow(text, inputId, def) { return `<span class="lbl-row"><span>${text}</span>${defBtn(inputId, def)}</span>`; }
 function checkIcons(checks) {
   const ks = Object.keys(checks || {}); if (!ks.length) return '<span class="sub">칭찬 받음</span>';
   return ks.map(k => checks[k] ? '✅' : '⬜').join('');
@@ -56,7 +70,7 @@ function renderProfiles() {
       ${p.status === 'paused' ? `<span class="tag">준비 중${CONFIG.DEMO ? ' · 체험 가능' : ''}</span>` : ''}
     </button>`).join('');
   return `<div class="wrap pad">
-    <header class="top"><h1 class="display">누가 칠 차례?</h1><button class="btn btn-ghost" data-act="lockApp" aria-label="잠그기">🔒 잠그기</button></header>
+    <header class="top"><h1 class="display">누가 칠 차례?</h1><div class="top-r"><button class="kit-btn" data-act="themeOpen" aria-label="화면 밝기(테마)">${themeIcon()}</button><button class="btn btn-ghost" data-act="lockApp" aria-label="잠그기">🔒 잠그기</button></div></header>
     <div class="pf-grid">${kids}
       <button class="pf parent" data-act="pickParent"><span class="pf-emoji">🧑‍🏫</span><b>부모</b><span class="sub">인정 · 상점 · 독서</span></button>
     </div>
@@ -78,13 +92,16 @@ function renderPin(p, typed, msg, stage) {
   </div></div>`;
 }
 function renderParentLogin(msg) {
+  const ps = STATE.parents || []; const pick = ps.find(x => x.id === STATE.parentPick) || null;
+  const who = ps.length ? `<div class="who-pick" role="group" aria-label="누가 들어와요?">${ps.map(x => `<button type="button" class="who-btn ${pick && pick.id === x.id ? 'on' : ''}" data-act="pickParentWho" data-id="${x.id}"><span>${esc(x.emoji)}</span><b>${esc(x.name)}</b></button>`).join('')}</div>` : '';
   return `<div class="lock"><div class="lock-card">
-    <div class="pf-emoji big">🧑‍🏫</div><h2 class="display">부모 모드</h2>
-    <p class="sub">공용 아이패드라서 매번 확인해요</p>
-    <form id="parentForm" class="stack-form"><input id="ppw" class="input" type="password" placeholder="부모 비밀번호" required minlength="4">
+    <div class="pf-emoji big">${pick ? esc(pick.emoji) : '🧑‍🏫'}</div><h2 class="display">${pick ? esc(pick.name) + ' 부모 모드' : '부모 모드'}</h2>
+    <p class="sub">${ps.length ? '누가 들어와요? 고르고 비밀번호를 넣어요' : '공용 아이패드라서 매번 확인해요'}</p>${who}
+    <form id="parentForm" class="stack-form"><input id="ppw" class="input" type="password" placeholder="${pick ? esc(pick.name) + ' 비밀번호' : '부모 비밀번호'}" required minlength="4" ${ps.length && !pick ? 'disabled' : ''}>
     <p class="err" role="alert">${esc(msg)}</p>
-    <button class="btn btn-main wide" type="submit">들어가기</button>
+    <button class="btn btn-main wide" type="submit" ${ps.length && !pick ? 'disabled' : ''}>들어가기</button>
     <button class="btn btn-ghost wide" type="button" data-act="backToProfiles">취소</button></form>
+    ${pick && !pick.ownPw && !CONFIG.DEMO ? `<p class="sub small">${esc(pick.name)} 전용 비밀번호를 아직 안 만들었어요. 지금은 원래 부모 비밀번호로 들어가요.</p>` : ''}
   </div></div>`;
 }
 
@@ -106,7 +123,20 @@ function kitIcons(isParent) {
   const run = window.FamilyKit && FamilyKit.timerRunning && FamilyKit.timerRunning() ? ' running' : '';
   return `<span class="kit-row"><button class="kit-btn" data-act="kitGuide" aria-label="${isParent ? '부모 가이드' : '사용법'}">${isParent ? '📖' : '❓'}</button>`
     + `<button class="kit-btn" data-act="kitClock" aria-label="큰 시계">🕐</button>`
-    + (isParent ? '' : `<button class="kit-btn${run}" data-act="kitTimer" aria-label="초시계">⏱</button>`) + '</span>';
+    + (isParent ? '' : `<button class="kit-btn${run}" data-act="kitTimer" aria-label="초시계">⏱</button>`)
+    + `<button class="kit-btn" data-act="themeOpen" aria-label="화면 밝기(테마)">${themeIcon()}</button></span>`;
+}
+/** v1.7 테마 고르기 창 */
+function themeIcon() { const m = themePref().mode; return m === 'light' ? '☀️' : m === 'dark' ? '🌙' : m === 'time' ? '🕖' : '🌓'; }
+function renderTheme() {
+  const t = themePref(); const hours = (sel) => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === sel ? 'selected' : ''}>${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시</option>`).join('');
+  return `<div class="modal-bg" data-act="closeModalBg"><div class="modal" role="dialog" aria-label="화면 테마">
+    <div class="row-sb"><h2 class="display">화면 테마</h2><button class="btn btn-ghost sm" data-act="closeModal" aria-label="닫기">✕</button></div>
+    <p class="sub small">이 기기에만 저장돼요. 지금: ${document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && !matchMedia('(prefers-color-scheme: dark)').matches) ? '☀️ 밝게' : '🌙 어둡게'}</p>
+    <div class="theme-list">${THEME_MODES.map(([k, n, d]) => `<button class="theme-opt ${t.mode === k ? 'on' : ''}" data-act="themeSet" data-mode="${k}"><b>${n}</b><span class="sub small">${d}</span></button>`).join('')}</div>
+    ${t.mode === 'time' ? `<div class="grid2" style="margin-top:12px"><label class="lbl">☀️ 밝아지는 시각<select class="input" data-change="themeDay">${hours(t.day)}</select></label>
+      <label class="lbl">🌙 어두워지는 시각<select class="input" data-change="themeNight">${hours(t.night)}</select></label></div>` : ''}
+  </div></div>`;
 }
 
 /** ===== 그림: 야구장 다이아몬드 위 내 단계 ===== */
@@ -165,7 +195,7 @@ function renderKidHome(p) {
       ${renderHomeExtras(p, reading)}
       ${next ? `<div class="card"><div class="row-sb"><span>다음 뱃지 <b>${next.b.emoji} ${next.b.name}</b></span><span class="sub">${next.left}</span></div>${bar(next.pct, 'gold')}</div>` : ''}
       <div class="mini-row">
-        <button class="card mini" data-act="tab" data-tab="list">💬 아빠 댓글 <b>${unseen}</b>개 새로</button>
+        <button class="card mini" data-act="tab" data-tab="list">💬 부모님 댓글 <b>${unseen}</b>개 새로</button>
         <button class="card mini" data-act="tab" data-tab="shop">🎟️ 내 쿠폰 <b>${owned}</b>장</button>
       </div>
     </div></section>`;
@@ -281,21 +311,21 @@ function renderWritingDetail(w, forParent) {
   const txt = d => L.parts.map(pt => `<p><b class="sub small">${pt.label}</b><br>${esc(d.parts[pt.key] || '')}</p>`).join('');
   const c = w.comment;
   let cm = '';
-  if (c) cm = `<div class="card cmt"><p>💬 <b>아빠</b> ${esc(c.praise)}</p>${c.question ? `<p>❓ ${esc(c.question)}</p>` : ''}
+  if (c) cm = `<div class="card cmt"><p>💬 <b>${whoOf(c.by) || '부모님'}</b> ${esc(c.praise)}</p>${c.question ? `<p>❓ ${esc(c.question)}</p>` : ''}
     ${c.reply ? `<p class="reply">↳ ${esc(c.reply)}</p>` : (!forParent && c.question ? `<form id="replyForm" data-id="${w.id}" class="reply-f"><input class="input" id="replyText" placeholder="한 줄로 답하기 (+2점)" required maxlength="100"><button class="btn btn-main">보내기</button></form>` : '')}</div>`;
   else if (forParent) cm = `<form id="commentForm" data-id="${w.id}" class="stack-form card">
     <label class="lbl">칭찬 한 줄</label><input class="input" id="cPraise" required maxlength="80" placeholder="예) 예시가 진짜 경기 같았어">
     <label class="lbl">질문 하나 (선택)</label><input class="input" id="cQuestion" maxlength="80" placeholder="예) 그럼 스퀴즈 번트는 어떻게 생각해?">
     <button class="btn btn-main">댓글 남기기</button></form>`;
   return `<div class="modal-bg" data-act="closeModalBg"><div class="modal wide-m" role="dialog">
-    <div class="row-sb"><span class="sub small">${fmtDate(w.date)} · ${L.icon} ${L.name} ${STATE_TAG[w.state] || ''}</span><button class="btn btn-ghost sm" data-act="closeModal" aria-label="닫기">✕</button></div>
+    <div class="row-sb"><span class="sub small">${fmtDate(w.date)} · ${L.icon} ${L.name} ${STATE_TAG[w.state] || ''}${w.confirmedBy && w.state !== 'pending' ? ' ' + whoTag(w.confirmedBy) : ''}</span><button class="btn btn-ghost sm" data-act="closeModal" aria-label="닫기">✕</button></div>
     <h2 class="display q">${esc(wq(w))}</h2>
     <div class="compare ${w.drafts.length > 1 ? 'two' : ''}">
       ${w.drafts.length > 1 ? `<div class="paper-box"><h4>처음 글 ${checkIcons(first.checks)}</h4>${txt(first)}</div>` : ''}
       <div class="paper-box final"><h4>${w.drafts.length > 1 ? '고친 글' : '내 글'} ${checkIcons(fin.checks)}</h4>${txt(fin)}</div>
     </div>
     ${fin.hints.length ? `<p class="hint">💡 코치 힌트: ${esc(fin.hints[0])}</p>` : ''}
-    ${w.state === 'rejected' ? `<p class="hint">↩️ 부모님: ${esc(w.rejectReason)} <span class="sub small">(새 글로 다시 도전!)</span></p>` : ''}
+    ${w.state === 'rejected' ? `<p class="hint">↩️ ${whoOf(w.confirmedBy) || '부모님'}: ${esc(w.rejectReason)} <span class="sub small">(새 글로 다시 도전!)</span></p>` : ''}
     ${forParent && (w.state === 'pending' || w.state === 'rejected') ? `<div class="card confirm-box"><h4>이 글을 인정할까요?</h4>
       <p class="sub small">인정하면 그날 첫 편 +${POINTS.first}점 · 2·3번째 +${POINTS.more}점${w.revised ? ' (+고쳐 쓰기 3점)' : ''}, 누적·연속에 들어가요.</p>
       <div class="btn-row"><button class="btn btn-main" data-act="confirmWriting" data-id="${w.id}">✅ 인정</button></div>
@@ -355,7 +385,7 @@ function renderWallet(p) {
   const old = list.filter(o => !['requested', 'owned', 'useRequested'].includes(o.status)).slice(0, 8);
   const wk = Shop.isWeekend();
   const ticket = o => `<div class="ticket ${o.status === 'owned' ? 'owned' : o.status === 'requested' || o.status === 'useRequested' ? 'requested' : 'used'}"><div class="stub"><b>${esc(o.emoji)}</b></div>
-    <div class="tk-body"><b>${esc(o.title)}</b><span class="sub small">${orderFrom(o)} · ${fmtDate(o.date)}</span>
+    <div class="tk-body"><b>${esc(o.title)}</b><span class="sub small">${orderFrom(o)} · ${fmtDate(o.date)}${o.decidedBy && o.status !== 'declined' ? ' · ' + whoOf(o.decidedBy) + (o.kind === 'book' ? ' 확인' : ' 사 줌') : ''}${o.usedBy ? ' · ' + whoOf(o.usedBy) + ' 도장' : ''}</span>
       <span class="tag ${o.status === 'owned' ? 'ok' : ''}">${ORDER_LABEL[o.status] || o.status}</span>
       ${o.status === 'owned' ? `<button class="btn ${wk || CONFIG.DEMO ? 'btn-main' : 'btn-ghost'} sm" data-act="useCoupon" data-id="${o.id}">${wk ? '쿠폰 쓰기' : CONFIG.DEMO ? '쿠폰 쓰기 (체험판은 평일도)' : '주말에 쓸 수 있어요'}</button>${o.category === 'big' ? '<span class="sub small">🎡 방학에 쓰면 더 좋아요</span>' : ''}` : ''}
       ${o.status === 'requested' ? `<button class="btn btn-ghost sm" data-act="cancelOrder" data-id="${o.id}">사기 취소</button>` : ''}
@@ -427,7 +457,7 @@ function renderReading(p) {
       <label>지은이 (몰라도 돼요)<input id="rqAuthor" class="input" maxlength="30"></label><button class="btn btn-ghost">신청하기</button>
       ${reqs.length ? `<p class="sub small">기다리는 중: ${reqs.map(b => esc(b.title)).join(', ')}</p>` : ''}</form>
     ${done.length ? `<h3 class="tier">✅ 다 읽은 책 <span class="sub small">모두 ${st.booksAll}권</span></h3><div class="list">${done.map(r => { const b = Read.book(db, r.bookId);
-      return `<div class="card item"><span class="sub small">${fmtDate(r.start)} ~ ${fmtDate(r.end)} · ${b.pages}쪽</span><b>${esc(b.emoji)} ${esc(b.title)}</b><span class="sub small">💬 ${esc(r.feeling)}</span></div>`; }).join('')}</div>` : ''}`;
+      return `<div class="card item"><span class="sub small">${fmtDate(r.start)} ~ ${fmtDate(r.end)} · ${b.pages}쪽</span><b>${esc(b.emoji)} ${esc(b.title)}</b><span class="sub small">💬 ${esc(r.feeling)}${r.confirmedBy ? ' · ✅ ' + whoOf(r.confirmedBy) + ' 확인' : ''}</span></div>`; }).join('')}</div>` : ''}`;
 }
 
 /** ===== 성장 그래프 (남이 아니라 지난주의 나와 비교) ===== */
@@ -465,7 +495,7 @@ function renderHistory(p, forParent) {
   const tile = (label, val, unit = '') => `<div class="card"><span class="sub small">${label}</span><b class="big-num">${val}<small>${unit}</small></b></div>`;
   const f = STATE.histFilter || 'all';
   const pts = ready ? H.points.filter(r => f === 'all' || (f === 'earn' ? r.delta > 0 && r.reason !== 'bank' : f === 'spend' ? r.reason === 'shop' : r.reason === 'bank')) : [];
-  const ptRows = pts.slice(0, STATE.histMore ? 1000 : 30).map(r => `<div class="pt-row"><span class="sub small">${r.date.slice(5).replace('-', '/')}</span><span>${History.REASON[r.reason] || esc(r.reason)} <span class="sub small">${esc(r.memo)}</span></span><b class="${r.delta > 0 ? 'plus' : 'minus'}">${r.delta > 0 ? '+' : ''}${r.delta.toLocaleString()}</b></div>`).join('');
+  const ptRows = pts.slice(0, STATE.histMore ? 1000 : 30).map(r => `<div class="pt-row"><span class="sub small">${r.date.slice(5).replace('-', '/')}</span><span>${History.REASON[r.reason] || esc(r.reason)} <span class="sub small">${esc(r.memo)}</span>${r.by ? ' ' + whoTag(r.by) : ''}</span><b class="${r.delta > 0 ? 'plus' : 'minus'}">${r.delta > 0 ? '+' : ''}${r.delta.toLocaleString()}</b></div>`).join('');
   const byRows = Object.keys(sum.by).sort((a, b) => sum.by[b] - sum.by[a]).map(k => `<span class="tag">${History.REASON[k] || esc(k)} ${sum.by[k].toLocaleString()}</span>`).join('');
   return `<h2 class="display">🏆 시즌 기록실</h2>
     <label class="lbl">시즌 고르기<select class="input" data-change="histSeason">${opts}</select></label>
@@ -479,7 +509,7 @@ function renderHistory(p, forParent) {
       <div class="card"><h3>🏅 받은 뱃지 <span class="sub small">${sum.badges.length}개</span></h3>
         ${sum.badges.length ? `<div class="tags">${sum.badges.map(b => { const x = badgeById(b.badgeId); return x ? `<span class="tag ok" title="${fmtDate(b.date)}">${x.emoji} ${esc(x.name)} · ${b.date.slice(5).replace('-', '/')}</span>` : ''; }).join('')}</div>` : '<p class="sub">이 시즌에 받은 뱃지가 없어요.</p>'}</div>
       <div class="card"><h3>🛒 산 것·받은 쿠폰 <span class="sub small">${sum.orders.length}개</span></h3>
-        ${sum.orders.length ? sum.orders.map(o => `<div class="pt-row"><span class="sub small">${o.date.slice(5).replace('-', '/')}</span><span>${esc(o.emoji)} ${esc(o.title)} <span class="sub small">${ORDER_LABEL[o.status] || o.status}</span></span><b>${o.cost ? '⭐' + o.cost.toLocaleString() : '🎁'}</b></div>`).join('') : '<p class="sub">이 시즌에 산 것이 없어요.</p>'}</div>
+        ${sum.orders.length ? sum.orders.map(o => `<div class="pt-row"><span class="sub small">${o.date.slice(5).replace('-', '/')}</span><span>${esc(o.emoji)} ${esc(o.title)} <span class="sub small">${ORDER_LABEL[o.status] || o.status}</span>${o.decidedBy ? ' ' + whoTag(o.decidedBy) : ''}</span><b>${o.cost ? '⭐' + o.cost.toLocaleString() : '🎁'}</b></div>`).join('') : '<p class="sub">이 시즌에 산 것이 없어요.</p>'}</div>
       ${sum.books.length ? `<div class="card"><h3>📚 다 읽은 책 <span class="sub small">${sum.books.length}권 · ${sum.pages.toLocaleString()}쪽</span></h3>${sum.books.map(r => { const b = Read.book(db, r.bookId); return `<div class="pt-row"><span class="sub small">${r.end.slice(5).replace('-', '/')}</span><span>${esc(b.emoji)} ${esc(b.title)}</span><b>${b.pages}쪽</b></div>`; }).join('')}</div>` : ''}
     </div>
     <div class="card" style="margin-top:12px"><div class="row-sb"><h3>⭐ 점수 내역</h3>
@@ -496,7 +526,7 @@ function renderParent() {
   const ws = STATE.db.writings.filter(w => w.profileId === kid.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   const writings = ws.length ? ws.map(w => `<button class="card item" data-act="openWritingParent" data-id="${w.id}">
       <span class="sub small">${fmtDate(w.date)}</span><b>${esc(wq(w))}</b>
-      <span class="item-f">${STATE_TAG[w.state] || ''}<span>${checkIcons(w.drafts[w.drafts.length - 1].checks)}</span>${w.revised ? '<span class="tag">🔁 고쳐 씀</span>' : ''}<span class="tag ${w.comment ? '' : 'new'}">${w.comment ? (w.comment.reply ? '💬 아이가 답함' : '💬 댓글 완료') : '💬 댓글 달기'}</span></span></button>`).join('')
+      <span class="item-f">${STATE_TAG[w.state] || ''}<span>${checkIcons(w.drafts[w.drafts.length - 1].checks)}</span>${w.revised ? '<span class="tag">🔁 고쳐 씀</span>' : ''}<span class="tag ${w.comment ? '' : 'new'}">${w.comment ? (w.comment.reply ? '💬 아이가 답함' : '💬 댓글 완료') : '💬 댓글 달기'}${w.comment && w.comment.by ? ' · ' + whoOf(w.comment.by) : ''}</span></span></button>`).join('')
     : '<div class="empty card">아직 쓴 글이 없어요.</div>';
   const kName = id => { const k = STATE.db.profiles.find(x => x.id === id) || {}; return `${k.emoji || ''} ${esc(k.nickname || '')}`; };
   // 상점: 사 달라는 것(requested) + 쓰겠다는 것(useRequested)
@@ -523,8 +553,9 @@ function renderParent() {
   const report = `<table class="rep"><thead><tr><th></th><th>논술</th><th>챙김이</th><th>보너스</th><th>번 점수</th><th>쓴 점수</th><th>은행</th></tr></thead><tbody>${[3, 2, 1, 0].map(k => wkRow(addDays(thisMonR, -7 * k))).join('')}</tbody></table>`;
   const shopAll = STATE.db.shopAll || STATE.db.shop || [];
   const shopRows = shopAll.map(x => `<form class="shop-row ${x.active ? '' : 'dim'}" data-shop="${x.id}"><span>${esc(x.emoji)} ${esc(x.title)}${x.qty > 1 ? ` (${x.qty}장)` : ''}</span>
-      <input class="input sm-in" name="cost" type="number" min="1" max="100000" value="${x.cost}" aria-label="점수"><button class="btn btn-ghost sm">저장</button>
+      <input class="input sm-in" id="sc_${x.id}" name="cost" type="number" min="1" max="100000" value="${x.cost}" aria-label="점수">${defBtnShop(x)}<button class="btn btn-ghost sm">저장</button>
       <button type="button" class="btn btn-ghost sm" data-act="shopToggle" data-id="${x.id}" data-on="${x.active ? '' : '1'}">${x.active ? '내리기' : '올리기'}</button></form>`).join('');
+  function defBtnShop(x) { const d = (STATE.db.defaults || { shop: {} }).shop[x.id]; return d === undefined ? '' : defBtn('sc_' + x.id, d); }
   const catOptsShop = Object.entries(SHOP_CATS).filter(([k]) => k !== 'theme' && k !== 'gift').map(([k, c]) => `<option value="${k}">${c.emoji} ${c.name}</option>`).join('');
   const kidOpts = '<option value="">모든 아이</option>' + STATE.db.profiles.map(k => `<option value="${k.id}">${k.emoji} ${esc(k.nickname)}만</option>`).join('');
   const shelf = (STATE.db.books || []).filter(b => b.status === 'ok');
@@ -543,8 +574,12 @@ function renderParent() {
     return `<button class="btn ${on ? 'btn-main' : 'btn-ghost'} sm" data-act="toggleRest" data-m="${m}" data-on="${on ? '' : '1'}" ${wk.met && !on ? 'disabled' : ''}>${on ? '🛌 ' + label + ' 휴식권 취소' : '🛌 ' + label + ' 휴식권 쓰기'}${wk.met ? ' (목표 달성)' : ` (${wk.n}/${kid.goal}편)`}</button>`; };
   const catOpts = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.emoji} ${c.name}</option>`).join('');
   const lvOpts = sel => LEVELS.map(l => `<option value="${l.lv}" ${l.lv === sel ? 'selected' : ''}>Lv.${l.lv} ${l.name}</option>`).join('');
+  // v1.7 처음 값 (서버가 처음 부모 화면을 열 때 저장해 둔 값)
+  const D = STATE.db.defaults || { kids: {}, season: null, shop: {} }; const dk = D.kids[kid.id] || {}; const dsn = D.season || {};
+  const me = (STATE.db.parents || []).find(x => x.id === STATE.db.me);
+  const shopChanged = shopAll.filter(x => D.shop[x.id] !== undefined && D.shop[x.id] !== x.cost).length;
   return `<header class="kid-top" style="--c:#1b1f2a"><div class="wrap top"><div class="brand"><span class="ball sm"></span><b class="display">부모 모드</b></div>
-    <div class="top-r">${kitIcons(true)}<button class="btn btn-ghost who" data-act="backToProfiles">나가기</button></div></div></header>
+    <div class="top-r">${kitIcons(true)}<button class="btn btn-ghost who" data-act="backToProfiles">${me ? esc(me.emoji) + ' ' + esc(me.name) + ' · ' : ''}나가기</button></div></div></header>
   <main class="wrap pad parent-grid">
     <div class="chips">${chips}</div>
     <section class="card"><h3>✅ 인정 기다리는 글 <span class="sub small">${pending.length}편 · 인정해야 점수·누적·연속에 들어가요</span></h3>${pendHtml}</section>
@@ -567,12 +602,13 @@ function renderParent() {
     <section class="span2"><h3>${kid.emoji} 최근 글 <span class="sub small">눌러서 읽고 칭찬 + 질문 남기기</span></h3><div class="list">${writings}</div></section>
     <section class="card"><h3>👤 ${esc(kid.nickname)} 설정</h3>
       <form id="kidForm" class="stack-form">
-        <div class="grid3"><label>별명<input id="kNick" class="input" value="${esc(kid.nickname)}" maxlength="12"></label>
-        <label>이모지<input id="kEmoji" class="input" value="${esc(kid.emoji)}" maxlength="8"></label>
-        <label>학년<input id="kGrade" class="input" value="${esc(kid.grade)}" maxlength="10"></label></div>
-        <label>주 목표 (편)<input id="kGoal" class="input" type="number" min="1" max="7" value="${kid.goal}"></label>
-        <label>점수 배율 (적립할 때 곱해요 · 부모 조정·상점·은행은 그대로)<input id="kMult" class="input" type="number" min="0.5" max="3" step="0.1" value="${kid.multiplier}"></label>
-        <button class="btn btn-main">설정 저장</button>
+        <div class="grid3"><label>${lblRow('별명', 'kNick', dk.nickname)}<input id="kNick" class="input" value="${esc(kid.nickname)}" maxlength="12"></label>
+        <label>${lblRow('이모지', 'kEmoji', dk.emoji)}${emojiSelect('kEmoji', kid.emoji)}</label>
+        <label>${lblRow('학년', 'kGrade', dk.grade)}<input id="kGrade" class="input" value="${esc(kid.grade)}" maxlength="10"></label></div>
+        <label>${lblRow('주 목표 (편)', 'kGoal', dk.goal)}<input id="kGoal" class="input" type="number" min="1" max="7" value="${kid.goal}"></label>
+        <label>${lblRow('점수 배율 (적립할 때 곱해요 · 부모 조정·상점·은행은 그대로)', 'kMult', dk.multiplier)}<input id="kMult" class="input" type="number" min="0.5" max="3" step="0.1" value="${kid.multiplier}"></label>
+        <p class="def-note sub small" hidden></p>
+        <div class="btn-row"><button class="btn btn-main">설정 저장</button>${dk.nickname !== undefined ? '<button type="button" class="btn btn-ghost sm" data-act="formDefault" data-form="kidForm">↺ 모두 처음 값</button>' : ''}</div>
       </form>
       <div class="btn-row"><button class="btn btn-ghost sm" data-act="toggleStatus">${kid.status === 'paused' ? '▶️ 정식 시작하기' : '⏸️ 잠시 쉬기(준비 중)'}</button>
       <button class="btn btn-ghost sm" data-act="resetPin">🔢 숫자 비밀번호 초기화</button></div></section>
@@ -584,6 +620,7 @@ function renderParent() {
         <div class="grid2"><label>쉬운 단계<select id="tMin" class="input">${lvOpts(1)}</select></label><label>어려운 단계<select id="tMax" class="input">${lvOpts(6)}</select></label></div>
         <button class="btn btn-ghost">주제 저장</button></form></section>
     <section class="card span2"><h3>🏪 상점 상품 <span class="sub small">모든 아이 공통 · 점수 바꾸고 저장 · 안 파는 건 내리기</span></h3>
+      ${shopChanged ? `<div class="btn-row" style="margin-top:0"><button class="btn btn-ghost sm" data-act="shopAllDefault">↺ 바뀐 가격 ${shopChanged}개 모두 처음 값으로 저장</button></div>` : ''}
       <div class="shop-admin">${shopRows}</div>
       <form id="shopAddForm" class="stack-form" style="margin-top:12px"><h4>➕ 새 상품</h4>
         <div class="grid3"><label>이모지<input id="saEmoji" class="input" maxlength="8" value="🎁"></label><label>이름<input id="saTitle" class="input" maxlength="30" required></label><label>점수<input id="saCost" class="input" type="number" min="1" max="100000" required></label></div>
@@ -596,14 +633,25 @@ function renderParent() {
         <button class="btn btn-ghost">책장에 넣기</button></form></section>
     <section class="card"><h3>📅 시즌 설정 <span class="sub small">모든 아이 공통 · 시작 날짜를 바꾸면 새 시즌(보너스 처음부터, 지난 시즌 저축 이자 지급)</span></h3>
       <form id="seasonForm" class="stack-form">
-        <label>시즌 이름<input id="sName" class="input" value="${esc(S.name)}" maxlength="20" placeholder="예) 중1 1학기"></label>
+        <label>${lblRow('시즌 이름', 'sName', dsn.name)}<input id="sName" class="input" value="${esc(S.name)}" maxlength="20" placeholder="예) 중1 1학기"></label>
         <div class="grid2"><label>시작<input id="sStart" class="input" type="date" value="${S.start}"></label><label>끝<input id="sEnd" class="input" type="date" value="${S.end}"></label>
-        <label>MVP: 목표 달성 (주)<input id="sWeeks" class="input" type="number" min="1" max="30" value="${S.finalWeeks}"></label>
-        <label>MVP 보너스: 연속 (주)<input id="sUp" class="input" type="number" min="2" max="30" value="${S.upStreak}"></label>
-        <label>휴식권 (장)<input id="sRest" class="input" type="number" min="0" max="10" value="${S.rest}"></label></div>
-        <button class="btn btn-ghost">시즌 저장</button></form></section>
+        <label>${lblRow('MVP: 목표 달성 (주)', 'sWeeks', dsn.finalWeeks)}<input id="sWeeks" class="input" type="number" min="1" max="30" value="${S.finalWeeks}"></label>
+        <label>${lblRow('MVP 보너스: 연속 (주)', 'sUp', dsn.upStreak)}<input id="sUp" class="input" type="number" min="2" max="30" value="${S.upStreak}"></label>
+        <label>${lblRow('휴식권 (장)', 'sRest', dsn.rest)}<input id="sRest" class="input" type="number" min="0" max="10" value="${S.rest}"></label></div>
+        <p class="def-note sub small" hidden></p>
+        <div class="btn-row"><button class="btn btn-ghost">시즌 저장</button>${dsn.name !== undefined ? '<button type="button" class="btn btn-ghost sm" data-act="formDefault" data-form="seasonForm">↺ 모두 처음 값</button>' : ''}</div></form></section>
+    <section class="card"><h3>👨‍👩 부모 계정 · 화면</h3>
+      ${me ? `<p>지금 들어온 사람: <b>${esc(me.emoji)} ${esc(me.name)}</b> <span class="sub small">· 댓글·인정·상점·독서 확인에 이름이 남아요</span></p>` : `<p class="sub small">누가 들어왔는지 모르는 입장이에요. 나갔다가 아빠·엄마를 골라 다시 들어오면 이름이 남아요.</p>`}
+      <form id="parentMeForm" class="stack-form">${(STATE.db.parents || []).map(x => `<div class="grid2"><label>${x.id === STATE.db.me ? '내 ' : ''}이름<input class="input" data-pname="${x.id}" value="${esc(x.name)}" maxlength="10"></label>
+        <label>이모지${emojiSelect('pe_' + x.id, x.emoji, PARENT_FACES)}</label></div>`).join('')}
+        <button class="btn btn-ghost">부모 이름·이모지 저장</button></form>
+      <div class="btn-row"><button class="btn btn-ghost sm" data-act="themeOpen">${themeIcon()} 화면 테마 (밝게·어둡게·시간 맞춤)</button></div>
+      <h4 style="margin-top:14px">↺ 설정 처음 값</h4>
+      <p class="sub small">아이 설정·시즌·상품 가격 옆 "↺ 처음 값"은 ${D.savedAt ? fmtDate(D.savedAt) + '에 저장한' : '처음'} 값으로 돌려요. 지금 값을 새 기준으로 삼으려면:</p>
+      <button class="btn btn-ghost sm" data-act="defaultsSave">📌 지금 설정을 "처음 값"으로 저장</button></section>
     <section class="card"><h3>🔑 비밀번호 바꾸기</h3>
-      <form id="pwForm" class="stack-form"><select id="pwWhich" class="input"><option value="parent">부모 비밀번호</option><option value="family">가족 비밀번호 (모든 기기 다시 로그인)</option></select>
+      <form id="pwForm" class="stack-form"><select id="pwWhich" class="input"><option value="parent">${me ? `내 비밀번호 (${esc(me.emoji)} ${esc(me.name)})` : '부모 비밀번호'}</option><option value="family">가족 비밀번호 (모든 기기 다시 로그인)</option></select>
+        ${me && !me.ownPw && !CONFIG.DEMO ? `<p class="sub small">${esc(me.name)} 전용 비밀번호가 아직 없어요. "지금 비밀번호"에 원래 부모 비밀번호를 넣고 새로 만들면 그때부터 ${esc(me.name)} 것만 따로 써요.</p>` : ''}
         <input id="cpw" class="input" type="password" required placeholder="지금 비밀번호" autocomplete="current-password">
         <input id="npw1" class="input" type="password" required placeholder="새 비밀번호" autocomplete="new-password">
         <input id="npw2" class="input" type="password" required placeholder="새 비밀번호 한 번 더" autocomplete="new-password">

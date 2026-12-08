@@ -1,5 +1,5 @@
 /**
- * 논술홈런 — 앱 동작 (app.js) v1.3 (⭐ 우리집 상점·별 은행·📚 독서 기록, 챙김이와 점수 합산)
+ * 논술홈런 — 앱 동작 (app.js) v1.7 (👨👩 아빠·엄마 부모 계정, 이모지 고르기, 설정 처음 값, 밝은·어두운 테마, 10분 자동 나가기)
  * - 섹션: CONFIG / STATE / STORAGE / API / 계산 연결 / 흐름(잠금·프로필·쓰기·부모) / RENDER 연결 / EVENTS
  * - CONFIG.GAS_URL이 비어 있으면 체험판(demo-server.js), 채우면 진짜 서버(Code.gs)와 통신
  * - 입장권 3종: 가족(기기에 기억) → 아이(PIN) / 부모(부모 비밀번호). 아이·부모 입장권은 기기에 저장하지 않음
@@ -12,7 +12,8 @@ const CONFIG = {
   TOKEN_KEY: 'nonsul_token',         // 가족 입장권 보관 이름
   DRAFT_KEY: 'nonsul_draft_',        // 쓰다 만 글(초안) 보관 이름 + 프로필 id
   SEEN_KEY: 'nonsul_seen_or_',       // 이미 알려 준 쿠폰(주문) id 목록 + 프로필 id (새 쿠폰 알림용)
-  IDLE_MS: 3 * 60 * 1000,            // 3분 동안 아무것도 안 누르면 프로필 고르기로 (형제끼리 못 보게)
+  IDLE_MS: 10 * 60 * 1000,           // v1.7: 10분 동안 아무것도 안 누르면 프로필 고르기로 (형제끼리 못 보게)
+  PARENT_PICK_KEY: 'nonsul_parent_pick',   // 이 기기에서 마지막으로 고른 부모 (아빠/엄마)
   TIMEOUT: 30000, AI_TIMEOUT: 60000,
 };
 CONFIG.DEMO = !CONFIG.GAS_URL;
@@ -22,6 +23,7 @@ const STATE = {
   familyToken: '', roleToken: '', role: '',   // role: child / parent
   view: 'loading', lockMode: 'login', lockMsg: '',
   profiles: [],            // 프로필 고르기용 (공개 정보만)
+  parents: [], parentPick: '',   // v1.7 부모 계정 목록 [{id,name,emoji,ownPw}] + 로그인 때 고른 사람
   db: null,                // 지금 보는 데이터 {profiles, writings, badgeLog, coupons, levelLog, topics}
   topics: [],
   profileId: '', tab: 'home', parentKid: '',
@@ -118,7 +120,7 @@ async function boot() {
   }
 }
 async function showProfiles(soft) {
-  const r = await api('profiles'); STATE.profiles = r.profiles;
+  const r = await api('profiles'); STATE.profiles = r.profiles; STATE.parents = r.parents || [];
   if (soft && STATE.view !== 'profiles') return;   // 그사이 아이가 벌써 프로필을 눌렀으면 화면을 되돌리지 않음
   STATE.view = 'profiles'; STATE.modal = ''; render();
 }
@@ -226,10 +228,13 @@ function finishWrite() {
 /** ===== 부모 ===== */
 function onParentSubmit(e) {
   e.preventDefault();
+  if (STATE.parents.length && !STATE.parentPick) { STATE.parentMsg = '아빠·엄마 중 누구인지 먼저 골라 주세요.'; return render(); }
   const pw = document.getElementById('ppw').value; // 화면이 다시 그려지기 전에 꺼내 둠
   run('확인 중…', async () => {
     try {
-      const r = await api('enterParent', { parentPassword: pw });
+      const parentId = STATE.parentPick || undefined;
+      const r = await api('enterParent', { parentPassword: pw, parentId });
+      if (parentId) setItem(CONFIG.PARENT_PICK_KEY, parentId);
       STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(); STATE.view = 'parent'; STATE.parentMsg = ''; firstGuide();
     } catch (err) { if (err.code) throw err; STATE.parentMsg = err.message; }
   });
@@ -291,6 +296,8 @@ const PARENT_GUIDE = { key: 'nonsul-parent', title: '부모 가이드', cards: [
   { emoji: '📚', title: '책장과 다 읽음', text: '책장에 추천 책을 넣고(누구에게 고르기), 아이 신청 책을 승인해요. 다 읽음을 확인하면 🍪 5,000원 쿠폰이 자동으로 가요.' },
   { emoji: '📊', title: '점수 리포트', text: '최근 4주 번 점수·쓴 점수를 보고 2주마다 상품 가격을 조정해요. 특별한 일은 점수 조정으로 더하거나 빼요(배율 없음).' },
   { emoji: '🛌', title: '휴식권·쉬기', text: '아프거나 바쁜 주는 휴식권으로 연속을 지켜 줘요. 길게 쉴 때는 아이 설정에서 ⏸️ 잠시 쉬기.' },
+  { emoji: '👨‍👩', title: '아빠·엄마 따로 들어오기', text: '부모 모드에 들어올 때 아빠·엄마를 골라요. 댓글·인정·상점·독서 확인에 누가 했는지 이름이 남아요. 각자 비밀번호는 아래 "비밀번호 바꾸기"에서 만들어요.' },
+  { emoji: '↺', title: '처음 값·테마', text: '설정 칸 옆 "↺ 처음 값"을 누르면 처음 설정으로 바뀌고, "↻ 다시 실행"으로 바로 되돌릴 수 있어요. 저장을 눌러야 적용돼요. 🌓 버튼으로 밝은·어두운·시간 맞춤 테마를 골라요.' },
   { emoji: '📅', title: '시즌(학기) 바꾸기', text: '새 학기에 시즌 설정의 시작·끝 날짜를 바꾸면 보너스가 처음부터 다시 시작되고, 지난 시즌은 🏆 시즌 기록실에 남아요. 학년은 아이 설정에서 올려요.' },
 ] };
 function firstGuide() {   // 처음 한 번만 자동으로
@@ -317,13 +324,64 @@ setInterval(() => {
 let toastTimer = 0;
 function toast(msg) { STATE.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { STATE.toast = ''; const t = document.querySelector('.toast'); if (t) t.remove(); }, 3000); }
 
+/** ===== v1.7 화면 테마 (기기마다 localStorage 'familyTheme') =====
+ * mode: system(기기 설정) / time(시간 맞춤: day시~night시 밝게) / light / dark
+ * index.html 머리에도 같은 계산이 있어 처음 켤 때 번쩍이지 않음 */
+function themePref() {
+  let t = {}; try { t = JSON.parse(localStorage.getItem(THEME_KEY) || '{}') || {}; } catch (e) { t = {}; }
+  return { mode: ['system', 'time', 'light', 'dark'].includes(t.mode) ? t.mode : 'system', day: Number.isInteger(t.day) ? t.day : 7, night: Number.isInteger(t.night) ? t.night : 19 };
+}
+function applyTheme() {
+  const t = themePref(); const h = new Date().getHours();
+  const v = t.mode === 'light' || t.mode === 'dark' ? t.mode : t.mode === 'time' ? ((t.day < t.night ? h >= t.day && h < t.night : h >= t.day || h < t.night) ? 'light' : 'dark') : '';
+  if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+}
+function setTheme(patch) { try { localStorage.setItem(THEME_KEY, JSON.stringify(Object.assign(themePref(), patch))); } catch (e) { /* 저장 못 해도 이번엔 적용 */ } applyTheme(); }
+setInterval(applyTheme, 60000);   // 시간 맞춤: 1분마다 확인
+/** ===== v1.7 설정 처음 값 ===== */
+function fieldDefault(btn, quiet) {
+  const input = document.getElementById(btn.dataset.for); if (!input) return false;
+  const def = btn.dataset.def; if (String(input.value) === String(def)) { if (!quiet) defNote(input.form, '이미 처음 값이에요.'); return false; }
+  if (input.tagName === 'SELECT' && ![...input.options].some(o => o.value === def)) input.insertAdjacentHTML('afterbegin', `<option value="${esc(def)}">${esc(def)}</option>`);
+  btn.dataset.prev = input.value; input.value = def; input.classList.add('changed');
+  btn.dataset.act = 'fieldRedo'; btn.textContent = '↻ 다시 실행'; btn.title = '바꾸기 전 값(' + btn.dataset.prev + ')으로 되돌리기';
+  if (!quiet) defNote(input.form, `↺ 처음 값(${def})으로 바꿨어요. 저장을 눌러야 적용돼요.`);
+  return true;
+}
+function fieldRedo(btn) {
+  const input = document.getElementById(btn.dataset.for); if (!input) return;
+  input.value = btn.dataset.prev; input.classList.remove('changed');
+  btn.dataset.act = 'fieldDefault'; btn.textContent = '↺ 처음 값'; btn.title = '처음 값: ' + btn.dataset.def;
+  defNote(input.form, '↻ 바꾸기 전 값으로 되돌렸어요.');
+}
+function defNote(form, msg) {   // 알림(toast)은 화면을 다시 그려 입력 칸이 원래대로 돌아가므로, 폼 안에 글로 보여 줌
+  const n = form && form.querySelector('.def-note'); if (n) { n.textContent = msg; n.hidden = false; } else if (form && form.dataset.shop) form.querySelector('input').title = msg;
+}
+
 /** ===== EVENTS ===== */
 const byId = (arr, id) => (arr || []).find(x => x.id === id);
 const ACTIONS = {
   retry: () => boot(),
   lockApp: () => lockApp(),
   pickProfile: el => pickProfile(el.dataset.id),
-  pickParent: () => { STATE.parentMsg = ''; STATE.view = 'parentLogin'; render(); },
+  pickParent: () => { const last = getItem(CONFIG.PARENT_PICK_KEY); STATE.parentPick = STATE.parents.some(x => x.id === last) ? last : '';
+    STATE.parentMsg = ''; STATE.view = 'parentLogin'; render(); const i = document.getElementById('ppw'); if (i && !i.disabled) i.focus(); },
+  pickParentWho: el => { STATE.parentPick = el.dataset.id; STATE.parentMsg = ''; render(); const i = document.getElementById('ppw'); if (i) i.focus(); },
+  /* v1.7 테마 */
+  themeOpen: () => { STATE.modal = renderTheme(); render(); },
+  themeSet: el => { setTheme({ mode: el.dataset.mode }); STATE.modal = renderTheme(); render(); },
+  /* v1.7 설정 처음 값: 입력 칸만 바꾸고(저장 전), 같은 버튼이 "↻ 다시 실행"이 되어 바로 되돌릴 수 있음 */
+  fieldDefault: el => fieldDefault(el),
+  fieldRedo: el => fieldRedo(el),
+  formDefault: el => { const f = document.getElementById(el.dataset.form); if (!f) return;
+    let n = 0; f.querySelectorAll('[data-act="fieldDefault"]').forEach(b => { if (fieldDefault(b, true)) n++; });
+    defNote(f, n ? `↺ ${n}칸을 처음 값으로 바꿨어요. 저장을 눌러야 적용돼요. (칸마다 ↻ 다시 실행으로 되돌리기)` : '이미 모두 처음 값이에요.'); },
+  shopAllDefault: () => run('가격 되돌리는 중…', async () => {
+    const D = STATE.db.defaults || { shop: {} }; const list = (STATE.db.shopAll || []).filter(x => D.shop[x.id] !== undefined && D.shop[x.id] !== x.cost);
+    for (const x of list) await api('shopSave', { id: x.id, cost: D.shop[x.id] });
+    await loadParent(); toast(`상품 ${list.length}개 가격을 처음 값으로 돌렸어요.`); }),
+  defaultsSave: el => { if (!el.dataset.yes) { STATE.modal = renderAsk('지금 설정을 처음 값으로?', '아이 설정·시즌·상품 가격의 지금 값이 새 "처음 값"이 돼요. 예전 처음 값은 사라져요.', 'defaultsSave', '', '네, 저장'); return render(); }
+    STATE.modal = ''; parentDo('저장 중…', 'wDefaultsSave', {}, '지금 설정을 "처음 값"으로 저장했어요.'); },
   pinKey: el => onPinKey(el.dataset.k),
   backToProfiles: () => dropRole(),
   tab: el => { if (STATE.write && STATE.tab === 'write') saveDraft(STATE.profileId, STATE.write); STATE.tab = el.dataset.tab; render(); window.scrollTo(0, 0); },
@@ -435,6 +493,10 @@ document.addEventListener('submit', e => {
   if (f.id === 'kidForm') {
     return parentDo('저장 중…', 'wUpdateProfile', { profileId: STATE.parentKid, fields: { nickname: val('kNick'), emoji: val('kEmoji'), grade: val('kGrade'), goal: val('kGoal'), multiplier: val('kMult') } }, '아이 설정을 저장했어요.');
   }
+  if (f.id === 'parentMeForm') {   // v1.7 부모 이름·이모지 (둘 다 저장)
+    const rows = (STATE.db.parents || []).map(x => ({ id: x.id, name: (f.querySelector(`[data-pname="${x.id}"]`) || {}).value, emoji: val('pe_' + x.id) }));
+    return run('저장 중…', async () => { for (const r of rows) await api('wParentSave', r); await loadParent(); STATE.parents = STATE.db.parents || STATE.parents; toast('부모 이름·이모지를 저장했어요.'); });
+  }
   if (f.id === 'adjForm') {
     const delta = Number(val('adjDelta')); if (!delta) return toast('더하거나 뺄 점수를 써 주세요.');
     return parentDo('저장 중…', 'wAdjustPoints', { profileId: STATE.parentKid, delta, memo: val('adjMemo') || '부모 조정' }, `점수를 ${delta > 0 ? '+' : ''}${delta} 조정했어요.`);
@@ -482,12 +544,14 @@ document.addEventListener('submit', e => {
     return run('바꾸는 중…', async () => {
       const r = await api('changePassword', body);
       if (r.relogin) { lockApp(); toast('가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요.'); }
-      else toast('부모 비밀번호를 바꿨어요.');
+      else { const me = (STATE.db.parents || []).find(x => x.id === STATE.db.me); toast(me ? `${me.name} 비밀번호를 바꿨어요. 다음부터 ${me.name}은(는) 새 비밀번호로 들어와요.` : '부모 비밀번호를 바꿨어요.'); }
     });
   }
 });
 document.addEventListener('change', e => {   // v1.4 시즌 기록실: 시즌 고르기
-  const t = e.target; if (!t.dataset || t.dataset.change !== 'histSeason') return;
+  const t = e.target; if (!t.dataset) return;
+  if (t.dataset.change === 'themeDay' || t.dataset.change === 'themeNight') { setTheme(t.dataset.change === 'themeDay' ? { day: +t.value } : { night: +t.value }); STATE.modal = renderTheme(); return render(); }
+  if (t.dataset.change !== 'histSeason') return;
   STATE.histSeason = t.value; STATE.histMore = false; render();
 });
 document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 그리고 초안 저장 (전체를 다시 그리면 커서가 튐)
@@ -496,12 +560,12 @@ document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 �
   const box = document.getElementById('countBox'); if (box) box.outerHTML = renderCount(STATE.write);
 });
 
-/** 3분 동안 아무것도 안 누르면 프로필 고르기로 (초안은 이미 저장되어 있음) */
+/** 10분 동안 아무것도 안 누르면 프로필 고르기로 (초안은 이미 저장되어 있음) */
 let idleTimer = 0;
 function resetIdle() {
   clearTimeout(idleTimer);
   if (window.FamilyKit && FamilyKit.isOpen()) return;   // 🕐 시계·⏱ 초시계·가이드를 보는 동안은 자동으로 나가지 않음
-  idleTimer = setTimeout(() => { if (STATE.roleToken) { dropRole(); toast('3분 동안 쉬어서 자동으로 나갔어요.'); } }, CONFIG.IDLE_MS);
+  idleTimer = setTimeout(() => { if (STATE.roleToken) { dropRole(); toast('10분 동안 쉬어서 자동으로 나갔어요.'); } }, CONFIG.IDLE_MS);
 }
 document.addEventListener('familykit:open', () => clearTimeout(idleTimer));
 document.addEventListener('familykit:close', () => { resetIdle(); render(); });   // 초시계 도는 중 표시 새로
