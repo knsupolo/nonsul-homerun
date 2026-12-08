@@ -117,7 +117,7 @@ function renderKiosk() {
 function kioskTodayStrip() {
   const tmr = addDays(1);
   const first = DATA.profiles.find(p => p.role === 'child' && p.status === 'active');
-  const sup = first ? ((bagTask(first.id) || {}).items || []) : []; // 직접 적은 가방 목록
+  const sup = first ? ((bagTask(first.id) || {}).items || []).filter(x => !x.s) : []; // 직접 적은 가방 목록
   const ev = DATA.events.filter(e => e.end >= ymd(new Date())).slice(0, 2);
   return `<div class="flex flex-wrap gap-2 mt-5">
     <span class="chip" style="background:var(--sun-soft);color:#7a5600;font-size:14px;padding:6px 12px">🎒 내일 가방 ${sup.length ? sup.length + '개' : '아직 안 적음'}</span>
@@ -280,7 +280,7 @@ function academyLine(x) {
 function tomorrowMini(pid) {
   const tmr = addDays(1);
   const ev = DATA.events.filter(e => e.start <= ymd(tmr) && e.end >= ymd(tmr));
-  const bag = (bagTask(pid) || {}).items || [];
+  const bag = ((bagTask(pid) || {}).items || []).filter(x => !x.s);
   return `<div class="card p-4">
     <div class="flex justify-between items-center"><b>내일 ${korDate(tmr)}</b><button class="btn btn-soft btn-sm" data-act="tab" data-id="week">주간 플래너</button></div>
     <p class="mt-2 text-sm">🕒 ${esc(DATA.dayInfo.tomorrow)}</p>
@@ -432,13 +432,13 @@ function noticeCard(pid, parent) {
       ${n.memo ? `<p class="text-sm mt-2">📝 ${esc(n.memo)}</p>` : ''}`).join('') || '<p class="sub text-sm mt-2">아직 올린 안내가 없어요</p>'}
   </div>`;
 }
-function supplyCheckCard(pid) { // v1.2.1: 자동 준비물 목록 대신, 아이·부모가 직접 적은 가방 목록
-  const t = bagTask(pid), items = t ? (t.items || []) : [];
-  const n = items.filter(x => x.ok).length;
+function supplyCheckCard(pid) { // v1.2.1: 아이가 직접 적은 가방 목록 (추천은 눌러야 들어감)
+  const t = bagTask(pid), mine = t ? (t.items || []).filter(x => !x.s) : [];
+  const n = mine.filter(x => x.ok).length;
   return `<div class="card p-4">
-    <div class="flex justify-between items-baseline"><b>🎒 내일 가방 싸기</b>${items.length ? `<span class="display text-xl" style="color:var(--brand)">${n}/${items.length}</span>` : ''}</div>
+    <div class="flex justify-between items-baseline"><b>🎒 내일 가방 싸기</b>${mine.length ? `<span class="display text-xl" style="color:var(--brand)">${n}/${mine.length}</span>` : ''}</div>
     <p class="sub text-sm mb-3">챙길 것만 직접 적고, 가방에 넣으면 ✅ 눌러요</p>
-    ${t ? `<div class="flex flex-wrap gap-2">${items.map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 적은 게 없어요</span>'}</div>
+    ${t ? `<div class="flex flex-wrap gap-2">${bagChips(t)}</div>
       <button class="btn btn-main w-full mt-3" data-act="task-open" data-id="${t.id}">✏️ 적고 체크하기</button>`
       : '<p class="sub text-sm">오늘은 가방 싸기 할 일이 없어요 🙌</p>'}
   </div>`;
@@ -650,11 +650,11 @@ function reflectModal() {
   </form>`);
 }
 // 이 기기 역할: kiosk(거실) / parent(부모 폰) / 아이 프로필 id(아이 폰)
-const DEVICE_BASE = { kiosk: '🏠 거실 아이패드 (모두 함께)', parent: '🧢 부모 폰' };
+const DEVICE_BASE = { kiosk: '🏠 거실 아이패드 (모두 함께)', parent: '🧢 부모 폰', other: '💻 기타 (학교 컴퓨터·가끔 쓰는 기기)' };
 function deviceLabels() { const o = Object.assign({}, DEVICE_BASE); DATA.profiles.filter(p => p.role === 'child').forEach(p => { o[p.id] = `${p.emoji} ${p.nickname} 폰·기기`; }); return o; }
 const DEVICE_LABEL = new Proxy({}, { get: (t, k) => deviceLabels()[k] });
 function deviceModal() {
-  return modalHtml(`<h3 class="display text-2xl">이 기기는 누구 거예요?</h3><p class="sub text-sm">기기마다 한 번만 정하면 다음부터 바로 맞는 화면이 열려요.</p>
+  return modalHtml(`<h3 class="display text-2xl">이 기기는 누구 거예요?</h3><p class="sub text-sm">기기마다 한 번만 정하면 다음부터 맞는 첫 화면이 열려요. 거실 아이패드는 3분 동안 안 누르면 처음 화면으로 돌아가고, 아이 폰은 그 아이 숫자 칸, 부모 폰은 부모 비밀번호 칸이 바로 열려요. 그 밖의 기기는 '기타'를 고르세요.</p>
   <div class="flex flex-col gap-2 mt-3">${Object.entries(deviceLabels()).map(([k, l]) => `<button class="btn ${DEVICE.role === k ? 'btn-main' : 'btn-ghost'}" style="justify-content:flex-start;min-height:54px" data-act="set-device" data-id="${k}">${l}</button>`).join('')}</div>
   <button class="btn btn-ghost w-full mt-4" data-act="lock-now">🔒 이 기기 잠그기</button>
   <button class="btn btn-ghost w-full mt-2" data-act="close-modal">닫기</button>`);
@@ -835,30 +835,50 @@ function bagSuggest(pid) { // 내일 챙길 것 추천 (매일·매주·학교 �
   const ds = (DATA.dayInfo && DATA.dayInfo.tomorrowDate) || (DATA.dayInfoBy && DATA.dayInfoBy[pid] && DATA.dayInfoBy[pid].tomorrowDate) || ymd(addDays(1));
   return suppliesFor(pid, ds).map(x => x.item);
 }
-function bagModal() {
+function bagModal() { // 아이: 내가 적은 것 + 추천(부모님·학교 안내)은 눌러야 들어감 / 부모: 추천만 적음
   const b = STATE.bag, kid = DATA.profiles.find(x => x.id === b.pid) || {};
-  const have = b.items.map(x => x.t);
-  const sug = bagSuggest(b.pid).filter(t => !have.includes(t));
-  const done = b.items.filter(x => x.ok).length;
-  return modalHtml(`
-    <h2 class="display text-2xl">🎒 ${b.parent ? esc(kid.nickname) + ' ' : ''}내일 가방 챙기기</h2>
-    <p class="sub text-sm mt-1">${b.parent ? '챙길 것을 적어 주세요. 아이 화면 가방 목록에 바로 보여요.' : '챙길 것을 적고, 가방에 넣으면 하나씩 눌러 ✅'}</p>
-    <div class="flex flex-col gap-2 mt-3">${b.items.map((x, i) => `<div class="flex items-center gap-2 p-2 rounded-xl" style="background:${x.ok ? 'var(--brand-soft)' : 'var(--bg)'}">
-      <button class="btn btn-sm ${x.ok ? 'btn-main' : 'btn-ghost'}" style="min-width:48px" data-act="bag-check" data-id="${i}" aria-pressed="${x.ok}">${x.ok ? '✅' : '⬜'}</button>
+  const all = b.items.map((x, i) => Object.assign({ i }, x));
+  const mine = all.filter(x => !x.s), pSug = all.filter(x => x.s);
+  const school = bagSuggest(b.pid).filter(t => !b.items.some(x => x.t === t));
+  const done = mine.filter(x => x.ok).length;
+  const chip = (t, label) => `<button class="chip" style="background:#fff;border:1px solid var(--line);cursor:pointer" data-act="bag-sug" data-id="${esc(t)}">+ ${esc(label || t)}</button>`;
+  const row = x => `<div class="flex items-center gap-2 p-2 rounded-xl" style="background:${x.ok ? 'var(--brand-soft)' : 'var(--bg)'}">
+      <button class="btn btn-sm ${x.ok ? 'btn-main' : 'btn-ghost'}" style="min-width:48px" data-act="bag-check" data-id="${x.i}" aria-pressed="${x.ok}">${x.ok ? '✅' : '⬜'}</button>
       <span class="flex-1 font-bold" style="${x.ok ? 'text-decoration:line-through;opacity:.7' : ''}">${esc(x.t)}</span>
-      <button class="btn btn-ghost btn-sm" data-act="bag-del" data-id="${i}" aria-label="${esc(x.t)} 지우기">✕</button></div>`).join('') || '<div class="sub text-sm">아직 적은 게 없어요</div>'}</div>
+      <button class="btn btn-ghost btn-sm" data-act="bag-del" data-id="${x.i}" aria-label="${esc(x.t)} 지우기">✕</button></div>`;
+  if (b.parent) return modalHtml(`
+    <h2 class="display text-2xl">🎒 ${esc(kid.nickname)} 가방 추천하기</h2>
+    <p class="sub text-sm mt-1">여기 적은 건 <b>추천</b>으로 가요. 아이가 확인하고 눌러야 아이 가방 목록에 들어가요.</p>
+    <div class="sub text-xs mt-3">아이가 적은 것</div>
+    <div class="flex flex-wrap gap-2 mt-1">${mine.map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 없어요</span>'}</div>
+    <div class="sub text-xs mt-3">🧢 부모님 추천</div>
+    <div class="flex flex-wrap gap-2 mt-1">${pSug.map(x => `<span class="chip" style="background:var(--sun-soft);border:1px solid var(--line)">${esc(x.t)} <button data-act="bag-del" data-id="${x.i}" aria-label="${esc(x.t)} 빼기" style="margin-left:4px">✕</button></span>`).join('') || '<span class="sub text-sm">아직 없어요</span>'}</div>
+    <form data-form="bag-add" class="flex gap-2 mt-3"><input name="item" maxlength="20" placeholder="예: 리코더, 실내화" class="input flex-1" autocomplete="off"><button class="btn btn-soft">+ 추천</button></form>
+    ${school.length ? `<div class="sub text-xs mt-3">📌 학교 안내·매일 챙길 것</div><div class="flex flex-wrap gap-2 mt-1">${school.map(t => chip(t)).join('')}</div>` : ''}
+    <div class="grid grid-cols-2 gap-2 mt-5"><button class="btn btn-ghost" data-act="close-modal">닫기</button><button class="btn btn-main" data-act="bag-save">💾 추천 보내기</button></div>`);
+  return modalHtml(`
+    <h2 class="display text-2xl">🎒 내일 가방 챙기기</h2>
+    <p class="sub text-sm mt-1">챙길 것을 직접 적고, 가방에 넣으면 하나씩 눌러 ✅</p>
+    <div class="flex flex-col gap-2 mt-3">${mine.map(row).join('') || '<div class="sub text-sm">아직 적은 게 없어요. 아래에 적거나 추천을 눌러요</div>'}</div>
     <form data-form="bag-add" class="flex gap-2 mt-3"><input name="item" maxlength="20" placeholder="예: 리코더, 실내화" class="input flex-1" autocomplete="off"><button class="btn btn-soft">+ 넣기</button></form>
-    ${sug.length ? `<div class="sub text-xs mt-3">📌 학교 안내·매일 챙길 것 (누르면 들어가요)</div><div class="flex flex-wrap gap-2 mt-1">${sug.map(t => `<button class="chip" style="background:#fff;border:1px solid var(--line);cursor:pointer" data-act="bag-sug" data-id="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
-    <div class="grid ${b.parent ? 'grid-cols-2' : 'grid-cols-3'} gap-2 mt-5">
+    ${pSug.length ? `<div class="text-xs font-bold mt-3" style="color:#a06d00">🧢 부모님 추천 (확인하고 눌러서 넣어요)</div><div class="flex flex-wrap gap-2 mt-1">${pSug.map(x => chip(x.t)).join('')}</div>` : ''}
+    ${school.length ? `<div class="sub text-xs mt-3">📌 학교 안내·매일 챙길 것 (누르면 들어가요)</div><div class="flex flex-wrap gap-2 mt-1">${school.map(t => chip(t)).join('')}</div>` : ''}
+    <div class="grid grid-cols-3 gap-2 mt-5">
       <button class="btn btn-ghost" data-act="close-modal">닫기</button>
-      <button class="btn ${b.parent ? 'btn-main' : 'btn-soft'}" data-act="bag-save">💾 저장</button>
-      ${b.parent ? '' : `<button class="btn btn-main" data-act="bag-done">✅ 다 챙겼어요${b.items.length ? ` ${done}/${b.items.length}` : ''}</button>`}
+      <button class="btn btn-soft" data-act="bag-save">💾 저장</button>
+      <button class="btn btn-main" data-act="bag-done">✅ 다 챙겼어요${mine.length ? ` ${done}/${mine.length}` : ''}</button>
     </div>`);
 }
-function bagCard(pid) { // 부모 주간 플래너 화면: 오늘 가방 목록
+/** 가방 목록 칩 (아이 것만) + 확인 안 한 추천 수 */
+function bagChips(t) {
+  const items = (t && t.items) || [], mine = items.filter(x => !x.s), sug = items.filter(x => x.s).length;
+  return `${mine.map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 적은 게 없어요</span>'}
+    ${sug ? `<span class="chip" style="background:var(--sun-soft);color:#7a5600">🧢 추천 ${sug}개 확인 전</span>` : ''}`;
+}
+function bagCard(pid) { // 부모 아이 현황: 오늘 가방 목록
   const t = bagTask(pid); if (!t) return '';
-  return `<div class="card p-4"><div class="flex justify-between items-center"><b>🎒 내일 가방</b><button class="btn btn-soft btn-sm" data-act="bag-parent" data-id="${pid}">✏️ 적기</button></div>
-    <div class="flex flex-wrap gap-2 mt-2">${(t.items || []).map(x => `<span class="chip" style="background:${x.ok ? 'var(--brand-soft)' : '#fff'};border:1px solid var(--line)">${x.ok ? '✅' : '⬜'} ${esc(x.t)}</span>`).join('') || '<span class="sub text-sm">아직 적은 게 없어요</span>'}</div></div>`;
+  return `<div class="card p-4"><div class="flex justify-between items-center"><b>🎒 내일 가방</b><button class="btn btn-soft btn-sm" data-act="bag-parent" data-id="${pid}">🧢 추천하기</button></div>
+    <div class="flex flex-wrap gap-2 mt-2">${bagChips(t)}</div></div>`;
 }
 
 /** ===== ❓ 아이 가이드 · 📖 부모 가이드 (그림 카드) ===== */

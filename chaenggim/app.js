@@ -226,7 +226,7 @@ function send(action, payload, after) {
 function saveMySettings(patch, after) { send('cMySettings', patch, after); }
 function openBag(pid, parent) {
   const t = bagTask(pid); if (!t) return toast('오늘은 가방 싸기 할 일이 없어요');
-  STATE.bag = { pid, taskId: t.id, parent, items: (t.items || []).map(x => ({ t: x.t, ok: !!x.ok })) };
+  STATE.bag = { pid, taskId: t.id, parent, items: (t.items || []).map(x => ({ t: x.t, ok: !!x.ok, s: !!x.s })) }; // s = 부모님 추천 (아이가 받으면 내 목록)
   openModal(bagModal());
 }
 
@@ -324,9 +324,11 @@ const ACTIONS = {
   // 🎒 가방 (STATE.bag = { pid, taskId, parent, items } — 저장 전까지 이 화면에서만 바뀜)
   'bag-check': i => { const x = STATE.bag.items[Number(i)]; if (x) x.ok = !x.ok; openModal(bagModal()); },
   'bag-del': i => { STATE.bag.items.splice(Number(i), 1); openModal(bagModal()); },
-  'bag-sug': t => { if (STATE.bag.items.length < 15) STATE.bag.items.push({ t, ok: false }); openModal(bagModal()); },
+  'bag-sug': t => { const b = STATE.bag, had = b.items.find(x => x.t === t);
+    if (had) had.s = !!b.parent; else if (b.items.length < 15) b.items.push({ t, ok: false, s: !!b.parent }); // 아이가 누르면 내 목록, 부모가 누르면 추천
+    openModal(bagModal()); },
   'bag-parent': pid => openBag(pid, true),
-  'bag-save': () => { const b = STATE.bag; closeModal(); if (b.parent) send('cBagParent', { profileId: b.pid, items: b.items }, () => toast('🎒 가방 목록을 저장했어요'));
+  'bag-save': () => { const b = STATE.bag; closeModal(); if (b.parent) send('cBagParent', { profileId: b.pid, items: b.items.filter(x => x.s) }, () => toast('🎒 추천을 보냈어요. 아이가 확인하고 넣어요'));
     else send('cBag', { taskId: b.taskId, items: b.items }, () => toast('🎒 저장했어요')); },
   'bag-done': () => { const b = STATE.bag; closeModal(); send('cBag', { taskId: b.taskId, items: b.items, finish: true }, r => {
     toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎒 가방 끝! +${r.points || 0}점`);
@@ -416,7 +418,7 @@ document.addEventListener('submit', e => {
   if (f.dataset.form === 'bag-add') {
     const t = String(fd.get('item') || '').trim().slice(0, 20); if (!t || !STATE.bag) return;
     if (STATE.bag.items.length >= 15) return toast('15개까지 적을 수 있어요');
-    if (!STATE.bag.items.some(x => x.t === t)) STATE.bag.items.push({ t, ok: false });
+    if (!STATE.bag.items.some(x => x.t === t)) STATE.bag.items.push({ t, ok: false, s: !!STATE.bag.parent });
     openModal(bagModal()); const inp = document.querySelector('form[data-form=bag-add] input'); if (inp) inp.focus();
     return;
   }
