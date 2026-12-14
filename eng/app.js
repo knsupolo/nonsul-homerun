@@ -1,5 +1,6 @@
 /**
- * 영단어 저금통 — 앱 동작 (app.js) v1.0
+ * 영단어 저금통 — 앱 동작 (app.js) v1.3
+ * - v1.3: 📚 단어 창고(eBankList·eBankStart), 첫 화면 아이 카드 기록(eHomeCards)
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 목소리 / 흐름(잠금·아이·부모) / 공부 세션 / 쓰기 / ACTIONS / EVENTS / 시작
  * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs + Eng.gs). 가족 비밀번호·아이 숫자·⭐는 세 앱이 같이 씀
  * - 코인·저금 단계는 서버가 계산. 화면은 문제를 내고 결과(정답/힌트 정답/틀림/모름/패스)만 모아서 보냄
@@ -22,7 +23,7 @@ let DATA = { profiles: [] };
 const STATE = {
   view: 'loading',   // loading / lock / profiles / pin / ppw / kid / parent
   role: '', familyToken: '', roleToken: '', lockErr: '',
-  tab: 'home', ses: null, pad: null, add: null, oral: null, scoreKid: '', stars: false,
+  tab: 'home', ses: null, pad: null, add: null, oral: null, scoreKid: '', stars: false, store: null,
   pin: { target: null, buf: '', err: '', stage: 'enter', first: '' },
   busy: false, pending: 0,
 };
@@ -155,7 +156,7 @@ async function loadProfiles() {
   try {
     const d = await api('profiles'); DATA.profiles = d.profiles || [];
     goProfiles();
-    loadFaces();
+    loadFaces(); loadHomeCards();
   } catch (err) {
     if (err.code === 'AUTH') { safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return; }
     STATE.view = 'lock'; STATE.lockErr = err.message; render();
@@ -163,6 +164,8 @@ async function loadProfiles() {
 }
 /** 👤 공용 프로필 사진 받아 오기 (서버에 Family 파일이 없으면 조용히 이모지 그대로) */
 function loadFaces() { if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view !== 'loading' && !STATE.pad) render(); }); }
+/** 첫 화면 아이 카드의 저금 수·연속 날·오늘 양 (서버가 아직 v1.3 전이면 조용히 빈칸) */
+function loadHomeCards() { api('eHomeCards').then(d => { DATA.homeCards = d.cards || {}; if (STATE.view === 'profiles') render(); }).catch(() => { /* 무시 */ }); }
 function goProfiles() { STATE.view = 'profiles'; STATE.roleToken = ''; STATE.role = ''; STATE.ses = null; STATE.pad = null; STATE.oral = null; STATE.add = null; STATE.stars = false; STATE.lockErr = ''; render(); }
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.tab = 'home';
@@ -421,7 +424,7 @@ const ACTIONS = {
   }),
   lock: () => {
     // 처음 화면으로 + 프로필 목록 새로 받기 (방금 정한 숫자·다른 앱에서 바꾼 것 반영)
-    const go = () => { goProfiles(); api('profiles').then(d => { DATA.profiles = d.profiles || DATA.profiles; if (STATE.view === 'profiles') render(); }).catch(() => { /* 인터넷 끊김: 있던 목록 그대로 */ }); };
+    const go = () => { goProfiles(); api('profiles').then(d => { DATA.profiles = d.profiles || DATA.profiles; if (STATE.view === 'profiles') render(); }).catch(() => { /* 인터넷 끊김: 있던 목록 그대로 */ }); loadHomeCards(); };
     if (STATE.ses && STATE.ses.log.length && STATE.ses.phase === 'quiz') { finishSes(false).then(go); return; } go(); },
   resend: () => run(async () => { await flushPending(); render(); }),
   // 👤 공용 프로필 (profile-kit.js): 부모는 전체 편집, 아이는 이모지만 — 챙김이·논술홈런과 같은 창
@@ -436,7 +439,7 @@ const ACTIONS = {
   'kit-timer': () => window.FamilyKit ? FamilyKit.timer({ labels: ['영단어', '공부', '독서'] }) : toast('초시계를 불러오지 못했어요'),
   stars: () => { STATE.stars = true; render(); },
   starsClose: () => { STATE.stars = false; render(); },
-  tab: (el, ds) => { if (STATE.ses) return; STATE.tab = ds.t; STATE.add = ds.t === 'add' ? newAdd('', false) : null; render(); window.scrollTo(0, 0); },
+  tab: (el, ds) => { if (STATE.ses) return; STATE.tab = ds.t; STATE.add = ds.t === 'add' ? newAdd('', false) : null; render(); window.scrollTo(0, 0); if (ds.t === 'store') openStore(DATA.me.id, false); },
   say: (el, ds) => say(ds.w, ds.v),
   sayQ: () => say(STATE.ses.qs[STATE.ses.qi].w.word),
   sayEx: () => { const w = STATE.ses.cards[STATE.ses.ci]; say(String(w.ex).replace(/[^A-Za-z ,.?!']/g, ' ').replace(/\s+/g, ' ').trim()); },
@@ -493,7 +496,26 @@ const ACTIONS = {
     STATE.tab = 'p-review'; render(); },
   delDeck: () => run(async () => { await api('eDeleteDeck', { deckId: STATE.add.deckId }); STATE.add = null; await bootParent(); STATE.tab = 'p-home'; render(); toast('단어장을 지웠어요'); }),
   // 부모
-  ptab: (el, ds) => { STATE.tab = ds.t; STATE.oral = null; STATE.add = ds.t === 'p-add' ? newAdd(DATA.kids[0] && DATA.kids[0].id, true) : null; render(); window.scrollTo(0, 0); },
+  ptab: (el, ds) => { STATE.tab = ds.t; STATE.oral = null; STATE.add = ds.t === 'p-add' ? newAdd(DATA.kids[0] && DATA.kids[0].id, true) : null; render(); window.scrollTo(0, 0);
+    if (ds.t === 'p-store') openStore((STATE.store && STATE.store.kid) || (DATA.kids[0] && DATA.kids[0].id), true); },
+  // 📚 단어 창고
+  storeKid: (el, ds) => openStore(ds.id, true),
+  storeLv: (el, ds) => loadStoreLevel(+ds.lv),
+  storeTopic: (el, ds) => { STATE.store.topic = ds.t; render(); },
+  storePick: (el, ds) => { const S = STATE.store, i = S.sel.indexOf(ds.id);
+    if (i > -1) S.sel.splice(i, 1); else if (S.sel.length >= S.max) return toast(`한 번에 ${S.max}개까지 고를 수 있어요`); else S.sel.push(ds.id);
+    const y = window.scrollY; render(); window.scrollTo(0, y); },
+  storeAuto: () => { const S = STATE.store; const pool = shuffle(S.words.filter(w => !w.have && S.sel.indexOf(w.id) < 0 && (!S.topic || w.topic === S.topic)));
+    const room = Math.min(10, S.max - S.sel.length); if (!pool.length) return toast('고를 새 단어가 없어요'); if (room <= 0) return toast(`이미 ${S.max}개를 골랐어요`);
+    S.sel = S.sel.concat(pool.slice(0, room).map(w => w.id)); render(); },
+  storeClear: () => { STATE.store.sel = []; render(); },
+  storeGo: () => run(async () => {
+    const S = STATE.store; if (!S.sel.length) return;
+    const r = await api(S.parent ? 'eParentBankStart' : 'eBankStart', S.parent ? { profileId: S.kid, ids: S.sel } : { ids: S.sel });
+    S.sel = []; S.words = []; 
+    if (S.parent) { await bootParent(); toast(`📚 「${r.title}」 ${r.added}개를 넣었어요${r.merged.length ? ` (이미 있던 ${r.merged.length}개 건너뜀)` : ''}`); await loadStoreLevel(S.level); }
+    else { await bootKid(); STATE.tab = 'home'; STATE.store = null; render(); window.scrollTo(0, 0); toast(`📚 새 단어 ${r.added}개를 넣었어요! 「오늘 저금 시작」을 눌러요`); }
+  }),
   oralKid: (el, ds) => { const k = DATA.kids.find(x => x.id === ds.id); const decks = k.decks.filter(d => d.status === 'active').sort((a, b) => (a.lesson || a.created) < (b.lesson || b.created) ? 1 : -1);
     const ws = shuffle(k.words.filter(w => decks[0] && w.deckId === decks[0].id)).slice(0, 10); if (!ws.length) return toast('단어가 없어요');
     STATE.oral = { kid: k.id, ws, i: 0, res: [], saved: false }; render(); },
@@ -509,6 +531,30 @@ const ACTIONS = {
   coinAdj: el => { const amt = Math.round(Number(el.querySelector('[name=amt]').value)); if (!amt) return toast('코인 수를 넣어 주세요 (예: 10 또는 -5)');
     run(async () => { await api('eAdjustCoins', { profileId: el.dataset.kid, amount: amt, memo: el.querySelector('[name=memo]').value }); await bootParent(); render(); toast('코인을 조정했어요'); }); },
 };
+
+/** 📚 창고 열기: 레벨 목록 받고, 학년에 맞는 레벨을 먼저 펼침 (아이는 지난번 레벨 기억) */
+function openStore(kid, isParent) {
+  const prev = STATE.store && STATE.store.kid === kid ? STATE.store : null;
+  STATE.store = { kid, parent: isParent, levels: prev ? prev.levels : null, level: 0, topic: '', words: [], sel: [], max: 30 };
+  render();
+  run(async () => {
+    const d = await api('eBankList', isParent ? { profileId: kid } : {});
+    const S = STATE.store; if (!S || S.kid !== kid) return;
+    S.levels = d.levels;
+    const k = (isParent ? DATA.kids : [DATA.me]).find(x => x && x.id === kid) || {};
+    const g = String(k.grade || ''), num = +(g.match(/\d/) || [0])[0];
+    const guess = /중|고/.test(g) ? 3 : num >= 5 ? 3 : num >= 3 ? 2 : 1;   // 학년으로 첫 레벨 추측 (나중에 레벨 테스트 결과로)
+    const saved = +safeGet('eng_store_lv_' + kid) || 0;
+    await loadStoreLevel(saved || guess, true);
+  }, true);
+}
+async function loadStoreLevel(lv, inner) {
+  const S = STATE.store; if (!S) return;
+  const L = (S.levels || []).find(x => x.lv === lv); if (L && !L.count) return toast('이 레벨은 아직 준비 중이에요');
+  S.level = lv; S.topic = ''; S.words = []; S.sel = []; render();
+  const job = async () => { const d = await api('eBankList', S.parent ? { profileId: S.kid, level: lv } : { level: lv }); if (STATE.store !== S || S.level !== lv) return; S.words = d.words || []; safeSet('eng_store_lv_' + S.kid, String(lv)); render(); };
+  if (inner) await job(); else await run(job, true);
+}
 
 /** ===== EVENTS ===== */
 app.addEventListener('click', e => {
