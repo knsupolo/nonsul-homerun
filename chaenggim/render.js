@@ -168,8 +168,8 @@ function renderTopbar() {
       ${isParent ? `<span class="text-2xl">${p.emoji}</span>` : face(p, 34)}<span class="display text-xl truncate">${esc(p.nickname)}${isParent ? ' 모드' : ''}</span>
       ${isParent ? '' : `<span class="hidden sm:inline-flex"><span class="chip" style="background:var(--brand-soft);color:var(--brand)">${LEVELS[p.autonomyLevel - 1].emoji} ${LEVELS[p.autonomyLevel - 1].name}</span></span>`}
     </div>
-    ${isParent ? `<div class="flex items-center gap-1 shrink-0">${kitIcons(true)}<button class="kit-btn" data-act="open-settings" aria-label="이 기기 설정">⚙️</button></div>`
-      : `<div class="flex items-center gap-1 sm:gap-2 shrink-0">${kitIcons(false)}<div class="text-right leading-tight whitespace-nowrap"><div class="display text-lg" style="color:var(--brand)">⭐ ${DATA.points[p.id] || 0}</div>${pendingPts(p.id) ? `<div class="text-xs font-bold" style="color:var(--review)">+${pendingPts(p.id)} 대기</div>` : ''}</div></div>`}
+    ${isParent ? `<div class="flex items-center gap-1 shrink-0">${kitIcons(true)}<button class="kit-btn" data-act="shop-kit" aria-label="상점 승인">🛒</button><button class="kit-btn" data-act="open-settings" aria-label="이 기기 설정">⚙️</button></div>`
+      : `<div class="flex items-center gap-1 sm:gap-2 shrink-0">${kitIcons(false)}<button class="text-right leading-tight whitespace-nowrap" data-act="shop-kit" aria-label="내 별 · 우리집 상점" style="background:none;border:0;cursor:pointer;padding:0"><div class="display text-lg" style="color:var(--brand)">⭐ ${DATA.points[p.id] || 0} 🛒</div>${pendingPts(p.id) ? `<div class="text-xs font-bold" style="color:var(--review)">+${pendingPts(p.id)} 대기</div>` : ''}</button></div>`}
   </div>`;
 }
 /** 위쪽 작은 아이콘: ❓/📖 가이드 · 🕐 큰 시계 · ⏱ 초시계 (공용 부품 family-kit.js) */
