@@ -1,5 +1,5 @@
 /**
- * 논술홈런 — 앱 동작 (app.js) v1.7 (👨👩 아빠·엄마 부모 계정, 이모지 고르기, 설정 처음 값, 밝은·어두운 테마, 10분 자동 나가기)
+ * 논술홈런 — 앱 동작 (app.js) v1.8 (빠른 시작: 저장된 데이터로 먼저 그리고 뒤에서 새로 받기) · v1.7 (👨👩 아빠·엄마 부모 계정, 이모지 고르기, 설정 처음 값, 밝은·어두운 테마, 10분 자동 나가기)
  * - 섹션: CONFIG / STATE / STORAGE / API / 계산 연결 / 흐름(잠금·프로필·쓰기·부모) / RENDER 연결 / EVENTS
  * - CONFIG.GAS_URL이 비어 있으면 체험판(demo-server.js), 채우면 진짜 서버(Code.gs)와 통신
  * - 입장권 3종: 가족(기기에 기억) → 아이(PIN) / 부모(부모 비밀번호). 아이·부모 입장권은 기기에 저장하지 않음
@@ -73,6 +73,7 @@ async function run(label, task) {
 function handleError(err) {
   if (err && err.code === 'AUTH') {
     if (STATE.roleToken) { dropRole(); toast('입장 시간이 끝났어요. 다시 들어와 주세요.'); return; }
+    if (window.FastKit) FastKit.clear('nonsul');   // 입장권이 끝났으면 저장해 둔 화면 데이터도 버림
     removeItem(CONFIG.TOKEN_KEY); STATE.familyToken = ''; STATE.view = 'lock'; STATE.lockMode = 'login';
     STATE.lockMsg = '다시 로그인해 주세요.'; render(); return;
   }
@@ -107,9 +108,35 @@ function drawTopics(p) {
 }
 
 /** ===== 흐름: 잠금 → 프로필 ===== */
+/** ===== v1.8 빠른 시작: 마지막으로 받은 데이터로 먼저 그리고 뒤에서 새로 받기 (common/fast-kit.js) ===== */
+const FAST_APP = 'nonsul';
+function fastGet(key) { return (window.FastKit && !CONFIG.DEMO) ? FastKit.get(FAST_APP, key, STATE.familyToken) : null; }
+function fastSet(key, d) { if (window.FastKit && !CONFIG.DEMO) FastKit.set(FAST_APP, key, STATE.familyToken, d); }
+function fastFresh(d) { return d && (!d.today || d.today === todayStr()); }   // 어제 데이터면 쓰지 않음 (날짜가 틀려 보이지 않게)
+/** 뒤에서 새로 받다가 실패: 입장권 문제면 원래대로 처리, 인터넷 문제면 저장된 화면 그대로 두고 짧게 알림 */
+function bgError(err) {
+  if (err && (err.code === 'AUTH' || err.code === 'ROLE')) return handleError(err);
+  console.warn('[빠른 시작] 새 데이터 받기 실패:', err && err.message);
+  toast('최신 정보를 못 받았어요. 잠시 후 저절로 다시 받아요.');
+}
+
+/** ===== 흐름: 잠금 → 프로필 ===== */
 async function boot() {
-  STATE.familyToken = getItem(CONFIG.TOKEN_KEY); STATE.view = 'loading'; render();
+  STATE.familyToken = getItem(CONFIG.TOKEN_KEY);
+  if (window.FastKit && !CONFIG.DEMO) FastKit.warm(CONFIG.GAS_URL);   // 구글 서버 미리 깨우기
+  if (STATE.familyToken) {
+    // 이미 로그인한 기기: 비밀번호 확인(authStatus) 왕복은 건너뜀 (입장권이 없어졌으면 서버가 AUTH로 알려 줌)
+    const c = fastGet('profiles');
+    if (c && c.profiles && c.profiles.length) {
+      STATE.profiles = c.profiles; STATE.parents = c.parents || []; STATE.view = 'profiles'; render();
+      if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'profiles') render(); });
+      showProfiles(true).catch(bgError);   // 뒤에서 새 목록
+      return;
+    }
+  }
+  STATE.view = 'loading'; render();
   try {
+    if (STATE.familyToken) return await showProfiles();
     const s = await api('authStatus');
     if (!s.hasPassword) { STATE.view = 'lock'; STATE.lockMode = 'setup'; return render(); }
     if (!STATE.familyToken) { STATE.view = 'lock'; STATE.lockMode = 'login'; return render(); }
@@ -121,9 +148,10 @@ async function boot() {
 }
 async function showProfiles(soft) {
   const r = await api('profiles'); STATE.profiles = r.profiles; STATE.parents = r.parents || [];
+  fastSet('profiles', { profiles: r.profiles, parents: r.parents || [] });
   if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'profiles') render(); });   // 공용 프로필 사진 (없으면 이모지 그대로)
   if (soft && STATE.view !== 'profiles') return;   // 그사이 아이가 벌써 프로필을 눌렀으면 화면을 되돌리지 않음
-  STATE.view = 'profiles'; STATE.modal = ''; render();
+  STATE.view = 'profiles'; if (!soft) STATE.modal = ''; render();   // 뒤에서 새로 받을 땐 열어 둔 창을 닫지 않음
 }
 function dropRole() { // 아이·부모 입장권 버리고 프로필 고르기로
   if (STATE.write && STATE.profileId) saveDraft(STATE.profileId, STATE.write);
@@ -152,6 +180,7 @@ function onLockSubmit(e) {
 }
 function lockApp() {
   if (STATE.familyToken) api('logout').catch(() => {});
+  if (window.FastKit) FastKit.clear(FAST_APP);   // v1.8 로그아웃하면 기기에 저장한 화면 데이터도 지움
   removeItem(CONFIG.TOKEN_KEY); STATE.familyToken = ''; STATE.roleToken = ''; STATE.db = null; STATE.view = 'lock'; STATE.lockMode = 'login'; STATE.lockMsg = ''; render();
 }
 
@@ -179,7 +208,24 @@ function onPinKey(k) {
   });
 }
 async function loadKid(first) {
-  const d = await api('wBoot'); STATE.db = d; STATE.topics = d.topics; STATE.hist = null;   // 점수가 바뀌었을 수 있어 기록실 다시 불러오기
+  const pid = STATE.profileId;
+  if (first) {   // v1.8 처음 들어갈 때: 이 아이의 저장된 데이터가 있으면 바로 보여 주고 뒤에서 새로 받기
+    const c = fastGet('kid_' + pid);
+    if (fastFresh(c)) { applyKid(c, true); refreshKidLater(pid); return; }
+  }
+  const d = await api('wBoot'); fastSet('kid_' + pid, d); applyKid(d, first);
+}
+function refreshKidLater(pid) {
+  api('wBoot').then(d => {
+    fastSet('kid_' + pid, d);
+    if (STATE.role !== 'child' || STATE.profileId !== pid) return;   // 그사이 나갔으면 화면은 그대로
+    STATE.db = d; STATE.topics = d.topics;
+    if (!STATE.modal) showNewCoupons(pid);   // 새로 생긴 쿠폰 알림
+    render();
+  }).catch(bgError);
+}
+function applyKid(d, first) {
+  STATE.db = d; STATE.topics = d.topics; STATE.hist = null;   // 점수가 바뀌었을 수 있어 기록실 다시 불러오기
   const p = curProfile();
   if (first) {
     STATE.view = 'kid'; STATE.tab = 'home'; STATE.rerollLeft = 1; STATE.topicCards = drawTopics(p);
@@ -236,12 +282,23 @@ function onParentSubmit(e) {
       const parentId = STATE.parentPick || undefined;
       const r = await api('enterParent', { parentPassword: pw, parentId });
       if (parentId) setItem(CONFIG.PARENT_PICK_KEY, parentId);
-      STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(); STATE.view = 'parent'; STATE.parentMsg = ''; firstGuide();
+      STATE.roleToken = r.token; STATE.role = 'parent'; await loadParent(true); STATE.view = 'parent'; STATE.parentMsg = ''; firstGuide();
     } catch (err) { if (err.code) throw err; STATE.parentMsg = err.message; }
   });
 }
-async function loadParent() {
-  const d = await api('wParentBoot'); STATE.db = d; STATE.topics = d.topics; STATE.hist = null;
+async function loadParent(first) {
+  if (first) {   // v1.8 부모 화면도 저장된 데이터로 먼저 (부모 비밀번호는 매번 확인한 뒤)
+    const c = fastGet('parent');
+    if (fastFresh(c)) {
+      applyParent(c);
+      api('wParentBoot').then(d => { fastSet('parent', d); if (STATE.role === 'parent') { applyParent(d, true); render(); } }).catch(bgError);
+      return;
+    }
+  }
+  const d = await api('wParentBoot'); fastSet('parent', d); applyParent(d);
+}
+function applyParent(d, keepHist) {
+  STATE.db = d; STATE.topics = d.topics; if (!keepHist) STATE.hist = null;
   if (!d.profiles.some(p => p.id === STATE.parentKid)) STATE.parentKid = d.profiles[0] ? d.profiles[0].id : '';
 }
 function parentDo(label, action, payload, msg) {
