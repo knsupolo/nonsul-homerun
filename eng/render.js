@@ -1,5 +1,6 @@
 /**
- * 영단어 저금통 — 화면 그리기 (render.js) v1.0
+ * 영단어 저금통 — 화면 그리기 (render.js) v1.3
+ * - v1.3: 첫 화면 A 시안(ABC 동전 돼지 저금통 + 아이 카드에 저금 수·연속 날·오늘 양), 📚 단어 창고
  * - 여기는 "무엇을 보여 줄지"만. 서버 통신·버튼 동작은 app.js
  * - 서버에서 온 글자(단어·뜻·이름)는 모두 esc()로 감싸서 넣음 (화면 깨짐·XSS 방지)
  */
@@ -62,11 +63,32 @@ function vLock() {
   <button class="btn big">들어가기</button>${STATE.lockErr ? `<p class="err">${esc(STATE.lockErr)}</p>` : ''}</form>
   <p class="demo">챙김이·논술홈런과 같은 가족 비밀번호예요.</p></main>`;
 }
+/** 첫 화면 그림: ABC 동전이 들어가는 돼지 저금통 (A 시안) */
+function abcPig() {
+  return `<svg class="abcpig" viewBox="0 0 220 150" role="img" aria-label="ABC 동전이 들어가는 돼지 저금통">
+  <g class="drop1"><circle cx="62" cy="26" r="18" fill="#f5b400"/><text x="62" y="33" text-anchor="middle" font-family="Jua" font-size="20" fill="#5a3d00">A</text></g>
+  <g class="drop2"><circle cx="110" cy="14" r="14" fill="#ffcc33"/><text x="110" y="20" text-anchor="middle" font-family="Jua" font-size="16" fill="#5a3d00">B</text></g>
+  <g class="drop3"><circle cx="156" cy="28" r="16" fill="#f5b400"/><text x="156" y="34" text-anchor="middle" font-family="Jua" font-size="18" fill="#5a3d00">C</text></g>
+  <ellipse cx="110" cy="100" rx="78" ry="46" fill="#ff7aa2"/><rect x="92" y="58" width="36" height="7" rx="3.5" fill="#c2185b"/>
+  <ellipse cx="182" cy="98" rx="16" ry="13" fill="#ff9dbb"/><circle cx="177" cy="97" r="3" fill="#c2185b"/><circle cx="187" cy="97" r="3" fill="#c2185b"/>
+  <circle cx="156" cy="84" r="5" fill="#3a1d2e"/><path d="M58 64 L66 44 L80 62 Z" fill="#ff7aa2"/>
+  <rect x="62" y="134" width="16" height="14" rx="4" fill="#e85c88"/><rect x="138" y="134" width="16" height="14" rx="4" fill="#e85c88"/></svg>`;
+}
+/** 첫 화면 (A 시안): 아이 카드 한 줄에 1명 — 사진·이름·학년·저금 수·연속 날·오늘 한 양 */
 function vProfiles() {
-  return `<main class="wrap narrow" style="padding-top:5vh"><h1 class="center" style="margin-bottom:18px">누가 저금할까요?</h1>
-  <div class="prof">${DATA.profiles.map(k => `<button data-a="pickKid" data-id="${esc(k.id)}"><span class="av">${face(k, 64)}</span><span class="jua" style="font-size:24px">${esc(k.nickname)}</span><span class="muted">${esc(k.grade || '')}</span></button>`).join('')}</div>
-  <button class="btn ghost" style="width:100%;margin-top:18px" data-a="parentGo">👨‍👩‍👧 부모 모드</button>
-  <div class="row" style="margin-top:14px;justify-content:center"><button class="btn ghost sm" data-a="logout">이 기기에서 로그아웃</button></div></main>`;
+  const C = DATA.homeCards || {};
+  const card = k => {
+    const c = C[k.id], off = k.status === 'paused';
+    const sub = [k.grade, c ? `저금 ${c.saved}개` : '', c && c.streak ? `${c.streak}일 연속 🔥` : ''].filter(Boolean).join(' · ');
+    const badge = off ? '<span class="hb off">쉬는 중</span>' : c && c.done ? `<span class="hb on">오늘 ${c.today}개 ✓</span>` : c && c.today ? `<span class="hb on">오늘 ${c.today}개</span>` : c ? '<span class="hb">시작 전</span>' : '';
+    return `<button data-a="pickKid" data-id="${esc(k.id)}" class="hcard ${off ? 'off' : ''}"><span class="hav">${face(k, 60)}</span><span class="hinfo"><span class="jua hname">${esc(k.nickname)}</span><span class="hsub">${esc(sub)}</span></span>${badge}</button>`;
+  };
+  return `<main class="homeA"><div class="hin">${abcPig()}
+  <h1 class="htitle">영단어 저금통</h1><p class="htag">한 단어씩 쏙! 오늘도 저금하러 왔나요?</p>
+  <div class="hlist">${DATA.profiles.map(card).join('')}</div>
+  <button class="hparent" data-a="parentGo">👨‍👩‍👧 부모 모드 (아빠 · 엄마)</button>
+  <p class="hfoot">우리 집 가족 앱 · 챙김이 · 논술홈런과 같은 ⭐ 별 지갑</p>
+  <button class="btn ghost sm" data-a="logout" style="margin-top:6px">이 기기에서 로그아웃</button></div></main>`;
 }
 function vPin() {
   const k = DATA.profiles.find(x => x.id === STATE.pin.target) || {};
@@ -90,13 +112,13 @@ function vBar() {
   const left = isP ? esc(DATA.me ? byName(DATA.me) : '👨‍👩‍👧 부모') : `${face(me, 24)} ${esc(me.nickname || '')}`;
   const kit = `<button class="ic" data-a="kit-guide" aria-label="사용법">❓</button><button class="ic" data-a="kit-clock" aria-label="큰 시계">🕐</button><button class="ic" data-a="kit-timer" aria-label="초시계">⏱</button>`;
   const money = isP ? '' : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="stars" aria-label="내 별">⭐ ${esc(me.stars ?? 0)}</button>`;
-  return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm" data-a="lock" aria-label="잠그고 처음 화면">🔒</button></header>
+  return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm out" data-a="lock" aria-label="나가기 (처음 화면)">🚪<span class="${isP ? '' : 'lbl'}"> 나가기</span></button></header>
   ${STATE.pending ? `<div class="banner">📮 보내지 못한 공부 기록이 있어요. <button class="btn sm" data-a="resend">다시 보내기</button></div>` : ''}`;
 }
 
 /** ===== 아이 화면 ===== */
 function vKidTabs() {
-  const t = [['home', '🏠', '홈'], ['decks', '📒', '단어장'], ['wrong', '🔁', '오답 노트'], ['bank', '📗', '내 통장']];
+  const t = [['home', '🏠', '홈'], ['store', '📚', '단어 창고'], ['decks', '📒', '단어장'], ['wrong', '🔁', '오답 노트'], ['bank', '📗', '내 통장']];
   if (DATA.settings.canAdd) t.push(['add', '➕', '단어 넣기']);
   return `<nav class="tabs">${t.map(([id, ic, n]) => `<button data-a="tab" data-t="${id}" class="${STATE.tab === id ? 'on' : ''}"><span class="ic2">${ic}</span>${n}</button>`).join('')}</nav>`;
 }
@@ -107,6 +129,7 @@ function vKid() {
   if (STATE.tab === 'wrong') return vWrong();
   if (STATE.tab === 'bank') return vBank();
   if (STATE.tab === 'add') return vAdd(false);
+  if (STATE.tab === 'store') return vStore(false);
   return vKidHome();
 }
 function vKidHome() {
@@ -127,7 +150,7 @@ function vKidHome() {
       ? `<h2>오늘 저금 끝! 🎉</h2><p class="muted">반복 연습은 끝까지 하면 🪙+${C.repeat[0]}, 한 번 더 하면 🪙+${C.repeat[1]} (오늘 남은 보너스 ${repLeft}번)</p><button class="btn ghost" data-a="start" data-k="repeat">🔄 반복 연습 (10개)</button>`
       : (nw.length + rv.length)
         ? `<h2>오늘 저금할 단어</h2><p style="margin:6px 0 14px">새 단어 <b>${nw.length}개</b> + 복습 <b>${rv.length}개</b>${rvWrong ? ` (오답 ${rvWrong}개 포함)` : ''} · 약 ${mins}분</p><button class="btn big" data-a="start" data-k="daily">오늘 저금 시작</button>`
-        : `<h2>오늘은 복습할 단어가 없어요</h2><p class="muted">${DATA.settings.canAdd ? '「➕ 단어 넣기」로 새 단어를 넣거나, ' : ''}부모님께 새 단어장을 부탁해 보세요.</p>${ws.some(w => w.box > 0) ? '<button class="btn ghost" data-a="start" data-k="repeat">🔄 반복 연습</button>' : ''}`}</div>
+        : `<h2>오늘은 복습할 단어가 없어요</h2><p class="muted">「📚 단어 창고」에서 단어를 골라 바로 시작할 수 있어요.</p><button class="btn" data-a="tab" data-t="store">📚 단어 창고 열기</button>${ws.some(w => w.box > 0) ? '<button class="btn ghost" data-a="start" data-k="repeat">🔄 반복 연습</button>' : ''}`}</div>
   ${deck && deck.test ? `<div class="card ${dTest === 1 ? 'gold' : ''}"><div class="row"><div class="grow"><h3>${dTest === 1 ? '내일 과외! ' : ''}모의 시험</h3><p class="muted" style="margin:4px 0 0">「${esc(deck.title)}」 ${DATA.words.filter(w => w.deckId === deck.id).length}개 · ${dTest > 0 ? `시험까지 D-${dTest}` : dTest === 0 ? '오늘 시험' : '지난 시험'} · 틀린 단어 재시험 2번까지</p></div><button class="btn gold" data-a="start" data-k="test">시험 보기</button></div></div>` : ''}
   ${wn.length ? `<button class="card row linkcard" data-a="tab" data-t="wrong"><span style="font-size:28px">🔁</span><div class="grow"><b>오답 노트 ${wn.length}개</b><div class="muted">${needW ? `✏️ 쓰기 먼저 ${needW}개 · ` : ''}다른 날 ${DATA.rule.overNeed}번 연속 맞히면 극복 🏅</div></div><span>›</span></button>` : ''}
   ${pend ? `<p class="muted">⏳ 내가 넣은 단어장 ${pend}개가 부모님 확인을 기다려요.</p>` : ''}
@@ -277,12 +300,13 @@ function vAdd(isParent) {
   const review = A.mode === 'review';
   const kids = isParent ? DATA.kids : [];
   const kidSel = isParent && !review ? `<div class="seg">${kids.map(k => `<button data-a="addKid" data-id="${esc(k.id)}" class="${A.kid === k.id ? 'on' : ''}">${esc(k.emoji)} ${esc(k.nickname)}</button>`).join('')}</div>` : '';
-  const methods = review ? '' : `<div class="seg">${[['paste', '📋 붙여넣기'], ['manual', '✏️ 직접 쓰기']].map(([m, n]) => `<button data-a="method" data-m="${m}" class="${A.method === m ? 'on' : ''}">${n}</button>`).join('')}<button disabled title="4단계에서 열려요">📷 사진 (준비 중)</button></div>`;
+  const methods = review ? '' : `<div class="seg">${[['paste', '📋 붙여넣기'], ['manual', '✏️ 직접 쓰기']].map(([m, n]) => `<button data-a="method" data-m="${m}" class="${A.method === m ? 'on' : ''}">${n}</button>`).join('')}<button disabled title="4단계에서 열려요">📷 사진 (준비 중)</button></div>
+  <div class="row tplrow"><button class="btn ghost sm" data-a="tplDown">📥 양식 내려받기</button><label class="btn ghost sm" for="addFile">📤 양식 올리기</label><input id="addFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><span class="muted small">엑셀·구글 시트에서 A열 영어, B열 뜻 → CSV로 저장해서 올려요</span></div>`;
   const src = !review && A.method === 'paste' ? `<textarea id="pasteBox" class="inp" placeholder="한 줄에 하나씩&#10;ancient 고대의&#10;borrow - 빌리다&#10;gather: 모으다">${esc(A.paste)}</textarea><button class="btn ghost" style="margin-top:8px" data-a="parse">표로 정리하기</button>` : '';
   const rows = A.rows.length || A.method === 'manual' || review ? `<table class="wt"><thead><tr><th>영어</th><th>뜻</th><th style="width:48px"></th></tr></thead><tbody>${A.rows.map((r, i) => `<tr class="${r.unclear ? 'unclear' : ''}"><td><input data-i="${i}" data-f="word" value="${esc(r.word)}" autocapitalize="off" spellcheck="false" aria-label="영어 ${i + 1}"></td><td><input data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="${r.unclear ? '뜻을 채워 주세요' : ''}" aria-label="뜻 ${i + 1}"></td><td><button class="btn ghost sm" data-a="delRow" data-i="${i}" aria-label="줄 지우기">✕</button></td></tr>`).join('')}</tbody></table>
     <button class="btn ghost sm" style="margin-top:8px" data-a="addRow">+ 줄 추가</button>` : '';
   const kidName = isParent ? ((kids.find(k => k.id === A.kid) || {}).nickname || '') : DATA.me.nickname;
-  return `<h1 class="pt">${review ? '🔎 단어장 확인' : '➕ 단어 넣기'}</h1>
+  return `<h1 class="pt">${review ? '🔎 단어장 확인' : '➕ 단어 넣기'}</h1>${isParent && !review ? '<button class="card row linkcard" data-a="ptab" data-t="p-store"><span style="font-size:30px">📚</span><div class="grow"><b>단어 창고에서 고르기</b><div class="muted">학년·레벨·주제별 단어 843개 — 골라서 바로 저금 시작</div></div><span>→</span></button>' : ''}
   <p class="muted">${review ? `${esc(kidName)}이(가) 넣은 단어예요. 틀린 곳을 고치고 확인해 주세요.` : isParent ? '누구 단어장인지 고르고 단어를 넣어요. 이미 있는 단어는 합쳐져요.' : '내가 넣은 단어는 부모님이 확인한 뒤에 공부 목록에 나와요.'}</p>
   ${kidSel}<div class="card"><label class="muted" for="addTitle">단어장 이름</label><input id="addTitle" class="inp" value="${esc(A.title)}" style="margin:6px 0 10px">
   ${!review ? `<div class="row" style="justify-content:flex-start;margin-bottom:8px"><label class="muted small" for="addSrc">어디 단어</label><select id="addSrc" class="inp" style="width:auto;min-height:44px">${[['tutor', '과외'], ['academy', '학원'], ['school', '학교'], ['self', '혼자']].map(([v, n]) => `<option value="${v}" ${A.source === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -292,12 +316,37 @@ function vAdd(isParent) {
   ${review ? `<div class="row" style="margin-top:10px"><button class="btn ghost grow" data-a="ptab" data-t="p-home">나중에</button><button class="btn ghost grow danger" data-a="delDeck">이 단어장 지우기</button></div>` : ''}`;
 }
 
+/** ===== 📚 단어 창고 (아이·부모 같은 화면) =====
+ * 레벨 고르기 → 주제 고르기 → 단어에 체크 (이미 저금통에 있는 단어는 흐리게) → 「이 묶음 저금 시작」
+ */
+function vStore(isParent) {
+  const S = STATE.store; if (!S) return '<p class="center muted" style="padding:40px">📚 창고를 여는 중…</p>';
+  const lvs = (S.levels || []).filter(L => L.count);
+  const kidSel = isParent ? `<div class="seg">${DATA.kids.map(k => `<button data-a="storeKid" data-id="${esc(k.id)}" class="${S.kid === k.id ? 'on' : ''}">${esc(k.emoji)} ${esc(k.nickname)}</button>`).join('')}</div>` : '';
+  const head = `<h1 class="pt">📚 단어 창고</h1><p class="muted">${isParent ? '누구에게 줄지 고르고, ' : ''}레벨과 주제를 골라 단어에 체크하면 바로 저금이 시작돼요. 한 번에 ${S.max}개까지.</p>${kidSel}
+  <div class="lvrow">${lvs.map(L => `<button data-a="storeLv" data-lv="${L.lv}" class="lvb ${S.level === L.lv ? 'on' : ''}"><span class="lvi">${L.icon}</span><b>${esc(L.name)}</b><span class="muted small">${esc(L.grade)} · ${L.count}개</span></button>`).join('')}
+</div>${(S.levels || []).some(L => !L.count) ? `<p class="muted small" style="margin:0 0 6px">준비 중: ${(S.levels || []).filter(L => !L.count).map(L => `${L.icon} ${esc(L.name)}(${esc(L.grade)})`).join(' · ')}</p>` : ''}`;
+  if (!S.level) return head + `<p class="card center muted">위에서 레벨을 골라 주세요. 처음이면 학년에 맞는 레벨부터!</p>`;
+  const ws = S.words || []; if (!ws.length) return head + '<p class="center muted" style="padding:30px">불러오는 중…</p>';
+  const topics = []; ws.forEach(w => { if (topics.indexOf(w.topic) < 0) topics.push(w.topic); });
+  const cnt = t => ws.filter(w => w.topic === t && !w.have).length;
+  const shown = ws.filter(w => !S.topic || w.topic === S.topic);
+  const newN = shown.filter(w => !w.have).length, n = S.sel.length;
+  return head + `<div class="seg topics"><button data-a="storeTopic" data-t="" class="${S.topic ? '' : 'on'}">전체 ${ws.filter(w => !w.have).length}</button>${topics.map(t => `<button data-a="storeTopic" data-t="${esc(t)}" class="${S.topic === t ? 'on' : ''}">${esc(t)} ${cnt(t)}</button>`).join('')}</div>
+  <div class="row" style="margin:6px 0"><button class="btn ghost sm" data-a="storeAuto">🎲 ${S.topic ? esc(S.topic) + '에서' : ''} 10개 골라 줘</button><button class="btn ghost sm" data-a="storeClear" ${n ? '' : 'disabled'}>고른 것 비우기</button><span class="grow"></span><span class="muted small">새 단어 ${newN}개</span></div>
+  <ul class="list card storelist">${shown.map(w => { const on = S.sel.indexOf(w.id) > -1;
+    return `<li class="${w.have ? 'have' : ''}"><button class="say sm" data-a="say" data-w="${esc(w.word)}" aria-label="${esc(w.word)} 듣기">🔊</button>
+    <button class="pickw ${on ? 'on' : ''}" data-a="storePick" data-id="${esc(w.id)}" ${w.have ? 'disabled' : ''} aria-pressed="${on}"><span class="ck">${w.have ? '✓' : on ? '✔' : ''}</span><span class="grow"><span class="w">${esc(w.word)}</span> <span class="muted">${esc(w.meaning)}</span></span>${w.have ? '<span class="tag">이미 있음</span>' : S.topic ? '' : `<span class="tag">${esc(w.topic)}</span>`}</button></li>`; }).join('')}</ul>
+  <div class="storebar"><span class="grow nowrap"><b>${n}</b>/${S.max}개</span><button class="btn" data-a="storeGo" ${n ? '' : 'disabled'}>🐷 이 묶음 저금 시작</button></div>`;
+}
+
 /** ===== 부모 화면 ===== */
 function vParentTabs() {
   const t = [['p-home', '👀', '한눈에'], ['p-add', '➕', '단어 넣기'], ['p-oral', '🗣️', '구두 시험'], ['p-score', '📝', '과외 점수'], ['p-set', '⚙️', '설정']];
-  return `<nav class="tabs">${t.map(([id, ic, n]) => `<button data-a="ptab" data-t="${id}" class="${STATE.tab === id || (id === 'p-add' && STATE.tab === 'p-review') ? 'on' : ''}"><span class="ic2">${ic}</span>${n}</button>`).join('')}</nav>`;
+  return `<nav class="tabs">${t.map(([id, ic, n]) => `<button data-a="ptab" data-t="${id}" class="${STATE.tab === id || (id === 'p-add' && (STATE.tab === 'p-review' || STATE.tab === 'p-store')) ? 'on' : ''}"><span class="ic2">${ic}</span>${n}</button>`).join('')}</nav>`;
 }
 function vParent() {
+  if (STATE.tab === 'p-store') return vStore(true);
   if (STATE.tab === 'p-add' || STATE.tab === 'p-review') return vAdd(true);
   if (STATE.tab === 'p-oral') return vOral();
   if (STATE.tab === 'p-score') return vScore();

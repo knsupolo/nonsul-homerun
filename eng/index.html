@@ -173,8 +173,60 @@ select.inp{appearance:auto}
 .line canvas{flex:1;height:84px;touch-action:none;display:block;border-radius:10px;cursor:crosshair}
 @media(min-width:700px){.line canvas{height:96px}}
 .list.card{padding:4px 18px}
+/* v1.2: 프로필 고르기 한 줄에 1명씩 크게 · 나가기 버튼 · 양식 받기/올리기 */
+.prof{display:flex;flex-direction:column;gap:12px}
+.prof button{flex-direction:row;justify-content:flex-start;gap:16px;padding:14px 18px;text-align:left;width:100%;min-height:92px;transition:transform .12s,border-color .12s}
+.prof button:active{transform:scale(.98)}
+.prof button:hover{border-color:var(--pink)}
+.prof button.off{opacity:.75}
+.prof .pinfo{display:flex;flex-direction:column;flex:1;gap:2px}
+.prof .pname{font-size:26px;line-height:1.1}
+.prof .go{font-size:34px;color:var(--pinkd);line-height:1}
+.bar .out{white-space:nowrap}
+@media(max-width:520px){.bar .out .lbl{display:none}}
+.tplrow{margin:6px 0 10px;gap:8px}
+.tplrow label.btn{cursor:pointer}
 body.busy{cursor:progress}
 body.busy #app button{pointer-events:none}
+
+/* ===== v1.3 첫 화면 A 시안 + 📚 단어 창고 ===== */
+.homeA{min-height:100dvh;background:light-dark(#fff6f9,#1f1620);display:flex;justify-content:center;padding:max(5vh,28px) 18px 28px}
+.homeA .hin{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.abcpig{width:min(240px,62vw);height:auto}
+.abcpig .drop1,.abcpig .drop2,.abcpig .drop3{animation:abc 2.6s ease-in-out infinite}
+.abcpig .drop2{animation-delay:.35s}.abcpig .drop3{animation-delay:.7s}
+@keyframes abc{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.abcpig g{animation:none!important}}
+.htitle{font-size:clamp(36px,9vw,46px);color:light-dark(#c2185b,#ff8fb3);letter-spacing:-.5px;text-align:center}
+.htag{margin:0;font-size:15px;color:var(--sub);text-align:center}
+.hlist{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.hcard{width:100%;display:flex;align-items:center;gap:14px;min-height:88px;padding:14px 16px;text-align:left;background:light-dark(#fff,#2a2030);border:2px solid light-dark(#ffd3e0,#4a3550);border-radius:24px;transition:transform .12s,border-color .12s}
+.hcard:hover{border-color:var(--pink)}.hcard:active{transform:scale(.98)}
+.hcard.off{opacity:.65}
+.hav{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:light-dark(#ffe08a,#4a3a14);overflow:hidden}
+.hinfo{flex:1;display:flex;flex-direction:column;gap:2px}
+.hname{font-size:25px}
+.hsub{font-size:13px;color:var(--sub)}
+.hb{flex:none;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;color:light-dark(#c2185b,#ff8fb3);border:1.5px solid currentColor;white-space:nowrap}
+.hb.on{background:light-dark(#c2185b,#ff8fb3);color:light-dark(#fff,#2a1020);border-color:transparent}
+.hb.off{color:var(--sub)}
+.hparent{width:100%;min-height:52px;margin-top:10px;border-radius:16px;border:1.5px solid light-dark(#ffd3e0,#4a3550);background:light-dark(#fff,#2a2030);font-weight:700;font-size:16px}
+.hfoot{margin:0;font-size:12px;color:var(--sub);text-align:center}
+.lvrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0}
+.lvb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;border:2px solid var(--line);background:var(--card)}
+.lvb.on{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 14%,var(--card))}
+.lvb.soon{opacity:.5}
+.lvi{font-size:26px;line-height:1}
+.small{font-size:12px}
+.topics{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.topics button{white-space:nowrap;flex:none}.nowrap{white-space:nowrap}
+.storelist{padding:4px 14px}
+.storelist li{gap:6px;padding:4px 0}
+.storelist li.have{opacity:.55}
+.pickw{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:6px 4px;border-radius:12px}
+.pickw.on{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.pickw .ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--pinkd)}
+.pickw.on .ck{background:var(--gold);border-color:var(--gold);color:#3b2a00}
+.storebar{position:sticky;bottom:74px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:var(--bg);border:2px solid var(--pink);box-shadow:0 6px 20px rgb(0 0 0/.12);margin-top:10px}
 </style>
 <!-- 표를 좁은 화면에서 카드처럼: 칸 이름을 자동으로 붙임 -->
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -206,13 +258,13 @@ body.busy #app button{pointer-events:none}
 <noscript><p class="center">이 앱은 자바스크립트가 켜져 있어야 해요.</p></noscript>
 
 <!-- 순서 중요: 공용 부품(시계·초시계·가이드·프로필·부모 입장) → 화면 그리기 → 동작(서버 연결) -->
-<script src="../common/family-kit.js"></script>
+<script src="../common/family-kit.js?v=1.3.0"></script>
 <!-- 공용 아이 프로필(사진·이모지·닉네임) — 한 곳에서 바꾸면 세 앱 모두 -->
-<script src="../common/profile-kit.js"></script>
+<script src="../common/profile-kit.js?v=1.3.0"></script>
 <!-- 공용 부모 입장(👨 아빠 / 👩 엄마 고르기) — 세 앱 같은 방법·같은 비밀번호 -->
-<script src="../common/parent-kit.js"></script>
-<script src="render.js"></script>
-<script src="app.js"></script>
+<script src="../common/parent-kit.js?v=1.3.0"></script>
+<script src="render.js?v=1.3.0"></script>
+<script src="app.js?v=1.3.0"></script>
 <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
 <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>
