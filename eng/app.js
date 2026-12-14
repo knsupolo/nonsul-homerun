@@ -1,5 +1,6 @@
 /**
- * 영단어 저금통 — 앱 동작 (app.js) v1.3
+ * 영단어 저금통 — 앱 동작 (app.js) v1.4
+ * - v1.4: 빠른 시작 (common/fast-kit.js) — 저장된 첫 화면·아이 데이터로 먼저 그리고 뒤에서 새로 받기, 서버 미리 깨우기
  * - v1.3: 📚 단어 창고(eBankList·eBankStart), 첫 화면 아이 카드 기록(eHomeCards)
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 목소리 / 흐름(잠금·아이·부모) / 공부 세션 / 쓰기 / ACTIONS / EVENTS / 시작
  * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs + Eng.gs). 가족 비밀번호·아이 숫자·⭐는 세 앱이 같이 씀
@@ -37,6 +38,21 @@ function safeDel(k) { try { localStorage.removeItem(k); sessionStorage.removeIte
 function pendingList() { try { return JSON.parse(safeGet(CONFIG.PENDING_KEY) || '[]') || []; } catch (e) { return []; } }
 function savePending(list) { if (list.length) safeSet(CONFIG.PENDING_KEY, JSON.stringify(list.slice(-20))); else safeDel(CONFIG.PENDING_KEY); STATE.pending = list.length; }
 
+/** ===== v1.4 빠른 시작: 마지막으로 받은 데이터로 먼저 그리고 뒤에서 새로 받기 (common/fast-kit.js) ===== */
+const FAST_APP = 'eng';
+function fastGet(key) { return window.FastKit ? FastKit.get(FAST_APP, key, STATE.familyToken) : null; }
+function fastSet(key, d) { if (window.FastKit) FastKit.set(FAST_APP, key, STATE.familyToken, d); }
+function fastClear() { if (window.FastKit) FastKit.clear(FAST_APP); }
+function todayLocal() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fastFresh(d) { return d && (!d.today || d.today === todayLocal()); }   // 어제 데이터면 쓰지 않음
+/** 지금 아이 데이터(첫 화면 목록 빼고)를 기기에 저장 — 공부 기록을 보낸 뒤에도 불러 다음엔 바로 보이게 */
+function saveKidCache() { if (STATE.role === 'child' && DATA.me) { const d = Object.assign({}, DATA); delete d.profiles; fastSet('kid_' + DATA.me.id, d); } }
+/** 뒤에서 새로 받다가 실패: 입장권 문제면 원래대로, 인터넷 문제면 저장된 화면 그대로 */
+function bgError(err) {
+  if (err && (err.code === 'AUTH' || err.code === 'ROLE')) return handleError(err);
+  console.warn('[빠른 시작] 새 데이터 받기 실패:', err && err.message);
+}
+
 /** ===== API: 서버 통신은 이 함수 하나로만 ===== */
 async function api(action, payload = {}) {
   if (!navigator.onLine) { const e = new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.'); e.offline = true; throw e; }
@@ -66,7 +82,7 @@ async function run(task, quiet) {
 function handleError(err) {
   if (err && err.code === 'AUTH') {
     if (STATE.roleToken) { STATE.roleToken = ''; toast('입장 시간이 끝났어요. 다시 들어와 주세요.'); goProfiles(); return; }
-    safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return;
+    safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return;
   }
   if (err && err.code === 'ROLE') { toast('이 기능을 쓸 권한이 없어요.'); return; }
   toast(err && err.message ? err.message : String(err));
@@ -150,32 +166,57 @@ async function start() {
   if (!token) for (const k of CONFIG.SHARED_KEYS) { token = safeGet(k); if (token) { safeSet(CONFIG.TOKEN_KEY, token); break; } } // 다른 가족앱 로그인 같이 쓰기
   STATE.familyToken = token || '';
   if (!STATE.familyToken) { showLock(); return; }
+  if (window.FastKit) FastKit.warm(CONFIG.GAS_URL);   // 구글 서버 미리 깨우기
+  const c = fastGet('home');   // v1.4 저장된 첫 화면이 있으면 바로 보여 주고 뒤에서 새로 받기
+  if (c && c.profiles && c.profiles.length) {
+    DATA.profiles = c.profiles; DATA.homeCards = c.homeCards || {};
+    goProfiles(); loadFaces();
+    loadProfiles(true);
+    return;
+  }
   await loadProfiles();
 }
-async function loadProfiles() {
+async function loadProfiles(soft) {
   try {
     const d = await api('profiles'); DATA.profiles = d.profiles || [];
-    goProfiles();
+    fastSet('home', { profiles: DATA.profiles, homeCards: DATA.homeCards || {} });
+    if (soft) { if (STATE.view === 'profiles') render(); }   // 뒤에서 받을 땐 그사이 아이가 누른 화면을 되돌리지 않음
+    else goProfiles();
     loadFaces(); loadHomeCards();
   } catch (err) {
-    if (err.code === 'AUTH') { safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return; }
+    if (err.code === 'AUTH') { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return; }
+    if (soft) return bgError(err);
     STATE.view = 'lock'; STATE.lockErr = err.message; render();
   }
 }
 /** 👤 공용 프로필 사진 받아 오기 (서버에 Family 파일이 없으면 조용히 이모지 그대로) */
 function loadFaces() { if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view !== 'loading' && !STATE.pad) render(); }); }
 /** 첫 화면 아이 카드의 저금 수·연속 날·오늘 양 (서버가 아직 v1.3 전이면 조용히 빈칸) */
-function loadHomeCards() { api('eHomeCards').then(d => { DATA.homeCards = d.cards || {}; if (STATE.view === 'profiles') render(); }).catch(() => { /* 무시 */ }); }
+function loadHomeCards() { api('eHomeCards').then(d => { DATA.homeCards = d.cards || {}; fastSet('home', { profiles: DATA.profiles, homeCards: DATA.homeCards }); if (STATE.view === 'profiles') render(); }).catch(() => { /* 무시 */ }); }
 function goProfiles() { STATE.view = 'profiles'; STATE.roleToken = ''; STATE.role = ''; STATE.ses = null; STATE.pad = null; STATE.oral = null; STATE.add = null; STATE.stars = false; STATE.lockErr = ''; render(); }
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.tab = 'home';
-  await bootKid();
+  const c = fastGet('kid_' + pid);   // v1.4 이 아이의 저장된 데이터가 있으면 바로 보여 주고 뒤에서 새로 받기
+  if (fastFresh(c) && c.me && c.me.id === pid) {
+    DATA = Object.assign({ profiles: DATA.profiles }, c);
+    refreshKidLater(pid);
+  } else await bootKid();
   STATE.view = 'kid'; render(); resetIdle();
   if (window.FamilyKit && FamilyKit.autoGuide) setTimeout(() => FamilyKit.autoGuide(kidGuide(pid)), 500); // 사용법 (7일·30일 안 보기 가능)
 }
 async function bootKid() {
   DATA = Object.assign({ profiles: DATA.profiles }, await api('eBoot'));
   await flushPending();
+  saveKidCache();
+}
+/** 뒤에서 새 데이터 받기: 공부·쓰기·단어 넣기 중이면 데이터만 바꾸고 화면은 그 일이 끝난 뒤 그림 */
+function refreshKidLater(pid) {
+  api('eBoot').then(async d => {
+    if (STATE.role !== 'child' || !DATA.me || DATA.me.id !== pid) { const x = Object.assign({}, d); fastSet('kid_' + pid, x); return; }
+    DATA = Object.assign({ profiles: DATA.profiles }, d);
+    await flushPending(); saveKidCache();
+    if (!STATE.ses && !STATE.pad && !STATE.add && !STATE.store && !STATE.stars) render();
+  }).catch(bgError);
 }
 async function enterParentMode(token) { // 부모 모드로 (누가 들어왔는지는 입장권에 들어 있어 서버가 기록)
   STATE.roleToken = token; STATE.role = 'parent'; STATE.tab = 'p-home'; await bootParent(); STATE.view = 'parent'; render(); resetIdle();
@@ -242,7 +283,7 @@ async function finishSes(complete) {
   const payload = { sessionId: s.id, kind: s.kind, round: s.round, testKey: s.testKey, complete: !!complete, minutes: Math.round((Date.now() - s.startAt) / 60000), answers: s.log };
   try {
     const r = await api('eSubmit', payload);
-    Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions']));
+    Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions'])); saveKidCache();
     s.result = r; s.spentLocal = 0; s.passUsed = 0;
   } catch (err) {
     if (err.offline) { savePending(pendingList().concat([{ pid: DATA.me.id, payload }])); s.result = { offline: true, o: s.localO }; }
@@ -396,7 +437,7 @@ const ACTIONS = {
     try { const d = await api('login', { password: pw }); STATE.familyToken = d.token; safeSet(CONFIG.TOKEN_KEY, d.token, remember); await loadProfiles(); }
     catch (err) { showLock(err.message); }
   }),
-  logout: () => run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock(); }),
+  logout: () => run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; showLock(); }),
   pickKid: (el, ds) => { const k = DATA.profiles.find(x => x.id === ds.id); STATE.pin = { target: ds.id, buf: '', err: '', stage: k && k.hasPin ? 'enter' : 'new', first: '' }; STATE.view = 'pin'; render(); },
   key: (el, ds) => {
     const P = STATE.pin;
