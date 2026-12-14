@@ -227,10 +227,8 @@ body.busy #app button{pointer-events:none}
 .pickw .ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--pinkd)}
 .pickw.on .ck{background:var(--gold);border-color:var(--gold);color:#3b2a00}
 .storebar{position:sticky;bottom:74px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:var(--bg);border:2px solid var(--pink);box-shadow:0 6px 20px rgb(0 0 0/.12);margin-top:10px}
-.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
-.sitem{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:14px 10px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
-.sem{font-size:40px;line-height:1.1}
-.scost{font-family:Jua,'Noto Sans KR',sans-serif;font-size:20px;color:var(--pinkd)}
+.exbox{margin-top:12px;padding:14px;border-radius:18px;border:2px dashed var(--gold);background:var(--bg)}
+.exrow{margin-top:8px;flex-wrap:nowrap}.exnum{flex:1;text-align:center;font-size:22px;white-space:nowrap}
 </style>
 <!-- 표를 좁은 화면에서 카드처럼: 칸 이름을 자동으로 붙임 -->
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -267,6 +265,7 @@ body.busy #app button{pointer-events:none}
 <script src="../common/profile-kit.js?v=1.5.0"></script>
 <!-- 공용 부모 입장(👨 아빠 / 👩 엄마 고르기) — 세 앱 같은 방법·같은 비밀번호 -->
 <script src="../common/parent-kit.js?v=1.5.0"></script>
+<script src="../common/shop-kit.js?v=1.0"></script><!-- 공용 부품: 🛒 우리집 상점 팝업 (세 앱 같은 창) -->
 <script src="../common/fast-kit.js?v=1.0"></script><!-- 공용 부품: 빠른 시작 (저장된 데이터로 먼저 그리기·서버 깨우기) -->
 <script src="render.js?v=1.5.0"></script>
 <script src="app.js?v=1.5.0"></script>

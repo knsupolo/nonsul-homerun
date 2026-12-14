@@ -1,6 +1,6 @@
 /**
  * 영단어 저금통 — 앱 동작 (app.js) v1.4
- * - v1.5: 🛒 공용 상점 (eShop·shopBuy·couponUse·orderCancel, 부모 eShopPending·orderDecide)
+ * - v1.5: 🛒 공용 상점 팝업(common/shop-kit.js, 서버 Family.gs fShop·fShopPending), 🔄 코인 환전소
  * - v1.4: 빠른 시작 (common/fast-kit.js) — 저장된 첫 화면·아이 데이터로 먼저 그리고 뒤에서 새로 받기, 서버 미리 깨우기
  * - v1.3: 📚 단어 창고(eBankList·eBankStart), 첫 화면 아이 카드 기록(eHomeCards)
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 목소리 / 흐름(잠금·아이·부모) / 공부 세션 / 쓰기 / ACTIONS / EVENTS / 시작
@@ -25,7 +25,7 @@ let DATA = { profiles: [] };
 const STATE = {
   view: 'loading',   // loading / lock / profiles / pin / ppw / kid / parent
   role: '', familyToken: '', roleToken: '', lockErr: '',
-  tab: 'home', ses: null, pad: null, add: null, oral: null, scoreKid: '', stars: false, store: null, shop: null, shopCat: '',
+  tab: 'home', ses: null, pad: null, add: null, oral: null, scoreKid: '', stars: false, store: null,
   pin: { target: null, buf: '', err: '', stage: 'enter', first: '' },
   busy: false, pending: 0,
 };
@@ -224,10 +224,8 @@ async function enterParentMode(token) { // 부모 모드로 (누가 들어왔는
   if (window.FamilyKit && FamilyKit.autoGuide) setTimeout(() => FamilyKit.autoGuide(parentGuide()), 500);
 }
 async function bootParent() { DATA = Object.assign({ profiles: DATA.profiles }, await api('eParentBoot')); if (!STATE.scoreKid && DATA.kids[0]) STATE.scoreKid = DATA.kids[0].id; loadShopPending(); }
-/** 🛒 부모: 상점 승인 대기 (서버가 v1.5 전이면 조용히 건너뜀) */
-function loadShopPending() { api('eShopPending').then(d => { DATA.shopPending = d.orders || []; if (STATE.view === 'parent' && STATE.tab === 'p-home') render(); }).catch(() => { /* 무시 */ }); }
-/** 🛒 아이: 상점 열기·새로 받기 */
-async function loadShop() { const d = await api('eShop'); STATE.shop = d; if (DATA.me) DATA.me.stars = d.stars; if (d.parents) DATA.parents = d.parents; }
+/** 🛒 부모: 상점 승인 대기 수 (Family.gs v1.2 전이면 조용히 건너뜀) */
+function loadShopPending() { api('fShopPending').then(d => { DATA.shopPending = d.orders || []; if (STATE.view === 'parent') render(); }).catch(() => { /* 무시 */ }); }
 async function flushPending() { // 못 보낸 기록 다시 보내기 (같은 기록 번호라 두 번 저장되지 않음)
   const list = pendingList(); if (!list.length || STATE.role !== 'child') return;
   const left = [];
@@ -418,7 +416,7 @@ function kidGuide(pid) {
     { emoji: '⏭️', title: '모름 · 패스', text: '모르면 「모름」 → 오답 노트로. 「패스」는 정답을 보고 맨 뒤로 보내요(하루 2번).' },
     { emoji: '✏️', title: '오답 노트 쓰기', text: '틀린 단어는 ✏️ 쓰기를 꼭 해요. 따라 쓰고, 혼자 쓰고, 마지막에 가리고 한 번 치면 끝!' },
     { emoji: '🏅', title: '오답 극복', text: '쓰기를 끝낸 오답 단어를 서로 다른 날 3번 연속 맞히면 극복 🏅' },
-    { emoji: '🪙', title: '코인 → ⭐', text: '복습 날에 맞히면 코인이 쌓여요. 같은 단어를 여러 번 풀어도 코인은 한 번만. 일요일 밤에 ⭐로 바뀌어요.' },
+    { emoji: '🪙', title: '코인 → ⭐', text: '복습 날에 맞히면 코인이 쌓여요. 같은 단어를 여러 번 풀어도 코인은 한 번만. 📗 내 통장의 🔄 환전소에서 ⭐로 바꾸고, 위 ⭐ 🛒을 눌러 우리집 상점에서 써요.' },
     { emoji: '📗', title: '내 통장', text: '내가 저금한 단어 개수와 기념 도장, 코인 내역을 볼 수 있어요.' },
   ] };
 }
@@ -485,16 +483,26 @@ const ACTIONS = {
   'kit-timer': () => window.FamilyKit ? FamilyKit.timer({ labels: ['영단어', '공부', '독서'] }) : toast('초시계를 불러오지 못했어요'),
   stars: () => { STATE.stars = true; render(); },
   starsClose: () => { STATE.stars = false; render(); },
-  tab: (el, ds) => { if (STATE.ses) return; STATE.tab = ds.t; STATE.add = ds.t === 'add' ? newAdd('', false) : null; render(); window.scrollTo(0, 0); if (ds.t === 'store') openStore(DATA.me.id, false);
-    if (ds.t === 'shop') run(async () => { await loadShop(); render(); }, true); },
-  // 🛒 공용 상점 (서버 기능은 논술홈런 Code.gs 것을 그대로 씀)
-  shopCat: (el, ds) => { STATE.shopCat = ds.c; render(); },
-  shopBuy: (el, ds) => { const x = STATE.shop.shop.find(i => i.id === ds.id); if (!x || !confirmInline(el, `⭐ ${x.cost} 사기?`)) return;
-    run(async () => { await api('shopBuy', { shopId: ds.id }); await loadShop(); render(); toast(`${x.emoji} ${x.title}: 부모님께 승인 요청을 보냈어요`); }); },
-  couponUse: (el, ds) => { if (!confirmInline(el, '지금 쓸까요?')) return; run(async () => { await api('couponUse', { orderId: ds.id }); await loadShop(); render(); toast('부모님께 쓰기 확인을 보냈어요'); }); },
-  orderCancel: (el, ds) => { if (!confirmInline(el, '정말 취소?')) return; run(async () => { await api('orderCancel', { orderId: ds.id }); await loadShop(); render(); toast('취소했어요'); }); },
-  orderOk: (el, ds) => run(async () => { const r = await api('orderDecide', { orderId: ds.id, ok: true }); await bootParent(); render(); toast(r.status === 'used' ? '확인했어요' : '승인했어요 (쿠폰함으로)'); }),
-  orderNo: (el, ds) => { if (!confirmInline(el, '정말?')) return; run(async () => { await api('orderDecide', { orderId: ds.id, ok: false }); await bootParent(); render(); toast('처리했어요'); }); },
+  tab: (el, ds) => { if (STATE.ses) return; STATE.tab = ds.t; STATE.add = ds.t === 'add' ? newAdd('', false) : null; render(); window.scrollTo(0, 0); if (ds.t === 'store') openStore(DATA.me.id, false);},
+  // 🔄 환전소
+  exStep: (el, ds) => { const X = DATA.exchange; STATE.exUnits = Math.max(1, Math.min(X.maxUnits, (STATE.exUnits || 1) + Number(ds.d))); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  exGo: el => {
+    const X = DATA.exchange, n = Math.min(STATE.exUnits || 1, X.maxUnits);
+    if (el.dataset.armed !== '1') { el.dataset.armed = '1'; el.textContent = `🪙${n * X.unit} → ⭐${n * X.stars} 정말?`; setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = '바꾸기'; } }, 3000); return; }
+    run(async () => {
+      const r = await api('eExchange', { units: n });
+      DATA.coins.balance = r.balance; DATA.me.stars = r.myStars; DATA.exchange = r.exchange; STATE.exUnits = 1; saveKidCache();
+      const y = window.scrollY; render(); window.scrollTo(0, y); toast(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어요! 🛒 상점에서 써요`);
+    });
+  },
+  // 🛒 공용 상점 팝업 (세 앱 같은 창 common/shop-kit.js): 다른 앱으로 넘어가지 않음
+  shopOpen: () => {
+    if (!window.ShopKit) return toast('상점을 불러오지 못했어요. 새로고침해 주세요');
+    const isP = STATE.role === 'parent';
+    ShopKit.open({ api, role: isP ? 'parent' : 'child', onChange: stars => { if (isP) loadShopPending(); else if (DATA.me) { DATA.me.stars = stars; saveKidCache(); } } });
+    if (!isP) { const t = setInterval(() => { if (!ShopKit.isOpen()) { clearInterval(t); render(); } }, 500); }   // 닫으면 위 ⭐ 숫자 다시 그림
+    else { const t = setInterval(() => { if (!ShopKit.isOpen()) { clearInterval(t); loadShopPending(); } }, 500); }
+  },
   say: (el, ds) => say(ds.w, ds.v),
   sayQ: () => say(STATE.ses.qs[STATE.ses.qi].w.word),
   sayEx: () => { const w = STATE.ses.cards[STATE.ses.ci]; say(String(w.ex).replace(/[^A-Za-z ,.?!']/g, ' ').replace(/\s+/g, ' ').trim()); },
@@ -611,14 +619,6 @@ async function loadStoreLevel(lv, inner) {
   if (inner) await job(); else await run(job, true);
 }
 
-/** 브라우저 확인 창 대신: 버튼을 한 번 더 누르면 실행 (3초 안에) */
-function confirmInline(el, text) {
-  if (el.dataset.armed === '1') return true;
-  const old = el.textContent; el.dataset.armed = '1'; el.textContent = text;
-  setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = old; } }, 3000);
-  return false;
-}
-
 /** ===== EVENTS ===== */
 app.addEventListener('click', e => {
   const b = e.target.closest('button[data-a], .flash[data-a]'); if (!b || b.disabled) return;
@@ -649,7 +649,7 @@ function resetIdle() {
   clearTimeout(idleTimer);
   if (STATE.view !== 'kid' && STATE.view !== 'parent') return;
   idleTimer = setTimeout(() => {
-    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen()) || (window.ProfileKit && ProfileKit.isOpen()) || !!document.querySelector('.ptk-bg')) { resetIdle(); return; }
+    if (STATE.ses || STATE.pad || (window.FamilyKit && FamilyKit.isOpen()) || (window.ProfileKit && ProfileKit.isOpen()) || (window.ShopKit && ShopKit.isOpen()) || !!document.querySelector('.ptk-bg')) { resetIdle(); return; }
     goProfiles();
   }, CONFIG.IDLE_MS);
 }
