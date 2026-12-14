@@ -127,7 +127,7 @@ function renderKidShell(p, inner) {
     .map(([k, i, n]) => `<button class="tab ${STATE.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-label="${n}"><span>${i}</span><small>${n}</small></button>`).join('');
   return `<header class="kid-top" style="--c:${p.color}"><div class="wrap top">
       <div class="brand"><span class="ball sm" aria-hidden="true"></span><b class="display">논술홈런</b></div>
-      <div class="top-r">${kitIcons(false)}<button class="pts" data-act="tab" data-tab="shop" title="⭐ 별점수 (논술홈런 + 챙김이) · 눌러서 상점">⭐ ${p.points.toLocaleString()}점</button>
+      <div class="top-r">${kitIcons(false)}<button class="pts" data-act="shopKit" title="⭐ 별점수 (세 앱 같은 지갑) · 눌러서 우리집 상점">⭐ ${p.points.toLocaleString()}점 🛒</button>
       <button class="btn btn-ghost who" data-act="backToProfiles">${face(p, 24)} ${esc(p.nickname)} · 나가기</button></div></div></header>
     ${p.status === 'paused' ? '<div class="wrap"><p class="demo-note">이 프로필은 아직 "준비 중"이에요. 부모님 화면에서 시작을 누르면 정식으로 시작해요.</p></div>' : ''}
     <main class="wrap pad">${inner}</main>
@@ -595,7 +595,7 @@ function renderParent() {
   const me = (STATE.db.parents || []).find(x => x.id === STATE.db.me);
   const shopChanged = shopAll.filter(x => D.shop[x.id] !== undefined && D.shop[x.id] !== x.cost).length;
   return `<header class="kid-top" style="--c:#1b1f2a"><div class="wrap top"><div class="brand"><span class="ball sm"></span><b class="display">부모 모드</b></div>
-    <div class="top-r">${kitIcons(true)}<button class="btn btn-ghost who" data-act="backToProfiles">${me ? esc(me.emoji) + ' ' + esc(me.name) + ' · ' : ''}나가기</button></div></div></header>
+    <div class="top-r">${kitIcons(true)}<button class="btn btn-ghost" data-act="shopKit" aria-label="상점 승인" title="🛒 상점 승인 (세 앱)">🛒</button><button class="btn btn-ghost who" data-act="backToProfiles">${me ? esc(me.emoji) + ' ' + esc(me.name) + ' · ' : ''}나가기</button></div></div></header>
   <main class="wrap pad parent-grid">
     <div class="chips">${chips}</div>
     <section class="card"><h3>✅ 인정 기다리는 글 <span class="sub small">${pending.length}편 · 인정해야 점수·누적·연속에 들어가요</span></h3>${pendHtml}</section>

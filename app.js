@@ -503,6 +503,13 @@ const ACTIONS = {
     const brk = Bank.breakInterest(v, STATE.db.breakRate ?? 0.3); const full = Math.round(v.amount * v.rate);
     if (!el.dataset.yes) { STATE.modal = renderAsk('적금 깨기', `지금 깨면 ⭐ ${v.amount + brk} (이자 +${brk})를 받아요. ${v.end.slice(5).replace('-', '/')}까지 기다리면 ⭐ ${v.amount + full} (이자 +${full})! 정말 깰까요?`, 'bankBreak', v.id, '깰래요'); return render(); }
     kidDo('깨는 중…', 'bankBreak', { savingId: v.id }, `⭐ ${v.amount + brk}점이 돌아왔어요.`); },
+  // 🛒 우리집 상점 팝업 (세 앱 같은 창, 공용 부품 shop-kit.js). 아래 🏪 상점 탭도 그대로 있음
+  shopKit: () => {
+    if (!window.ShopKit) return toast('상점을 불러오지 못했어요. 새로고침해 주세요.');
+    const isP = STATE.role === 'parent';
+    ShopKit.open({ api, role: isP ? 'parent' : 'child',
+      onClose: changed => { if (!changed) return; (isP ? loadParent(false) : loadKid(false)).then(() => render()).catch(() => { /* 다음에 새로 받음 */ }); } });
+  },
   goWallet: () => { STATE.modal = ''; STATE.tab = 'shop'; STATE.shopTab = 'wallet'; render(); window.scrollTo(0, 0); },
   /* ---- 독서 (아이) ---- */
   readStart: el => kidDo('시작하는 중…', 'wReadStart', { bookId: el.dataset.id }, '읽기 시작! 읽은 쪽을 매일 기록해요 📖'),
@@ -640,7 +647,7 @@ document.addEventListener('input', e => { // 쓰는 중: 글자 수만 다시 �
 let idleTimer = 0;
 function resetIdle() {
   clearTimeout(idleTimer);
-  if (window.FamilyKit && FamilyKit.isOpen()) return;   // 🕐 시계·⏱ 초시계·가이드를 보는 동안은 자동으로 나가지 않음
+  if ((window.FamilyKit && FamilyKit.isOpen()) || (window.ShopKit && ShopKit.isOpen())) return;   // 🕐 시계·가이드·🛒 상점을 보는 동안은 자동으로 나가지 않음
   idleTimer = setTimeout(() => { if (STATE.roleToken) { dropRole(); toast('10분 동안 쉬어서 자동으로 나갔어요.'); } }, CONFIG.IDLE_MS);
 }
 document.addEventListener('familykit:open', () => clearTimeout(idleTimer));

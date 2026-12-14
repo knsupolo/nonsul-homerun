@@ -1,5 +1,6 @@
 /**
  * 영단어 저금통 — 화면 그리기 (render.js) v1.3
+ * - v1.5: 🛒 공용 상점 팝업(common/shop-kit.js, 위 ⭐ 누르면 그 자리에서 열림), 🔄 코인 환전소
  * - v1.3: 첫 화면 A 시안(ABC 동전 돼지 저금통 + 아이 카드에 저금 수·연속 날·오늘 양), 📚 단어 창고
  * - 여기는 "무엇을 보여 줄지"만. 서버 통신·버튼 동작은 app.js
  * - 서버에서 온 글자(단어·뜻·이름)는 모두 esc()로 감싸서 넣음 (화면 깨짐·XSS 방지)
@@ -111,7 +112,7 @@ function vBar() {
   const me = DATA.me || {};
   const left = isP ? esc(DATA.me ? byName(DATA.me) : '👨‍👩‍👧 부모') : `${face(me, 24)} ${esc(me.nickname || '')}`;
   const kit = `<button class="ic" data-a="kit-guide" aria-label="사용법">❓</button><button class="ic" data-a="kit-clock" aria-label="큰 시계">🕐</button><button class="ic" data-a="kit-timer" aria-label="초시계">⏱</button>`;
-  const money = isP ? '' : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="stars" aria-label="내 별">⭐ ${esc(me.stars ?? 0)}</button>`;
+  const money = isP ? `<button class="chip" data-a="shopOpen" aria-label="상점 승인">🛒${(DATA.shopPending || []).length ? ` <b>${DATA.shopPending.length}</b>` : ''}</button>` : `<button class="chip" data-a="tab" data-t="bank" aria-label="내 코인">🪙 ${coinBal()}</button><button class="chip" data-a="shopOpen" aria-label="내 별 · 우리집 상점">⭐ ${esc(me.stars ?? 0)} 🛒</button>`;
   return `<header class="bar"><span class="t">🐷 영단어 저금통</span>${kit}${money}<span class="chip who">${left}</span><button class="btn ghost sm out" data-a="lock" aria-label="나가기 (처음 화면)">🚪<span class="${isP ? '' : 'lbl'}"> 나가기</span></button></header>
   ${STATE.pending ? `<div class="banner">📮 보내지 못한 공부 기록이 있어요. <button class="btn sm" data-a="resend">다시 보내기</button></div>` : ''}`;
 }
@@ -182,10 +183,11 @@ function vBank() {
   const ws = activeWords(), total = ws.filter(w => w.box > 0).length;
   const prev = [...MILESTONES].reverse().find(m => m <= total) || 0, next = MILESTONES.find(m => m > total) || total;
   const C = DATA.coins, ex = DATA.rule.exchange, st = starFor(C.week), nx = ex.find(([n]) => n > C.week);
+  const X = DATA.exchange && DATA.exchange.mode === 'shop' ? DATA.exchange : null;   // v1.5 🔄 환전소
   const days = []; for (let n = -13; n <= 0; n++) days.push(addDays(DATA.today, n));
   const per = days.map(d => DATA.sessions.filter(s => s.date === d).reduce((n, s) => n + s.o.right + s.o.hint, 0)), mx = Math.max(1, ...per);
   const over = ws.reduce((n, w) => n + (w.over > 0 ? 1 : 0), 0), grad = ws.filter(w => w.grad).length;
-  const why = { answer: '저금', daily: '오늘 분량 완료', repeat: '반복 연습', wrong: '오답 복습', over: '오답 극복', test90: '모의 시험 90점↑', retest: '재시험', write: '✏️ 쓰기', hint: '한 글자 보기', manual: '부모님' };
+  const why = { exchange: '🔄 ⭐로 환전', answer: '저금', daily: '오늘 분량 완료', repeat: '반복 연습', wrong: '오답 복습', over: '오답 극복', test90: '모의 시험 90점↑', retest: '재시험', write: '✏️ 쓰기', hint: '한 글자 보기', manual: '부모님' };
   return `<h1 class="pt">📗 ${esc(DATA.me.nickname)}의 단어 통장</h1>
   <button class="card row linkcard" data-a="myEmoji" style="padding:10px 14px">${face(DATA.me, 44)}<div class="grow"><b>${esc(DATA.me.nickname)}</b><div class="muted small">내 이모지 바꾸기 → (사진은 부모님이 바꿔요)</div></div></button>
   <div class="card passbook"><div class="row" style="align-items:baseline"><span class="big-num">${total}</span><span class="grow">개 저금</span><span class="muted">💎 졸업 ${grad} · 🏅 극복 ${over}</span></div>
@@ -195,11 +197,23 @@ function vBank() {
   <div class="card"><h3>최근 2주 저금</h3><div class="spark">${per.map((v, i) => `<div title="${md(days[i])} ${v}개"><i style="height:${Math.round(v / mx * 70)}px"></i><span>${i % 2 === 1 ? md(days[i]) : ''}</span></div>`).join('')}</div></div>
   <div class="card"><div class="row"><h3 class="grow">🪙 코인 지갑</h3><span class="big-num" style="font-size:34px">${coinBal()}</span></div>
     <div class="stat"><span>이번 주 모은 코인</span><b>${C.week}코인</b></div>
-    <div class="stat"><span>이번 주 ⭐로 바뀔 양</span><b>${st ? `⭐ ${st}` : '-'}</b></div>
+    ${X ? '' : `<div class="stat"><span>이번 주 ⭐로 바뀔 양</span><b>${st ? `⭐ ${st}` : '-'}</b></div>`}
     <div class="stat"><span>오늘 받은 코인 (하루 최대 ${DATA.rule.capDay})</span><b>${DATA.today_.coins}</b></div>
-    <p class="muted" style="margin:6px 0 0">${nx ? `${nx[0] - C.week}코인 더 모으면 ⭐ ${nx[1]}` : '이번 주 최고 구간 달성! 🎉'} · 일요일 밤에 ⭐로 바뀌어요 (${ex.map(([n, v]) => `${n}↑ ⭐${v}`).join(' · ')})</p>
+    ${X ? vExchange(X) : `<p class="muted" style="margin:6px 0 0">${nx ? `${nx[0] - C.week}코인 더 모으면 ⭐ ${nx[1]}` : '이번 주 최고 구간 달성! 🎉'} · 일요일 밤에 ⭐로 바뀌어요 (${ex.map(([n, v]) => `${n}↑ ⭐${v}`).join(' · ')})</p>`}
     <ul class="list" style="margin-top:8px">${C.log.slice(0, 12).map(l => `<li><span class="muted" style="width:44px">${md(l.date)}</span><span class="grow">${esc(l.memo || why[l.reason] || l.reason)}${byTag(l.by)}</span><b style="color:${l.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${l.amount > 0 ? '+' : ''}${l.amount}</b></li>`).join('') || '<li class="muted">아직 코인 기록이 없어요.</li>'}</ul></div>
   <div class="card"><h3>입금 내역</h3><ul class="list">${DATA.sessions.slice(0, 14).map(s => `<li style="flex-wrap:wrap"><span class="muted" style="width:44px">${md(s.date)}</span><span class="grow">${KIND_NAME[s.kind] || s.kind}${s.round ? ` ${s.kind === 'test' ? '재시험 ' : ''}${s.round}차` : ''}${byTag(s.by)}</span><b style="color:var(--ok)">+${s.o.right + s.o.hint}개</b><div style="flex-basis:100%;padding-left:54px">${outChips(s.o)}</div></li>`).join('') || '<li class="muted">아직 기록이 없어요.</li>'}</ul></div>`;
+}
+
+/** 🔄 환전소: 🪙 → ⭐ (아이가 원할 때, 하루·한 주 상한) */
+function vExchange(X) {
+  const n = Math.min(STATE.exUnits || 1, Math.max(1, X.maxUnits)), can = X.maxUnits > 0;
+  const why = can ? '' : X.dayMax - X.dayUsed < X.stars ? `오늘은 ⭐${X.dayMax}까지 바꿨어요. 내일 또!` : X.weekMax - X.weekUsed < X.stars ? `이번 주는 ⭐${X.weekMax}까지 바꿨어요. 월요일에 또!` : `🪙${X.unit}개를 모으면 바꿀 수 있어요.`;
+  return `<div class="exbox"><div class="row"><h3 class="grow">🔄 환전소</h3><span class="tag wait">🪙${X.unit} → ⭐${X.stars}</span></div>
+  <div class="row exrow"><button class="btn ghost sm" data-a="exStep" data-d="-1" ${can && n > 1 ? '' : 'disabled'} aria-label="적게">−</button>
+  <span class="jua exnum">🪙${can ? n * X.unit : 0} → ⭐${can ? n * X.stars : 0}</span>
+  <button class="btn ghost sm" data-a="exStep" data-d="1" ${can && n < X.maxUnits ? '' : 'disabled'} aria-label="많이">＋</button>
+  <button class="btn" data-a="exGo" ${can ? '' : 'disabled'}>바꾸기</button></div>
+  <p class="muted small" style="margin:6px 0 0">${why || `지금 🪙${X.maxUnits * X.unit}개까지 바꿀 수 있어요.`} 오늘 ⭐${X.dayUsed}/${X.dayMax} · 이번 주 ⭐${X.weekUsed}/${X.weekMax} · 바꾼 ⭐는 세 앱 같은 별 지갑으로, 🛒 상점에서 써요.</p></div>`;
 }
 
 /** ===== 공부 세션 ===== */
@@ -340,6 +354,12 @@ function vStore(isParent) {
   <div class="storebar"><span class="grow nowrap"><b>${n}</b>/${S.max}개</span><button class="btn" data-a="storeGo" ${n ? '' : 'disabled'}>🐷 이 묶음 저금 시작</button></div>`;
 }
 
+/** 부모 한눈에: 상점 승인 대기 (세 앱 공용 주문) */
+function vShopPending() {
+  const n = (DATA.shopPending || []).length;
+  return n ? `<button class="card gold row linkcard" data-a="shopOpen"><span style="font-size:28px">🛒</span><div class="grow"><b>상점 승인 대기 ${n}개</b><div class="muted">세 앱에서 들어온 사기·쿠폰 쓰기 요청이에요</div></div><span>→</span></button>` : '';
+}
+
 /** ===== 부모 화면 ===== */
 function vParentTabs() {
   const t = [['p-home', '👀', '한눈에'], ['p-add', '➕', '단어 넣기'], ['p-oral', '🗣️', '구두 시험'], ['p-score', '📝', '과외 점수'], ['p-set', '⚙️', '설정']];
@@ -353,7 +373,7 @@ function vParent() {
   if (STATE.tab === 'p-set') return vSettings();
   const pend = []; DATA.kids.forEach(k => k.decks.filter(d => d.status === 'pending').forEach(d => pend.push({ k, d })));
   const R = DATA.rule;
-  return `<h1 class="pt">우리 집 단어 저금</h1><p class="muted">${md(DATA.today)} 기준</p>
+  return `<h1 class="pt">우리 집 단어 저금</h1><p class="muted">${md(DATA.today)} 기준</p>${vShopPending()}
   ${pend.map(({ k, d }) => `<div class="card gold"><div class="row"><div class="grow"><h3>확인 대기: ${esc(d.title)}</h3><p class="muted" style="margin:2px 0 0">${esc(k.nickname)}이(가) 넣은 단어 ${k.pendingWords.filter(w => w.deckId === d.id).length}개</p></div><button class="btn gold" data-a="review" data-kid="${esc(k.id)}" data-id="${esc(d.id)}">확인하기</button></div></div>`).join('')}
   <div class="kgrid">${DATA.kids.map(k => {
     const ws = k.words, saved = ws.filter(w => w.box > 0).length, wn = ws.filter(w => w.note);
@@ -368,7 +388,7 @@ function vParent() {
       <div class="stat"><span>집 모의 시험</span><b>${firstT ? `${firstT.o.right + firstT.o.hint}/${firstT.o.right + firstT.o.hint + firstT.o.wrong + firstT.o.unknown} (${md(firstT.date)})${reT.map(r => ` → 재${r.round} ${r.o.right + r.o.hint}/${r.o.right + r.o.hint + r.o.wrong + r.o.unknown}`).join('')}` : '-'}</b></div>
       <div class="stat"><span>과외·학원 시험</span><b>${tut ? `${tut.score}/${tut.total} (${md(tut.date)})` : '-'}</b></div>
       <div class="stat"><span>오답 노트</span><b>${wn.length}개 (쓰기 남음 ${wn.filter(w => w.writeNeeded).length})</b></div>
-      <div class="stat"><span>🪙 코인 · 이번 주</span><b>${k.coins.balance} · +${k.coins.week} (⭐${starFor(k.coins.week)})</b></div>
+      <div class="stat"><span>🪙 코인 · 이번 주</span><b>${k.coins.balance} · +${k.coins.week}${DATA.rule && DATA.rule.exMode === 'shop' ? '' : ` (⭐${starFor(k.coins.week)})`}</b></div>
       <div style="margin-top:6px"><span class="muted small">이번 주 결과</span>${outChips(wo) || '<span class="muted small"> 없음</span>'}</div>
       <p class="muted small" style="margin:8px 0 0">자주 틀림: ${hard.length ? hard.map(w => `<b style="color:var(--bad)">${esc(w.word)}</b>(${w.wr})`).join(', ') : '없음'}</p></div>`;
   }).join('')}</div>
