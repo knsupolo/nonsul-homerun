@@ -1,5 +1,5 @@
 /**
- * 챙김이 — 앱 동작 (app.js) v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
+ * 챙김이 — 앱 동작 (app.js) v1.6 (저장+새 데이터 한 번에, 서버 v1.8 thenBoot) · v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 흐름(잠금·거실·아이·부모) / ACTIONS / EVENTS / 시작
  * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 가족 비밀번호·아이 숫자·포인트는 논술홈런과 같음
  * - 입장권 3종: 가족(기기에 기억) → 아이(숫자 4개, 12시간) / 부모(부모 비밀번호, 2시간). 아이·부모 입장권은 기기에 저장하지 않음
@@ -44,17 +44,17 @@ function safeDel(k) { try { localStorage.removeItem(k); sessionStorage.removeIte
 try { STATE.checks = JSON.parse(safeGet(CONFIG.CHECK_KEY) || '{}') || {}; } catch (e) { STATE.checks = {}; }
 
 /** ===== API: 서버 통신은 이 함수 하나로만 ===== */
-async function api(action, payload = {}) {
+async function api(action, payload = {}, thenBoot) {
   if (!navigator.onLine) throw new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');
   const token = STATE.roleToken || STATE.familyToken;
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT);
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
-      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal });
+      body: JSON.stringify(thenBoot ? { action, token, payload, thenBoot } : { action, token, payload }), signal: ctrl.signal });
     let json; try { json = JSON.parse(await res.text()); }
     catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 서버 배포(새 버전)를 확인해 주세요.'); }
     if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
-    return json.data;
+    return thenBoot ? { data: json.data, boot: json.boot || null } : json.data;   // thenBoot: 저장 결과 + 새 화면 데이터
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.');
     if (err instanceof TypeError) throw new Error('서버에 연결할 수 없어요. 인터넷을 확인해 주세요.');
@@ -262,7 +262,16 @@ function applyParent(d) {
 async function reload() { if (STATE.role === 'child') await loadKid(); else if (STATE.role === 'parent') await loadParent(); }
 /** 서버에 보내고 → 새로 받아서 → 다시 그리기 */
 function send(action, payload, after) {
-  return run(async () => { const r = await api(action, payload); await reload(); renderApp(); if (after) after(r); return r; });
+  return run(async () => {
+    // v1.6 저장하고 새 데이터 받기를 서버 한 번 왕복으로 (서버 v1.8 thenBoot). 서버가 옛 버전이면 예전처럼 따로 다시 받음
+    const kid = STATE.role === 'child', par = STATE.role === 'parent';
+    const x = await api(action, payload, kid ? 'cBoot' : par ? 'cParentBoot' : '');
+    const r = (kid || par) ? x.data : x;
+    if (kid && x.boot && !x.boot.paused) { fastSet('kid_' + STATE.who, x.boot); setData(x.boot, STATE.who); }
+    else if (par && x.boot) { fastSet('parent', x.boot); applyParent(x.boot); }
+    else await reload();
+    renderApp(); if (after) after(r); return r;
+  });
 }
 function refreshAfterProfile(msg) { run(async () => { await reload(); renderApp(); toast(msg); }); }
 function saveMySettings(patch, after) { send('cMySettings', patch, after); }

@@ -1,5 +1,5 @@
 /**
- * 논술홈런 — 앱 동작 (app.js) v1.8 (빠른 시작: 저장된 데이터로 먼저 그리고 뒤에서 새로 받기) · v1.7 (👨👩 아빠·엄마 부모 계정, 이모지 고르기, 설정 처음 값, 밝은·어두운 테마, 10분 자동 나가기)
+ * 논술홈런 — 앱 동작 (app.js) v1.9 (저장+새 데이터 한 번에, 서버 v1.8 thenBoot) · v1.8 (빠른 시작: 저장된 데이터로 먼저 그리고 뒤에서 새로 받기) · v1.7 (👨👩 아빠·엄마 부모 계정, 이모지 고르기, 설정 처음 값, 밝은·어두운 테마, 10분 자동 나가기)
  * - 섹션: CONFIG / STATE / STORAGE / API / 계산 연결 / 흐름(잠금·프로필·쓰기·부모) / RENDER 연결 / EVENTS
  * - CONFIG.GAS_URL이 비어 있으면 체험판(demo-server.js), 채우면 진짜 서버(Code.gs)와 통신
  * - 입장권 3종: 가족(기기에 기억) → 아이(PIN) / 부모(부모 비밀번호). 아이·부모 입장권은 기기에 저장하지 않음
@@ -43,18 +43,18 @@ function saveDraft(pid, w) { if (w) setItem(CONFIG.DRAFT_KEY + pid, JSON.stringi
 function clearDraft(pid) { removeItem(CONFIG.DRAFT_KEY + pid); }
 
 /** ===== API: 서버 통신은 이 함수 하나로만 ===== */
-async function api(action, payload = {}, timeout = CONFIG.TIMEOUT) {
+async function api(action, payload = {}, timeout = CONFIG.TIMEOUT, thenBoot) {
   const token = STATE.roleToken || STATE.familyToken;
-  if (CONFIG.DEMO) return DemoServer.call(action, payload, token);
+  if (CONFIG.DEMO) { const d = await DemoServer.call(action, payload, token); return thenBoot ? { data: d, boot: null } : d; }
   if (!navigator.onLine) throw new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
-      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal });
+      body: JSON.stringify(thenBoot ? { action, token, payload, thenBoot } : { action, token, payload }), signal: ctrl.signal });
     let json; try { json = JSON.parse(await res.text()); }
     catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 웹앱 배포(실행: 나 / 액세스: 모든 사용자)와 주소를 확인해 주세요.'); }
     if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
-    return json.data;
+    return thenBoot ? { data: json.data, boot: json.boot || null } : json.data;   // thenBoot: 저장 결과 + 새 화면 데이터
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.');
     if (err instanceof TypeError) throw new Error('서버에 연결할 수 없어요. 인터넷과 주소를 확인해 주세요.');
@@ -306,12 +306,21 @@ function applyParent(d, keepHist) {
   STATE.db = d; STATE.topics = d.topics; if (!keepHist) STATE.hist = null;
   if (!d.profiles.some(p => p.id === STATE.parentKid)) STATE.parentKid = d.profiles[0] ? d.profiles[0].id : '';
 }
+/** v1.9 저장하고 새 데이터 받기를 서버 한 번 왕복으로 (서버 v1.8 thenBoot). 서버가 옛 버전이면 예전처럼 따로 다시 받음 */
+async function saveAndReload(action, payload, timeout) {
+  const child = STATE.role === 'child';
+  const r = await api(action, payload, timeout || CONFIG.TIMEOUT, child ? 'wBoot' : 'wParentBoot');
+  if (r.boot && child) { fastSet('kid_' + STATE.profileId, r.boot); applyKid(r.boot, false); }
+  else if (r.boot) { fastSet('parent', r.boot); applyParent(r.boot); }
+  else if (child) await loadKid(false); else await loadParent();
+  return r.data;
+}
 function parentDo(label, action, payload, msg) {
-  return run(label, async () => { await api(action, payload); await loadParent(); if (msg) toast(msg); });
+  return run(label, async () => { await saveAndReload(action, payload); if (msg) toast(msg); });
 }
 function kidDo(label, action, payload, msg) {
   STATE.modal = '';
-  return run(label, async () => { await api(action, payload); await loadKid(false); if (msg) toast(msg); });
+  return run(label, async () => { await saveAndReload(action, payload); if (msg) toast(msg); });
 }
 /** 한 번 더 묻는 창: "예"를 누르면 같은 동작을 data-yes로 다시 부름 */
 function renderAsk(title, body, act, id, yes) {
@@ -500,7 +509,7 @@ const ACTIONS = {
   readDrop: el => { if (!el.dataset.yes) { STATE.modal = renderAsk('그만 읽기', '이 책을 그만 읽을까요? 나중에 책장에서 다시 시작할 수 있어요.', 'readDrop', el.dataset.id, '그만 읽을래요'); return render(); }
     kidDo('바꾸는 중…', 'wReadDrop', { readingId: el.dataset.id }, '다른 재미있는 책을 골라 봐요!'); },
   /* ---- 부모: 상점·독서 ---- */
-  orderOk: el => run('승인 중…', async () => { const r = await api('orderDecide', { orderId: el.dataset.id, ok: true }); await loadParent(); toast(r.status === 'used' ? '테마를 열어 줬어요! (챙김이에서 바로 써요)' : '사 줬어요. 아이 쿠폰 지갑에 들어갔어요.'); }),
+  orderOk: el => run('승인 중…', async () => { const r = await saveAndReload('orderDecide', { orderId: el.dataset.id, ok: true }); toast(r.status === 'used' ? '테마를 열어 줬어요! (챙김이에서 바로 써요)' : '사 줬어요. 아이 쿠폰 지갑에 들어갔어요.'); }),
   orderNo: el => parentDo('돌려주는 중…', 'orderDecide', { orderId: el.dataset.id, ok: false }, '다음에 사기로 했어요. 점수는 그대로예요.'),
   useOk: el => parentDo('확인 중…', 'orderDecide', { orderId: el.dataset.id, ok: true }, '쿠폰에 "사용 완료" 도장!'),
   useNo: el => parentDo('돌려주는 중…', 'orderDecide', { orderId: el.dataset.id, ok: false }, '쿠폰을 아이 지갑으로 돌려줬어요.'),
@@ -512,12 +521,12 @@ const ACTIONS = {
   readNo: el => parentDo('돌려주는 중…', 'wReadConfirm', { readingId: el.dataset.id, ok: false }, '"읽는 중"으로 돌려보냈어요.'),
   parentKid: el => { STATE.parentKid = el.dataset.id; render(); },
   confirmWriting: el => run('인정하는 중…', async () => {
-    const r = await api('wConfirm', { writingId: el.dataset.id }); await loadParent(); STATE.modal = '';
+    const r = await saveAndReload('wConfirm', { writingId: el.dataset.id }); STATE.modal = '';
     const b = (r.badges || []).map(x => badgeById(x)).filter(Boolean);
     toast([`인정했어요! ⭐ +${r.points}점`, b.length ? `뱃지 ${b.map(x => x.emoji + x.name).join(', ')}` : '', (r.bonus || []).length ? `보너스 ${r.bonus.join(', ')}` : ''].filter(Boolean).join(' · '));
   }),
   toggleRest: el => run('바꾸는 중…', async () => {
-    const r = await api('wRest', { profileId: STATE.parentKid, monday: el.dataset.m, on: !!el.dataset.on }); await loadParent();
+    const r = await saveAndReload('wRest', { profileId: STATE.parentKid, monday: el.dataset.m, on: !!el.dataset.on });
     toast(el.dataset.on ? `휴식권을 썼어요. 이 주는 연속이 안 끊겨요.${(r.bonus || []).length ? ' 보너스: ' + r.bonus.join(', ') : ''}` : '휴식권을 돌려받았어요.');
   }),
   levelUp: () => changeLevel(1), levelDown: () => changeLevel(-1),
@@ -544,14 +553,14 @@ document.addEventListener('submit', e => {
   if (f.id === 'commentForm') {
     const id = f.dataset.id; const praise = val('cPraise'), question = val('cQuestion');
     return run('저장 중…', async () => {
-      await api('wComment', { writingId: id, praise, question }); await loadParent();
+      await saveAndReload('wComment', { writingId: id, praise, question });
       STATE.modal = renderWritingDetail(byId(STATE.db.writings, id), true); toast('댓글을 남겼어요. 아이 홈에 "새 댓글"로 떠요.');
     });
   }
   if (f.id === 'replyForm') {
     const id = f.dataset.id; const text = val('replyText');
     return run('보내는 중…', async () => {
-      const g = await api('wReply', { writingId: id, text }); await loadKid(false);
+      const g = await saveAndReload('wReply', { writingId: id, text });
       STATE.modal = renderWritingDetail(byId(STATE.db.writings, id), false);
       const b = (g.badges || []).map(x => BADGES.find(y => y.id === x)).filter(Boolean);
       toast(b.length ? `+2점! 그리고 ${b[0].emoji} ${b[0].name} 뱃지 발견!` : '답장 완료! +2점');
@@ -587,7 +596,7 @@ document.addEventListener('submit', e => {
   }
   if (f.dataset.read) {
     const page = Number(new FormData(f).get('page')); const id = f.dataset.read;
-    return run('기록하는 중…', async () => { const r = await api('wReadLog', { readingId: id, page }); await loadKid(false);
+    return run('기록하는 중…', async () => { const r = await saveAndReload('wReadLog', { readingId: id, page });
       toast(r.canFinish ? '🎉 마지막 쪽까지 읽었어요! 느낀 점을 써 줘요' : `오늘 ${r.today}쪽 읽었어요! 📖`); });
   }
   if (f.dataset.finish) {
@@ -596,7 +605,7 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'rejectForm') {
     const id = f.dataset.id; const reason = val('rejectText');
-    return run('돌려보내는 중…', async () => { await api('wReject', { writingId: id, reason }); await loadParent(); STATE.modal = ''; toast('아이에게 "다시 써 보자"로 보냈어요.'); });
+    return run('돌려보내는 중…', async () => { await saveAndReload('wReject', { writingId: id, reason }); STATE.modal = ''; toast('아이에게 "다시 써 보자"로 보냈어요.'); });
   }
   if (f.id === 'seasonForm') {
     const body = { name: val('sName'), start: val('sStart'), end: val('sEnd'), finalCount: STATE.db.season.finalCount, finalWeeks: val('sWeeks'), upStreak: val('sUp'), rest: val('sRest') };
