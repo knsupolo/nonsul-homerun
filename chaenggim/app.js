@@ -1,5 +1,5 @@
 /**
- * 챙김이 — 앱 동작 (app.js) v1.0
+ * 챙김이 — 앱 동작 (app.js) v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 흐름(잠금·거실·아이·부모) / ACTIONS / EVENTS / 시작
  * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 가족 비밀번호·아이 숫자·포인트는 논술홈런과 같음
  * - 입장권 3종: 가족(기기에 기억) → 아이(숫자 4개, 12시간) / 부모(부모 비밀번호, 2시간). 아이·부모 입장권은 기기에 저장하지 않음
@@ -72,7 +72,7 @@ async function run(task, quiet) {
 function handleError(err) {
   if (err && err.code === 'AUTH') {
     if (STATE.roleToken) { STATE.roleToken = ''; toast('입장 시간이 끝났어요. 다시 들어와 주세요.'); goHome(); return; }
-    safeDel(CONFIG.TOKEN_KEY); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return;
+    safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; showLock('다시 로그인해 주세요.'); return;
   }
   if (err && err.code === 'ROLE') { toast('이 기능을 쓸 권한이 없어요.'); return; }
   toast(err && err.message ? err.message : String(err));
@@ -178,8 +178,22 @@ async function afterLogin(token, remember) {
   goHome(true);
 }
 
+/** ===== v1.5 빠른 시작: 마지막으로 받은 데이터로 먼저 그리고 뒤에서 새로 받기 (common/fast-kit.js) ===== */
+const FAST_APP = 'chaenggim';
+function fastGet(key) { return (window.FastKit && !CONFIG.DEMO) ? FastKit.get(FAST_APP, key, STATE.familyToken) : null; }
+function fastSet(key, d) { if (window.FastKit && !CONFIG.DEMO) FastKit.set(FAST_APP, key, STATE.familyToken, d); }   // setData가 점수에 배율을 곱하기 전에 저장해야 함
+function fastClear() { if (window.FastKit) FastKit.clear(FAST_APP); }
+function todayLocal() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fastFresh(d) { return d && d.today === todayLocal() ? d : null; }   // 오늘 데이터만 씀 (할 일이 날짜마다 다름)
+const quietNow = () => !STATE.busy && !$('modalRoot').innerHTML && !STATE.planEditing;   // 창이 열려 있거나 계획 고치는 중이면 화면을 다시 그리지 않음
+/** 뒤에서 새로 받다가 실패: 입장권 문제면 원래대로, 인터넷 문제면 저장된 화면 그대로 (1분 뒤 자동으로 다시 받음) */
+function bgError(err) {
+  if (err && (err.code === 'AUTH' || err.code === 'ROLE')) return handleError(err);
+  console.warn('[빠른 시작] 새 데이터 받기 실패:', err && err.message);
+}
+
 /** ===== 흐름 2) 거실 화면 (가족 입장권) ===== */
-async function loadKiosk() { const d = await api('cKiosk'); setData(d); if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'kiosk') renderKiosk(); }); return d; }
+async function loadKiosk() { const d = await api('cKiosk'); fastSet('kiosk', d); setData(d); if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'kiosk') renderKiosk(); }); return d; }
 async function goHome(loaded) { // loaded = 방금 거실 데이터를 받았으면 true (같은 요청을 두 번 안 보냄)
   closeModal(); STATE.roleToken = ''; STATE.role = ''; STATE.who = null; STATE.planEditing = false;
   try {
@@ -205,22 +219,43 @@ function openParent(err) {
 /** ===== 흐름 3) 아이 화면 (아이 입장권) ===== */
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.who = pid; STATE.tab = 'today'; STATE.weekView = 'this'; STATE.planEditing = false;
-  closeModal(); await loadKid(); show('app');
+  closeModal(); await loadKid(true); show('app');
   if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(kidGuide(), { icon: '❓' })), 500); // 사용법 (7일·30일 안 보기 가능)
 }
-async function loadKid() {
+async function loadKid(first) {
+  const pid = STATE.who;
+  const c = first && fastFresh(fastGet('kid_' + pid));   // v1.5 처음 들어갈 때 저장된 오늘 데이터가 있으면 바로 보여 주고 뒤에서 새로 받기
+  if (c && !c.paused) {
+    setData(c, pid);
+    api('cBoot').then(d => {
+      if (!d.paused) fastSet('kid_' + pid, d);
+      if (STATE.role !== 'child' || STATE.who !== pid) return;   // 그사이 나갔으면 그대로
+      if (d.paused) { toast('아직 쉬는 중이에요'); goHome(); return; }
+      setData(d, pid); if (STATE.view === 'app' && quietNow()) renderApp();
+    }).catch(bgError);
+    return;
+  }
   const d = await api('cBoot');
   if (d.paused) { toast('아직 쉬는 중이에요'); goHome(); return; }
-  setData(d, STATE.who);
+  fastSet('kid_' + pid, d); setData(d, pid);
 }
 /** ===== 흐름 4) 부모 화면 (부모 입장권) ===== */
 async function enterParentMode(token, parentId) {
   STATE.parentId = parentId || ''; STATE.roleToken = token; STATE.role = 'parent'; STATE.who = 'pa'; STATE.tab = 'inbox'; STATE.weekView = 'this';
-  closeModal(); await loadParent(); show('app');
+  closeModal(); await loadParent(true); show('app');
   if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(parentGuide(), { icon: '📖' })), 500);
 }
-async function loadParent() {
-  const d = await api('cParentBoot'); setData(d);
+async function loadParent(first) {
+  const c = first && fastFresh(fastGet('parent'));   // v1.5 부모 화면도 저장된 오늘 데이터로 먼저 (부모 비밀번호는 매번 확인한 뒤)
+  if (c) {
+    applyParent(c);
+    api('cParentBoot').then(d => { fastSet('parent', d); if (STATE.role !== 'parent') return; applyParent(d); if (STATE.view === 'app' && quietNow()) renderApp(); }).catch(bgError);
+    return;
+  }
+  const d = await api('cParentBoot'); fastSet('parent', d); applyParent(d);
+}
+function applyParent(d) {
+  setData(d);
   const who = (DATA.parents || []).find(x => x.id === (d.me || STATE.parentId)); // 들어온 사람 (아빠·엄마)
   DATA.profiles = d.profiles.concat([{ id: 'pa', role: 'parent', nickname: who ? who.name : '부모', emoji: who ? who.emoji : '🧢', color: '#334155' }]);
 }
@@ -388,7 +423,7 @@ const ACTIONS = {
   'open-settings': () => openModal(deviceModal()),
   'set-device': id => { DEVICE.role = id; safeSet(CONFIG.DEVICE_KEY, id); closeModal(); toast('이 기기: ' + (deviceLabels()[id] || id)); goHome(); },
   'demo-toast': msg => toast(msg),
-  'lock-now': () => { run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } }, true); safeDel(CONFIG.TOKEN_KEY); closeModal(); showLock(''); },
+  'lock-now': () => { run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } }, true); safeDel(CONFIG.TOKEN_KEY); fastClear(); closeModal(); showLock(''); },
 };
 Object.assign(ACTIONS, THEME_ACTIONS); // ⚾ 테마 동작 합치기 (theme.js)
 
@@ -475,6 +510,15 @@ setInterval(() => {
   STATE.familyToken = safeGet(CONFIG.TOKEN_KEY) || '';
   refreshTimer = setInterval(autoRefresh, CONFIG.REFRESH_MS);
   if (!STATE.familyToken) { showLock(''); return; }
+  if (window.FastKit && !CONFIG.DEMO) FastKit.warm(CONFIG.GAS_URL);   // v1.5 구글 서버 미리 깨우기
+  const c = fastFresh(fastGet('kiosk'));
+  if (c) {   // v1.5 저장된 오늘 거실 화면으로 바로 시작하고, 뒤에서 새로 받기
+    setData(c);
+    if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'kiosk') renderKiosk(); });
+    if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); } else goHome(true);
+    loadKiosk().then(() => { if (STATE.view === 'kiosk' && quietNow()) renderKiosk(); }).catch(bgError);
+    return;
+  }
   run(async () => {
     try { await loadKiosk(); } catch (e) { if (e.code === 'AUTH') throw e; STATE.lockMsg = e.message; show('lock'); return; }
     if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); return; }
