@@ -219,6 +219,34 @@
     .theme-list{display:grid;gap:8px;margin-top:10px}
     .theme-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
     .theme-opt.on{border-color:var(--blue);background:var(--rule)}
+    /* v1.8 첫 화면 (영단어 저금통과 같은 짜임 + 야구 홈런 꾸밈) */
+    .homeW{min-height:100dvh;background:linear-gradient(180deg,light-dark(#e8f4ff,#141b2b),var(--bg) 42%);display:flex;justify-content:center;padding:max(4vh,24px) 18px max(28px,env(safe-area-inset-bottom))}
+    .homeW .hin{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
+    .homeW .htools{position:absolute;top:0;right:0;display:flex;gap:6px}
+    .hrart{width:min(240px,62vw);height:auto;margin-top:8px;overflow:visible}
+    .hrart .hrball{animation:hrFly 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    @keyframes hrFly{0%{transform:translate(-130px,76px) scale(.6);opacity:0}12%{opacity:1}55%,85%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(18px,-10px) scale(.8);opacity:0}}
+    .hrart .hrtrail{animation:hrDash 3.4s linear infinite}
+    @keyframes hrDash{to{stroke-dashoffset:-44}}
+    .hrart .hrtxt{transform-box:fill-box;transform-origin:center;animation:hrPop 3.4s ease-in-out infinite}
+    @keyframes hrPop{0%,50%{transform:scale(0);opacity:0}60%{transform:scale(1.25);opacity:1}70%,88%{transform:scale(1);opacity:1}100%{opacity:0}}
+    @media (prefers-reduced-motion:reduce){.hrart *{animation:none!important;opacity:1!important}}
+    .homeW .htitle{font-size:clamp(38px,9vw,48px);color:var(--red);margin:0;line-height:1}
+    .homeW .htag{margin:0;font-size:15px;color:var(--sub);text-align:center}
+    .homeW .hlist{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:4px}
+    .homeW .hcard{width:100%;display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 16px;text-align:left;background:var(--card);border:2px solid var(--line);border-left:8px solid var(--c,var(--red));border-radius:24px;cursor:pointer;transition:transform .12s,border-color .12s;color:var(--ink);font:inherit}
+    .homeW .hcard:hover{border-color:var(--c,var(--red))}.homeW .hcard:active{transform:scale(.98)}
+    .homeW .hcard.off{opacity:.7;border-left-color:var(--line)}
+    .homeW .hav{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--grass);overflow:hidden;font-size:40px}
+    .homeW .hinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .homeW .hname{font-size:25px;line-height:1.1}
+    .homeW .hsub{font-size:13px;color:var(--sub);word-break:keep-all}
+    .homeW .hbdg{flex:none;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;color:var(--red);border:1.5px solid currentColor;white-space:nowrap}
+    .homeW .hbdg.on{background:var(--ok);color:#fff;border-color:transparent}
+    .homeW .hbdg.off{color:var(--sub)}
+    .homeW .hparent{margin-top:6px;min-height:52px;padding:0 22px;border-radius:999px;border:2px dashed var(--line);background:var(--card);color:var(--ink);font:700 16px 'Gothic A1',sans-serif;cursor:pointer}
+    .homeW .hfoot{margin:4px 0 0;font-size:12px;color:var(--sub);text-align:center}
+    @media(max-width:400px){.homeW .hcard{gap:10px;padding:12px}.homeW .hav{width:52px;height:52px}.homeW .hname{font-size:21px}.homeW .hbdg{font-size:12px;padding:4px 8px}}
   </style>
   <!-- 화면 확대 돌아오기 (v1.4): 두 번 톡 확대는 막고, 두 손가락 확대는 되지만 손을 떼면 원래 크기로 -->
   <style>html,body{touch-action:manipulation} input,select,textarea{font-size:max(16px,1em)}</style>
@@ -251,12 +279,12 @@
   <!-- 순서 중요: 규칙 → 샘플 → 계산 → 체험 서버 → 화면 → 동작 -->
   <script src="common/family-kit.js"></script>  <!-- 공용 부품: 큰 시계·초시계·가이드 (챙김이·영단어 저금통과 같이 씀) -->
   <script src="common/profile-kit.js"></script>  <!-- 공용 아이 프로필: 사진·이름·생일 (서버 Family.gs) -->
-  <script src="constants.js?v=1.7.1"></script>
-  <script src="dummy.js?v=1.7.1"></script>
-  <script src="calc.js?v=1.7.1"></script>
-  <script src="demo-server.js?v=1.7.1"></script>
-  <script src="render.js?v=1.7.1"></script>
-  <script src="app.js?v=1.7.1"></script>
+  <script src="constants.js?v=1.8"></script>
+  <script src="dummy.js?v=1.8"></script>
+  <script src="calc.js?v=1.8"></script>
+  <script src="demo-server.js?v=1.8"></script>
+  <script src="render.js?v=1.8"></script>
+  <script src="app.js?v=1.8"></script>
   <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
   <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>

@@ -175,17 +175,18 @@ async function afterLogin(token, remember) {
   STATE.familyToken = token; safeSet(CONFIG.TOKEN_KEY, token, remember);
   await loadKiosk();
   if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); return; }
-  goHome();
+  goHome(true);
 }
 
 /** ===== 흐름 2) 거실 화면 (가족 입장권) ===== */
 async function loadKiosk() { const d = await api('cKiosk'); setData(d); if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'kiosk') renderKiosk(); }); return d; }
-async function goHome() {
+async function goHome(loaded) { // loaded = 방금 거실 데이터를 받았으면 true (같은 요청을 두 번 안 보냄)
   closeModal(); STATE.roleToken = ''; STATE.role = ''; STATE.who = null; STATE.planEditing = false;
   try {
-    await loadKiosk(); show('kiosk');
-    if (DEVICE.role === 'parent') openParent();
-    else if (DEVICE.role && DEVICE.role !== 'kiosk' && DATA.profiles.some(p => p.id === DEVICE.role)) openPin(DEVICE.role);
+    if (!loaded) await loadKiosk();
+    show('kiosk');
+    // v1.4: 부모 폰이어도 처음엔 첫 화면 (부모 비밀번호 창으로 바로 넘어가지 않음 — 사용자 요청)
+    if (DEVICE.role && DEVICE.role !== 'kiosk' && DATA.profiles.some(p => p.id === DEVICE.role)) openPin(DEVICE.role);
   } catch (e) { handleError(e); }
 }
 function openPin(pid) {
@@ -276,7 +277,7 @@ const ACTIONS = {
   'pin-del': () => { const s = STATE.pin; s.buf = s.buf.slice(0, -1); openModal(pinModal(DATA.profiles.find(x => x.id === s.target), s.buf, '')); },
   'close-modal': () => closeModal(),
   'modal-bg': (id, el, e) => { if (e.target === el) closeModal(); },
-  'go-home': () => goHome(),
+  'go-home': () => goHome(),  // 버튼에서 부를 땐 새로 받아 옴
   'tab': id => { STATE.tab = id; renderApp(); window.scrollTo(0, 0); },
   'week-view': id => { STATE.weekView = id; renderApp(); },
   'parent-kid': id => { STATE.parentKid = id; renderApp(); },
@@ -477,6 +478,6 @@ setInterval(() => {
   run(async () => {
     try { await loadKiosk(); } catch (e) { if (e.code === 'AUTH') throw e; STATE.lockMsg = e.message; show('lock'); return; }
     if (!DEVICE.role) { show('kiosk'); openModal(deviceModal()); return; }
-    goHome();
+    goHome(true); // 처음 열 때 cKiosk는 한 번만 (v1.4)
   }, true);
 })();

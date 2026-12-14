@@ -94,68 +94,66 @@ function renderLock(msg = '') {
 }
 
 /** ===== 2) 거실 비서 모드 (아이패드 미니) ===== */
+/** 첫 화면 그림: 체크 표시가 하나씩 켜지는 할 일 판 + 자명종 (챙김이 꾸밈) */
+function chaenggimArt() {
+  return `<svg class="cgart" viewBox="0 0 220 150" role="img" aria-label="할 일을 하나씩 챙기는 체크 판과 시계">
+  <rect x="38" y="22" width="112" height="122" rx="16" fill="#2e7d5b"/><rect x="48" y="34" width="92" height="102" rx="10" fill="#fff"/>
+  <rect x="76" y="14" width="36" height="16" rx="6" fill="#1f5c42"/>
+  ${[0, 1, 2].map(i => `<g class="ck ck${i + 1}"><rect x="58" y="${48 + i * 28}" width="18" height="18" rx="5" fill="#e3f4ea" stroke="#2e7d5b" stroke-width="2"/>
+    <path d="M61 ${57 + i * 28} l5 5 l9 -11" fill="none" stroke="#2e7d5b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <rect x="84" y="${53 + i * 28}" width="${46 - i * 8}" height="8" rx="4" fill="#cfe3d7"/>`).join('')}
+  <g class="clk"><circle cx="174" cy="96" r="30" fill="#ffcc33"/><circle cx="174" cy="96" r="23" fill="#fff"/>
+    <path d="M174 96 V80 M174 96 L186 102" stroke="#1d2a24" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="154" cy="70" r="8" fill="#f5a400"/><circle cx="194" cy="70" r="8" fill="#f5a400"/></g></svg>`;
+}
+/** ===== 2) 거실 첫 화면 (영단어 저금통 첫 화면과 같은 짜임: 그림·이름·아이 카드 세로·부모 버튼) ===== */
 function renderKiosk() {
   const now = nowMin();
   const kids = DATA.profiles.filter(p => p.role === 'child');
   const d = new Date();
   $('kioskView').innerHTML = `
-  <div class="kiosk wrap">
-    <div class="flex items-start justify-between gap-4 flex-wrap">
-      <div>
-        <div class="display kiosk-clock">${fromMin(now)}</div>
-        <div class="display text-2xl sub mt-1">${korDate(d)}</div>
-      </div>
-      <div class="flex gap-2">
-        <button class="btn btn-ghost" data-act="kit-clock" aria-label="큰 시계">🕐</button>
-        <button class="btn btn-ghost" data-act="open-settings" aria-label="이 기기 설정">⚙️</button>
-        <button class="btn btn-ghost" data-act="open-parent">🧢 부모</button>
-      </div>
-    </div>
+  <main class="homeC"><div class="hin">
+    <div class="htools"><button class="kit-btn" data-act="kit-clock" aria-label="큰 시계">🕐</button><button class="kit-btn" data-act="open-settings" aria-label="이 기기 설정">⚙️</button></div>
+    ${chaenggimArt()}
+    <h1 class="htitle display">챙김이</h1>
+    <p class="htag"><b class="display hclock">${fromMin(now)}</b> · ${korDate(d)} · 오늘도 하나씩 챙겨 볼까요?</p>
     ${kioskTodayStrip()}
-    <div class="grid gap-4 mt-6" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
-      ${kids.map(k => kioskKid(k, now)).join('')}
-    </div>
-    <p class="sub text-sm mt-auto pt-6 text-center">내 얼굴을 누르고 숫자 4개를 넣으면 내 화면이 열려요 · 3분 동안 안 누르면 여기로 돌아와요</p>
-  </div>`;
+    <div class="hlist">${kids.map(k => kioskKid(k, now)).join('')}</div>
+    <button class="hparent" data-act="open-parent">👨‍👩‍👧 부모 모드 (아빠 · 엄마)</button>
+    <p class="hfoot">내 카드를 누르고 숫자 4개 · ${DEVICE.role === 'kiosk' ? '3분 동안 안 누르면 여기로 돌아와요 · ' : ''}논술홈런 · 영단어 저금통과 같은 ⭐ 별 지갑</p>
+  </div></main>`;
 }
 function kioskTodayStrip() {
-  const tmr = addDays(1);
   const first = DATA.profiles.find(p => p.role === 'child' && p.status === 'active');
   const sup = first ? ((bagTask(first.id) || {}).items || []).filter(x => !x.s) : []; // 직접 적은 가방 목록
   const ev = DATA.events.filter(e => e.end >= ymd(new Date())).slice(0, 2);
-  return `<div class="flex flex-wrap gap-2 mt-5">
-    <span class="chip" style="background:var(--sun-soft);color:#7a5600;font-size:14px;padding:6px 12px">🎒 내일 가방 ${sup.length ? sup.length + '개' : '아직 안 적음'}</span>
-    ${ev.map(e => `<span class="chip" style="background:var(--brand-soft);color:var(--brand);font-size:14px;padding:6px 12px">📅 ${esc(e.title)} ${dday(e.start)}</span>`).join('')}
+  return `<div class="hstrip">
+    <span class="chip" style="background:var(--sun-soft);color:#7a5600">🎒 내일 가방 ${sup.length ? sup.length + '개' : '아직 안 적음'}</span>
+    ${ev.map(e => `<span class="chip" style="background:var(--brand-soft);color:var(--brand)">📅 ${esc(e.title)} ${dday(e.start)}</span>`).join('')}
   </div>`;
 }
+/** 아이 카드 (한 줄에 1명): 사진·이름·학년·오늘 한 일·연속 + 지금 할 일 한 줄 */
 function kioskKid(k, now) {
   if (k.status === 'paused') {
-    return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="opacity:.6">
-      <div class="flex items-center gap-3"><div class="kid-emoji" style="background:#eef2f7">${face(k, 52)}</div>
-      <div><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">곧 시작해요 · 준비 중</div></div></div></button>`;
+    return `<button class="hcard off" data-act="open-kid" data-id="${k.id}"><span class="hav">${face(k, 60)}</span>
+      <span class="hinfo"><span class="display hname">${esc(k.nickname)}</span><span class="hsub">${esc(k.grade || '')} · 곧 시작해요</span></span><span class="hb off">쉬는 중</span></button>`;
   }
   const t = currentTask(k.id, now);
   const tasks = tasksOf(k.id);
   const done = tasks.filter(x => x.status === 'done' || x.status === 'review').length; // 확인 대기도 "한 것"으로 셈
   const late = t && t.status !== 'doing' && toMin(t.start) < now ? now - toMin(t.start) : 0;
-  return `<button class="card kid-card" data-act="open-kid" data-id="${k.id}" style="border-color:${late ? 'var(--warn)' : 'var(--line)'}">
-    <div class="flex items-center gap-3">
-      <div class="kid-emoji" style="background:color-mix(in srgb,${k.color} 15%,white)">${face(k, 52)}</div>
-      <div class="flex-1"><div class="display text-2xl">${esc(k.nickname)}</div><div class="sub text-sm">오늘 ${done}/${tasks.length} 완료 · 🔥 ${DATA.streak[k.id] || 0}일 연속</div></div>
-    </div>
-    ${t ? `<div class="now" style="padding:14px 16px">
-      <div class="text-sm font-bold" style="color:#7a5600">${t.status === 'doing' ? '⏳ 하는 중' : late ? `⏰ ${late}분 지났어요` : `⏰ ${t.start} 시작`}</div>
-      <div class="display text-2xl mt-1">${CAT[t.category].emoji} ${esc(t.title)}</div>
-    </div>
-    ${kioskDepart(k.id, now)}
-    <div class="flex flex-col gap-1 mt-1">${tasks.filter(x => x !== t && toMin(x.start) > toMin(t.start) && x.status !== 'done').slice(0, 3).map(x => `<div class="flex gap-3 text-base"><b class="display sub" style="width:52px">${x.start}</b><span class="truncate">${CAT[x.category].emoji} ${esc(x.title)}</span></div>`).join('')}</div>` : `<div class="now" style="background:var(--brand-soft);border-color:var(--brand)"><div class="display text-2xl">🎉 오늘 할 일 끝!</div></div>`}
-  </button>`;
+  const sub = [k.grade, `오늘 ${done}/${tasks.length}`, DATA.streak[k.id] ? `${DATA.streak[k.id]}일 연속 🔥` : ''].filter(Boolean).join(' · ');
+  const badge = !t ? '<span class="hb on">오늘 끝 ✓</span>' : t.status === 'doing' ? '<span class="hb on">하는 중</span>' : late ? `<span class="hb warn">${late}분 지남</span>` : `<span class="hb">${t.start}</span>`;
+  return `<button class="hcard${late ? ' late' : ''}" data-act="open-kid" data-id="${k.id}" style="--c:${esc(k.color || '#2e7d5b')}"><span class="hav">${face(k, 60)}</span>
+    <span class="hinfo"><span class="display hname">${esc(k.nickname)}</span><span class="hsub">${esc(sub)}</span>
+      ${t ? `<span class="hnow">${t.status === 'doing' ? '⏳' : '⏰'} ${CAT[t.category].emoji} ${esc(t.title)}</span>` : '<span class="hnow">🎉 오늘 할 일 끝!</span>'}
+      ${kioskDepart(k.id, now)}</span>${badge}</button>`;
 }
 
 function kioskDepart(pid, now) {
   const d = nextDeparture(pid, now);
   if (!d || d.left > 120) return '';
-  return `<div class="flex items-center gap-2 font-bold mt-1" style="color:${d.left <= 15 ? 'var(--warn)' : '#7a5600'}">🚪 ${d.time} ${esc(d.academy.name)} ${d.academy.place === 'out' ? '출발' : '시작'} · ${d.left <= 0 ? '지금!' : d.left + '분 뒤'}</div>`;
+  return `<span class="hnow" style="color:${d.left <= 15 ? 'var(--warn)' : '#7a5600'}">🚪 ${d.time} ${esc(d.academy.name)} ${d.academy.place === 'out' ? '출발' : '시작'} · ${d.left <= 0 ? '지금!' : d.left + '분 뒤'}</span>`;
 }
 
 /** ===== 3) 위쪽 막대 + 아래 탭 ===== */

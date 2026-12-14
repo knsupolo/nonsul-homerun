@@ -63,21 +63,35 @@ function renderLock(mode, msg = '') {
 }
 
 /** ===== 프로필 고르기 (챙김이와 같은 방식) ===== */
+/** 첫 화면 그림: 방망이에 맞은 공이 담장을 넘어가는 홈런 (논술홈런 꾸밈) */
+function homerunArt() {
+  return `<svg class="hrart" viewBox="0 0 220 150" role="img" aria-label="공이 담장을 넘어가는 홈런">
+  <path d="M0 118 Q110 92 220 118 V150 H0Z" fill="#2f9e5b"/><path d="M0 128 Q110 104 220 128 V150 H0Z" fill="#3cb46c"/>
+  <rect x="120" y="70" width="100" height="22" rx="3" fill="#1f6b45"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${126 + i * 19}" y="74" width="12" height="14" rx="2" fill="#2f9e5b"/>`).join('')}
+  <path class="hrtrail" d="M52 112 Q110 20 184 34" fill="none" stroke="#ffd166" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round"/>
+  <g class="hrball"><circle cx="184" cy="34" r="13" fill="#fff" stroke="#ddd"/><path d="M176 26 q6 8 0 16 M192 26 q-6 8 0 16" stroke="#e4002b" stroke-width="2" fill="none"/></g>
+  <g transform="rotate(-38 46 120)"><rect x="40" y="70" width="12" height="62" rx="6" fill="#b5651d"/><rect x="42" y="124" width="8" height="12" rx="3" fill="#5a3410"/></g>
+  <text x="150" y="62" font-family="Jua" font-size="16" fill="#e4002b" class="hrtxt">HOME RUN!</text></svg>`;
+}
+/** ===== 첫 화면 (영단어 저금통과 같은 짜임: 그림·이름·아이 카드 세로·부모 버튼, 논술홈런은 야구 홈런 꾸밈) ===== */
 function renderProfiles() {
-  const kids = STATE.profiles.map(p => `
-    <button class="pf" data-act="pickProfile" data-id="${p.id}" style="--c:${p.color}">
-      <span class="pf-emoji">${face(p, 60)}</span>
-      <b>${esc(p.nickname)}</b>
-      <span class="sub">${esc(p.grade)} · ${lvInfo(p.writingLevel).icon} ${lvInfo(p.writingLevel).name}</span>
-      ${p.status === 'paused' ? `<span class="tag">준비 중${CONFIG.DEMO ? ' · 체험 가능' : ''}</span>` : ''}
-    </button>`).join('');
-  return `<div class="wrap pad">
-    <header class="top"><h1 class="display">누가 칠 차례?</h1><div class="top-r"><button class="kit-btn" data-act="themeOpen" aria-label="화면 밝기(테마)">${themeIcon()}</button><button class="btn btn-ghost" data-act="lockApp" aria-label="잠그기">🔒 잠그기</button></div></header>
-    <div class="pf-grid">${kids}
-      <button class="pf parent" data-act="pickParent"><span class="pf-emoji">🧑‍🏫</span><b>부모</b><span class="sub">인정 · 상점 · 독서</span></button>
-    </div>
-    ${CONFIG.DEMO ? '<p class="demo-note">체험판 · 가짜 데이터 · 아이 숫자 비밀번호는 1234</p>' : '<p class="sub small">아이는 처음 들어갈 때 숫자 4자리를 직접 정해요.</p>'}
-  </div>`;
+  const C = STATE.homeCards || {};
+  const card = p => {
+    const c = C[p.id], off = p.status === 'paused', L = lvInfo(p.writingLevel);
+    const sub = [p.grade, `${L.icon} ${L.name}`, c ? `누적 ${c.total}편` : '', c && c.streak ? `${c.streak}일 연속 🔥` : ''].filter(Boolean).join(' · ');
+    const badge = off ? `<span class="hbdg off">준비 중${CONFIG.DEMO ? ' · 체험 가능' : ''}</span>`
+      : c && c.today ? '<span class="hbdg on">오늘 ✍️ ✓</span>' : c ? `<span class="hbdg">이번 주 ${c.week}/${c.goal}</span>` : '';
+    return `<button class="hcard ${off ? 'off' : ''}" data-act="pickProfile" data-id="${p.id}" style="--c:${esc(p.color || '#e4002b')}">
+      <span class="hav">${face(p, 60)}</span><span class="hinfo"><span class="display hname">${esc(p.nickname)}</span><span class="hsub">${esc(sub)}</span></span>${badge}</button>`;
+  };
+  return `<main class="homeW"><div class="hin">
+    <div class="htools"><button class="kit-btn" data-act="themeOpen" aria-label="화면 밝기(테마)">${themeIcon()}</button><button class="kit-btn" data-act="lockApp" aria-label="잠그기">🔒</button></div>
+    ${homerunArt()}
+    <h1 class="htitle display">논술홈런</h1><p class="htag">오늘 한 편, 홈런 쳐 볼까? 누가 칠 차례?</p>
+    <div class="hlist">${STATE.profiles.map(card).join('')}</div>
+    <button class="hparent" data-act="pickParent">👨‍👩‍👧 부모 모드 (아빠 · 엄마)</button>
+    <p class="hfoot">${CONFIG.DEMO ? '체험판 · 가짜 데이터 · 아이 숫자 비밀번호는 1234' : '아이는 처음 들어갈 때 숫자 4자리를 직접 정해요'} · 챙김이 · 영단어 저금통과 같은 ⭐ 별 지갑</p>
+  </div></main>`;
 }
 
 /** ===== 숫자 비밀번호(PIN) / 부모 비밀번호 ===== */
