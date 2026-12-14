@@ -128,7 +128,7 @@ async function boot() {
     // 이미 로그인한 기기: 비밀번호 확인(authStatus) 왕복은 건너뜀 (입장권이 없어졌으면 서버가 AUTH로 알려 줌)
     const c = fastGet('profiles');
     if (c && c.profiles && c.profiles.length) {
-      STATE.profiles = c.profiles; STATE.parents = c.parents || []; STATE.view = 'profiles'; render();
+      STATE.profiles = c.profiles; STATE.parents = c.parents || []; STATE.homeCards = fastGet('homeCards') || STATE.homeCards; STATE.view = 'profiles'; render();
       if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'profiles') render(); });
       showProfiles(true).catch(bgError);   // 뒤에서 새 목록
       return;
@@ -146,10 +146,15 @@ async function boot() {
     STATE.view = 'error'; STATE.lockMsg = err.message; render();
   }
 }
+/** 첫 화면 아이 카드 숫자 (누적 편수·이번 주·오늘·연속) — 서버 Family.gs fHomeCards. 없거나 실패하면 학년·단계만 보여 줌 */
+function loadHomeCards() {
+  api('fHomeCards').then(d => { STATE.homeCards = (d && d.w) || {}; fastSet('homeCards', STATE.homeCards); if (STATE.view === 'profiles') render(); }).catch(() => { /* 그냥 넘어감 */ });
+}
 async function showProfiles(soft) {
   const r = await api('profiles'); STATE.profiles = r.profiles; STATE.parents = r.parents || [];
   fastSet('profiles', { profiles: r.profiles, parents: r.parents || [] });
   if (window.ProfileKit) ProfileKit.load().then(() => { if (STATE.view === 'profiles') render(); });   // 공용 프로필 사진 (없으면 이모지 그대로)
+  loadHomeCards();
   if (soft && STATE.view !== 'profiles') return;   // 그사이 아이가 벌써 프로필을 눌렀으면 화면을 되돌리지 않음
   STATE.view = 'profiles'; if (!soft) STATE.modal = ''; render();   // 뒤에서 새로 받을 땐 열어 둔 창을 닫지 않음
 }

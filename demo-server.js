@@ -226,6 +226,12 @@ const DemoServer = (() => {
       ['nickname', 'emoji', 'color', 'grade', 'realName', 'birthday', 'photo'].forEach(x => { if (p[x] !== undefined) k[x] = p[x]; }); save();
       return { profile: { id: k.id, nickname: k.nickname, emoji: k.emoji, color: k.color, grade: k.grade, photo: k.photo || '', birthday: k.birthday || '', realName: k.realName || '' } }; },
     fPinReset: (p, t) => { need(t, 'parent'); const k = Calc.profile(db, p.profileId); k.hasPin = false; delete db.pins[k.id]; save(); return { done: true }; },
+    // 첫 화면 아이 카드 숫자 (서버 Family.gs fHomeCards와 같은 모양)
+    fHomeCards: (p, t) => { need(t, 'family'); const today = todayStr(), mon = mondayOf(today), w = {};
+      db.profiles.forEach(k => { const ws = db.writings.filter(x => x.profileId === k.id && !x.writing), days = new Set(ws.filter(x => x.state === 'done' || x.state === 'pending').map(x => x.date));
+        let d = days.has(today) ? today : addDays(today, -1), streak = 0; while (days.has(d)) { streak++; d = addDays(d, -1); }
+        w[k.id] = { total: ws.filter(x => x.state === 'done').length, week: ws.filter(x => x.date >= mon && (x.state === 'done' || x.state === 'pending')).length, goal: k.writingGoalPerWeek || 4, today: days.has(today), streak }; });
+      return { w }; },
     fMyEmoji: (p, t) => { const pid = need(t, 'child').pid; Calc.profile(db, pid).emoji = p.emoji; save(); return { emoji: p.emoji }; },
     wDefaultsSave: (p, t) => { need(t, 'parent'); return ensureDefaults(true); },
     logout: () => ({ done: true }),
