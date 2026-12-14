@@ -499,9 +499,9 @@ const ACTIONS = {
   shopOpen: () => {
     if (!window.ShopKit) return toast('상점을 불러오지 못했어요. 새로고침해 주세요');
     const isP = STATE.role === 'parent';
-    ShopKit.open({ api, role: isP ? 'parent' : 'child', onChange: stars => { if (isP) loadShopPending(); else if (DATA.me) { DATA.me.stars = stars; saveKidCache(); } } });
-    if (!isP) { const t = setInterval(() => { if (!ShopKit.isOpen()) { clearInterval(t); render(); } }, 500); }   // 닫으면 위 ⭐ 숫자 다시 그림
-    else { const t = setInterval(() => { if (!ShopKit.isOpen()) { clearInterval(t); loadShopPending(); } }, 500); }
+    ShopKit.open({ api, role: isP ? 'parent' : 'child',
+      onChange: stars => { if (!isP && DATA.me) { DATA.me.stars = stars; saveKidCache(); } },
+      onClose: () => { if (isP) loadShopPending(); else render(); } });   // 닫으면 위 ⭐ 숫자·승인 대기 수 다시 그림
   },
   say: (el, ds) => say(ds.w, ds.v),
   sayQ: () => say(STATE.ses.qs[STATE.ses.qi].w.word),

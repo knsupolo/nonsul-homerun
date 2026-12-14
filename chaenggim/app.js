@@ -384,6 +384,14 @@ const ACTIONS = {
   },
   'my-emoji': () => { if (!window.ProfileKit) return; ProfileKit.openEmoji({ pid: STATE.who, current: me().emoji, onSaved: e => refreshAfterProfile(`${e} 이모지를 바꿨어요`) }); },
 
+  // 🛒 우리집 상점 팝업 (세 앱 같은 창, 공용 부품 shop-kit.js)
+  'shop-kit': () => {
+    if (!window.ShopKit) return toast('상점을 불러오지 못했어요. 새로고침해 주세요');
+    const isP = me().role === 'parent', pid = STATE.who;
+    ShopKit.open({ api, role: isP ? 'parent' : 'child',
+      onChange: stars => { if (!isP && DATA.points) { DATA.points[pid] = stars; renderTopbar(); } },
+      onClose: changed => { if (changed) reload().then(() => renderApp()).catch(() => { /* 다음에 새로 받음 */ }); } });
+  },
   // 🕐 시계 · ⏱ 초시계 · 가이드 (공용 부품 family-kit.js)
   'kit-clock': () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요. 새로고침해 주세요'),
   'kit-guide': () => window.FamilyKit ? FamilyKit.guide(me().role === 'parent' ? parentGuide() : kidGuide()) : toast('가이드를 불러오지 못했어요'),
@@ -480,7 +488,7 @@ document.addEventListener('submit', e => {
 // 거실 아이패드: 3분 동안 아무것도 안 누르면 처음 화면으로 (형제가 서로 화면을 못 보게)
 function resetIdle() {
   clearTimeout(idleTimer);
-  if (window.FamilyKit && FamilyKit.isOpen()) return; // 🕐 시계·⏱ 초시계·가이드를 보는 동안은 거실 화면으로 안 넘어감
+  if ((window.FamilyKit && FamilyKit.isOpen()) || (window.ShopKit && ShopKit.isOpen())) return; // 🕐 시계·가이드·🛒 상점을 보는 동안은 거실 화면으로 안 넘어감
   if (DEVICE.role === 'kiosk' && STATE.view === 'app') idleTimer = setTimeout(goHome, CONFIG.IDLE_MS);
 }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));

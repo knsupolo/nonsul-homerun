@@ -10,6 +10,7 @@
  *   ShopKit.open({ api, role: 'child' | 'parent', onChange: stars => ... })
  *     api = 그 앱의 서버 호출 함수 api(action, payload) → data (입장권은 그 앱이 붙여 줌)
  *     onChange = 별이 바뀌면 불림 (아이: 지금 ⭐ 숫자, 부모: undefined) → 앱 화면 숫자 고치기
+ *     onClose  = 창을 닫으면 불림 (무언가 바뀌었으면 changed = true) → 앱 데이터 새로 받기
  *   ShopKit.isOpen()  → 열려 있으면 true (자동 나가기 멈출 때)
  *   ShopKit.close()
  */
@@ -19,7 +20,7 @@
   const md = s => { const p = String(s || '').split('-'); return p.length === 3 ? `${+p[1]}/${+p[2]}` : ''; };
   const CAT = { snack: ['🍪', '간식'], game: ['🎮', '게임'], family: ['🏡', '우리집 특권'], big: ['🎡', '큰 나들이'], theme: ['🎨', '테마'], gift: ['🎁', '선물'] };
   const ST = { requested: '⏳ 부모님 승인 기다림', owned: '🎟️ 쓸 수 있어요', useRequested: '⏳ 쓰기 확인 기다림', used: '✅ 썼어요', declined: '↩️ 이번엔 안 돼요', done: '✅', broken: '깼어요' };
-  let root = null, O = null, D = null, tab = 'shop', cat = '', busy = false, msg = '';
+  let root = null, O = null, D = null, tab = 'shop', cat = '', busy = false, msg = '', changed = false;
 
   const css = `
   .shk-bg{position:fixed;inset:0;z-index:96;background:rgba(20,12,24,.55);display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans KR','Pretendard',system-ui,sans-serif}
@@ -115,7 +116,7 @@
   async function load() { D = await O.api(O.role === 'parent' ? 'fShopPending' : 'fShop'); }
   async function act(action, payload, okText) {
     if (busy) return; busy = true; msg = ''; draw();
-    try { await O.api(action, payload); await load(); msg = { text: okText }; if (O.onChange) O.onChange(O.role === 'parent' ? undefined : D.stars); }
+    try { await O.api(action, payload); await load(); msg = { text: okText }; changed = true; if (O.onChange) O.onChange(O.role === 'parent' ? undefined : D.stars); }
     catch (e) { msg = { text: (e && e.message) || '잠시 후 다시 해 주세요.', err: true }; }
     busy = false; draw();
   }
@@ -148,7 +149,7 @@
   async function open(opt) {
     if (!opt || typeof opt.api !== 'function') throw new Error('ShopKit.open({ api }) 가 필요해요');
     ensureCss(); close();
-    O = Object.assign({ role: 'child' }, opt); D = null; msg = ''; busy = false; tab = opt.tab || 'shop';
+    O = Object.assign({ role: 'child' }, opt); D = null; msg = ''; busy = false; changed = false; tab = opt.tab || 'shop';
     root = document.createElement('div'); root.className = 'shk-bg'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '우리집 상점');
     root.innerHTML = '<div class="shk-box"></div>'; document.body.appendChild(root);
     root.addEventListener('click', onClick); document.addEventListener('keydown', onKey);
@@ -156,6 +157,9 @@
     try { await load(); } catch (e) { D = { shop: [], orders: [], savings: [], stars: 0, spendable: 0 }; msg = { text: (e && e.message) || '상점을 열지 못했어요.', err: true }; }
     draw();
   }
-  function close() { if (!root) return; root.remove(); root = null; document.removeEventListener('keydown', onKey); }
+  function close() {
+    if (!root) return; root.remove(); root = null; document.removeEventListener('keydown', onKey);
+    if (O && O.onClose) try { O.onClose(changed); } catch (e) { /* 앱 쪽 오류는 무시 */ }
+  }
   window.ShopKit = { open, close, isOpen: () => !!root };
 })();
