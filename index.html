@@ -273,6 +273,10 @@
       var v = t.mode === 'light' || t.mode === 'dark' ? t.mode : t.mode === 'time' ? ((d < n ? h >= d && h < n : h >= d || h < n) ? 'light' : 'dark') : '';
       if (v) document.documentElement.dataset.theme = v; } catch (e) { /* 기본: 기기 설정 */ } })();
   </script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#ff9628">
 </head>
 <body>
   <div id="app"><p style="padding:24px">불러오는 중…</p></div>
