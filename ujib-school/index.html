@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="우리집 놀이학교">
 <style>
+/* v1.1 (2026-12-26): 방학 학습 습관 — 대시보드 카드 모드(카드 받기·돌아가기·문항 수/맞힌 수 넘기기) 추가 */
 /* =====================================================================
    우리집 놀이학교 — 잠금 화면 (깃허브에 공개로 올라가는 부분은 이 파일뿐)
    - 앱 내용은 여기 없음. 비밀번호를 맞히면 구글 스크립트 서버가 내용을 보내 줌.
@@ -38,11 +39,20 @@ body{font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR"
 .loading{color:#fff;text-align:center}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+/* ── 방학 학습 습관: 대시보드 카드에서 열렸을 때만 보이는 아래 띠 (v1.1) ── */
+body.card-mode #appFrame{bottom:calc(68px + env(safe-area-inset-bottom,0px));height:auto}
+#cardBar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(68px + env(safe-area-inset-bottom,0px));
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px)) 70px;background:#16243d;color:#fff;align-items:center;gap:12px}
+body.card-mode #cardBar{display:flex}
+#cardBar .info{flex:1;min-width:0;font-size:15px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cardBar button{height:52px;min-width:220px;padding:0 20px;border:0;border-radius:14px;background:#ffd23f;color:#16243d;font-size:18px;font-weight:800;cursor:pointer}
+#cardBar button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
 <main id="screen" class="lock"><div class="loading"><div class="spin"></div>여는 중…</div></main>
 <iframe id="appFrame" title="우리집 놀이학교" allow="clipboard-write; autoplay"></iframe>
+<div id="cardBar" role="region" aria-label="대시보드 카드"><span class="info" id="cardInfo">대시보드 카드로 열었어요</span><button type="button" id="cardBack">대시보드로 돌아가기</button></div>
 
 <script>
 /** ===== CONFIG ===== */
@@ -53,6 +63,9 @@ const CONFIG = {
   CACHE_KEY: 'ujib_app_cache',    // 기억한 기기에서 빨리 열리도록 앱 내용을 담아 두는 칸
   MIN_PASSWORD: 4,
   TIMEOUT: 30000,
+  // ↓ 방학 학습 습관 시스템 (v1.1): 대시보드 카드와 주고받기. 아이 이름·점수는 주소에 넣지 않음.
+  DASH_URL: 'https://knsupolo.github.io/family-dashboard/index.html',   // 돌아갈 대시보드 주소 [실기기 확인 필요]
+  CARD_KEY: 'ujib_card',          // 이 탭에서 지금 하는 카드 (sessionStorage)
 };
 
 /** ===== 작은 도구 ===== */
@@ -96,7 +109,7 @@ async function api(action, payload = {}) {
 let shownVersion = '';
 function showApp(html, version) {
   const f = $('appFrame');
-  f.srcdoc = html; shownVersion = version || '';
+  f.srcdoc = card ? withBridge(html) : html; shownVersion = version || '';
   f.style.display = 'block'; $('screen').style.display = 'none';
   setTimeout(() => { try { f.focus(); } catch (e) { /* 무시 */ } }, 300);
 }
@@ -160,6 +173,75 @@ async function submitLock(setup) {
     $('msg').textContent = err.message;
   }
 }
+
+/** ===== 방학 학습 습관: 대시보드 카드 모드 (v1.1) =====
+ * 대시보드 '오늘' 카드가 이 주소로 열 때:  …/ujib-school/?card=카드번호&seq=시도번호&kid=1|2|3
+ *  ① 열릴 때 카드 번호를 받아 이 탭에 기억 (주소에서는 바로 지움 → 새로고침해도 두 번 안 셈)
+ *  ② 화면 아래 '대시보드로 돌아가기' 큰 버튼
+ *  ③ 돌아갈 때 문항 수·맞힌 수만 넘김:  대시보드주소#lr=1&card=…&seq=…&kid=…&q=문항수&ok=맞힌수
+ *     (문제를 안 풀었으면 q·ok 없이 돌아감 → 대시보드는 시작·완료 시각과 자기확인만 적음)
+ *  학습 기록은 여기서 따로 쌓지 않음. 기록은 대시보드 한 곳에서만.
+ */
+const CARD_RE = { card: /^[A-Za-z0-9_-]{1,40}$/, seq: /^\d{1,3}$/, kid: /^[123]$/ };
+function readCard() {
+  const p = new URLSearchParams(location.search);
+  if (p.has('card')) {
+    const c = { card: p.get('card') || '', seq: p.get('seq') || '1', kid: p.get('kid') || '' };
+    const okCard = CARD_RE.card.test(c.card) && CARD_RE.seq.test(c.seq) && CARD_RE.kid.test(c.kid);
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* 무시 */ }   // 주소에서 지움
+    if (!okCard) { ss.del(CONFIG.CARD_KEY); return null; }
+    const old = readSavedCard();
+    // 같은 카드·같은 시도면 하던 걸 이어감, 다른 카드면 새로 시작
+    const now = (old && old.card === c.card && old.seq === c.seq && old.kid === c.kid) ? old : Object.assign(c, { q: 0, ok: 0, rounds: 0 });
+    ss.set(CONFIG.CARD_KEY, JSON.stringify(now));
+    return now;
+  }
+  return readSavedCard();
+}
+function readSavedCard() { try { const c = JSON.parse(ss.get(CONFIG.CARD_KEY) || 'null'); return c && CARD_RE.card.test(c.card) ? c : null; } catch (e) { return null; } }
+let card = readCard();
+
+// 앱 안에 끼워 넣는 도우미: 결과 화면(붕어빵 N개 완성!)이 뜨면 맞힌 수·문항 수를 바깥에 알려 줌
+// ※ 앱 내용의 결과 화면 제목이나 붕어빵 칸 모양을 바꾸면 이 부분도 같이 고쳐야 함
+const BRIDGE = `<script>(function(){
+  var sent=false;
+  function tell(m){ try{ parent.postMessage(m, parent.location.origin); }catch(e){} }
+  function look(){
+    var app=document.getElementById('app'); if(!app) return;
+    if(app.querySelector('.qtop')){ sent=false; return; }          // 새 판이 시작되면 다시 셀 수 있게
+    var h=app.querySelector('h1'), m=h && /붕어빵\s*(\d+)\s*개 완성/.exec(h.textContent||'');
+    if(!m || sent) return;
+    var n=app.querySelectorAll('.qcard .tray svg').length, r=+m[1];
+    if(n>0 && r>=0 && r<=n){ sent=true; tell({type:'ujib:round', total:n, correct:r}); }
+  }
+  window.addEventListener('message',function(e){ if(e.source===window && e.data && e.data.type==='ujib:round') tell(e.data); });   // 앱이 나중에 직접 알려 줄 때도 받음
+  document.addEventListener('DOMContentLoaded',function(){ var app=document.getElementById('app'); if(app) new MutationObserver(look).observe(app,{childList:true,subtree:true}); });
+})();<\/script>`;
+function withBridge(html) {
+  const i = html.lastIndexOf('</body>');
+  return i < 0 ? html + BRIDGE : html.slice(0, i) + BRIDGE + html.slice(i);
+}
+window.addEventListener('message', e => {
+  const f = $('appFrame');
+  if (!card || e.source !== f.contentWindow || !e.data || e.data.type !== 'ujib:round') return;
+  const n = Math.floor(+e.data.total), r = Math.floor(+e.data.correct);
+  if (!(n > 0 && n <= 50 && r >= 0 && r <= n)) return;
+  card.q += n; card.ok += r; card.rounds += 1;
+  ss.set(CONFIG.CARD_KEY, JSON.stringify(card)); showCardBar();
+});
+function showCardBar() {
+  if (!card) { document.body.classList.remove('card-mode'); return; }
+  document.body.classList.add('card-mode');
+  $('cardInfo').textContent = card.rounds ? `${card.rounds}판 했어요 · 다 했으면 돌아가서 버튼 눌러요` : '다 하면 대시보드로 돌아가요';
+}
+$('cardBack').addEventListener('click', () => {
+  if (!card) return;
+  const p = new URLSearchParams({ lr: '1', card: card.card, seq: card.seq, kid: card.kid });
+  if (card.q > 0) { p.set('q', String(card.q)); p.set('ok', String(card.ok)); }
+  ss.del(CONFIG.CARD_KEY); card = null;
+  location.href = CONFIG.DASH_URL + '#' + p.toString();
+});
+showCardBar();
 
 /** ===== 시작 ===== */
 async function start(message) {
