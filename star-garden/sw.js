@@ -2,7 +2,7 @@
    - 처음 열 때 앱 파일을 기기에 저장해 두고, 다음부터는 인터넷이 없어도 저장해 둔 파일로 열어요.
    - 인터넷이 되면 새 버전을 받아 저장해 두었다가 다음에 열 때 보여 줘요.
    - 앱 파일을 고치면 아래 VERSION 숫자를 하나 올려 주세요. */
-const VERSION='sg-public-v1';
+const VERSION='sg-public-v2';
 const CORE=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

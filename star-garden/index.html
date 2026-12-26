@@ -2193,7 +2193,7 @@ const COIN=`<svg class="si coin" viewBox="0 0 24 24" aria-hidden="true"><circle 
 /* 이 옷을 쓸 수 있는지: {have, why, price} */
 function itemState(it,kr){
   if(it.free||(kr.own&&kr.own[it.id]))return {have:true};
-  if(it.lv)return levelOf(kr.xp).lv>=it.lv?{have:true}:{have:false,why:`Lv.${it.lv}이 되면 열려`};
+  if(it.lv)return levelOf(kr.xp).lv>=it.lv?{have:true}:{have:false,why:`Lv.${it.lv}에 오르면 열려`};
   if(it.badge){const b=BADGES.find(x=>x.id===it.badge[0]);return (kr.ach&&kr.ach[it.badge[0]]||0)>=it.badge[1]?{have:true}:{have:false,why:`${b.name} ${TIERS[it.badge[1]-1].n} 배지로 열려`}}
   if(it.coin)return {have:false,price:it.coin,why:`씨앗 코인 ${it.coin}개로 살 수 있어`};
   return {have:false,why:''};
@@ -2424,7 +2424,7 @@ function kidView(){
       <div><div class="lvtop"><span class="lvbig">Lv.${L.lv}</span><span class="stage">${L.stage}</span></div>
       <span class="xpbar big" aria-hidden="true"><i style="width:${lvPct(L)}%"></i></span>
       <p>경험치 ${L.into} / ${L.need} · 다음 레벨까지 <b>${L.need-L.into}</b></p>
-      <p class="grow">${L.lv>=20?'머리 위에 별꽃이 피었어!':`Lv.${STAGES.find(x=>x[0]>L.lv)[0]}이 되면 ${STAGES.find(x=>x[0]>L.lv)[1]}(으)로 자라`}</p>
+      <p class="grow">${L.lv>=20?'머리 위에 별꽃이 피었어!':`Lv.${STAGES.find(x=>x[0]>L.lv)[0]}에 오르면 ${STAGES.find(x=>x[0]>L.lv)[1]}(으)로 자라`}</p>
       <button class="main dbtn" data-act="dress">👗 꾸미기 · ${COIN}${kr.coin}</button></div></section>
     <section class="card"><div class="fireBig${si.n?'':' off'}"><span class="em" aria-hidden="true">🔥</span><b>${si.n}</b><span>일 연속</span></div>
       <p>${si.todayOn?'오늘도 정원에 왔어! 내일 또 만나.':si.n?`오늘 한 판 끝내면 ${si.n+1}일이 돼.`:'오늘 한 판 끝내면 1일부터 시작!'}</p>
@@ -2676,7 +2676,7 @@ function regView(){
     ${R.msg?`<p class="rgmsg" role="alert">${esc(R.msg)}</p>`:''}
     <button type="submit" class="wide main">${edit?'바꾸기 ✔':'이렇게 시작할래! ▶'}</button>
   </form>
-  ${edit?`<div style="text-align:center"><button class="reset${S.delAsk?' arm':''}" data-act="regdel">${S.delAsk?`정말 지울까? 한 번 더 누르면 ${esc(k?k.name:'')}와 기록이 모두 지워져`:'이 친구 지우기'}</button></div>`:''}`;
+  ${edit?`<div style="text-align:center"><button class="reset${S.delAsk?' arm':''}" data-act="regdel">${S.delAsk?`정말 지울까? 한 번 더 누르면 ${esc(k?k.name:'')}의 별명과 기록이 모두 지워져`:'이 친구 지우기'}</button></div>`:''}`;
 }
 function regSave(){
   const R=S.rg;if(!R)return;const inp=document.getElementById('rgname');if(inp)R.name=inp.value;
