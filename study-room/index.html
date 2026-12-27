@@ -573,6 +573,14 @@ button.arm{background:#c2185b;color:#fff}
 .wdrv{color:#b06a00;font-weight:700}.wdnew{color:#7a5cff;font-weight:700}
 /* 누르면 바로 반응: 두 번 눌러 확대 기다림 없애기 */
 button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* 수학 연습장 */
+.memob{font-size:17px;min-height:44px;padding:4px 12px}.memob.on{background:#fff4c2}
+#memo{position:fixed;inset:0;z-index:60;background:rgba(255,253,245,var(--ma,.45))}
+#memo canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.memot{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;
+  background:var(--card,#fff);border:3px solid var(--line,#333);border-radius:18px;padding:6px 8px;box-shadow:0 4px 0 var(--line,#333);max-width:96vw}
+.memot button{min-height:42px;font-size:16px;padding:2px 10px}.memot button.on{background:#fff0a8}
+.memoop{display:inline-flex;gap:4px;border-left:2px dashed var(--line,#999);padding-left:6px}
 </style>
 </head>
 <body>
@@ -2378,7 +2386,7 @@ function avatar(k,kr,sz){const L=levelOf(kr.xp);
   const face=kr.ch?charSVG(kr.ch,stageIdx(L.lv),{vb:'-92 -104 184 190'}):esc(k.name.slice(-1));
   return `<span class="av${sz?' '+sz:''}${kr.ch?' ch':''}" style="--kc:${k.color}">${face}<i class="lvb" aria-label="레벨 ${L.lv}">${L.lv}</i></span>`}
 /* 오늘 한 과목: 국·수·영 동그라미 */
-function todayDots(c){return `<span class="td" aria-label="오늘 한 과목">${SUB_ORDER.map(s=>`<i class="${c&&c[s]>0?'on':''}" style="--sc:${SUBS[s].color}">${SUBS[s].name[0]}</i>`).join('')}</span>`}
+function todayDots(c){return `<span class="td" aria-label="오늘 한 과목">${SUB_ORDER.map(s=>`<i class="${c&&c[s]>0?'on':''}" style="--sc:${SUBS[s].color}">${SUBS[s].name[0]}</i>`).join('')}<i class="${c&&c.nw>0?'on':''}" style="--sc:#e0567a">논</i><i class="${c&&c.ew>0?'on':''}" style="--sc:#7a5cff">단</i></span>`}
 const sndBtn=()=>`<button class="sndb" data-act="snd" aria-label="소리 ${DB.snd?'끄기':'켜기'}">${DB.snd?'🔊':'🔇'}</button>`;
 function confetti(){const cs=['#ff5d73','#ffc21a','#5cbf6a','#4fb3e8','#b388ff','#ff9800'];
   return Array.from({length:22},(_,i)=>`<i class="cf" aria-hidden="true" style="left:${(i*4.6+Math.random()*3).toFixed(1)}%;background:${cs[i%cs.length]};animation-delay:${(Math.random()*2).toFixed(2)}s;animation-duration:${(2+Math.random()*1.4).toFixed(2)}s"></i>`).join('')}
@@ -2488,7 +2496,7 @@ function quiz(){
     ${P.mast?'<p class="mastl">🧠 이 문제는 이제 익혔어! 세 번이나 다시 맞혔어.</p>':''}${P.combo?`<p class="combo">🔥 ${P.combo}문제 연속으로 한 번에! 보너스 +${P.cb}</p>`:''}${q.exp?`<div class="ex">${q.exp}</div>`:''}
     ${P.newst?`<p class="newst">새 스티커가 생겼어! <span class="em">${P.newst[0]}</span> ${esc(P.newst[1])}</p>`:''}
     <div class="acts">${S.sub==='eng'&&TTS&&q.say?`<button data-act="say" data-v="${esc(q.say)}">🔊 다시 듣기</button>`:''}<button class="main" data-act="next">${R.i+1<R.qs.length?'다음 문제 ▶':'다 풀었어! ▶'}</button></div></div>`:'';
-  return `<div class="bar" style="--sc:${D.color}"><button class="back" data-act="quit">← 그만하기</button><h2>${D.game} · ${S.lvl}단계</h2>${kr.combo>=2?`<span class="pill fire" aria-label="연속 맞춤 ${kr.combo}">🔥 ${kr.combo}</span>`:''}${sndBtn()}<span class="pill">이번 판 ${STAR}${R.got}</span></div>
+  return `<div class="bar" style="--sc:${D.color}"><button class="back" data-act="quit">← 그만하기</button><h2>${D.game} · ${S.lvl}단계</h2>${kr.combo>=2?`<span class="pill fire" aria-label="연속 맞춤 ${kr.combo}">🔥 ${kr.combo}</span>`:''}${S.sub==='math'?memoBtn():''}${sndBtn()}<span class="pill">이번 판 ${STAR}${R.got}</span></div>
   <div style="--sc:${D.color}">
   <div class="prog" aria-label="${R.qs.length}문제 중 ${R.i+1}번째">${R.qs.map((_,j)=>`<i class="${j<R.i?'on':j===R.i?'now':''}"></i>`).join('')}</div>
   <div class="play">
@@ -2769,12 +2777,17 @@ function doorView(){
     return `<div class="door"><section class="card pinbox"><div class="kemo" style="--kc:${k.color||'#ccc'};margin:0 auto">${esc(k.emoji)}</div>
       <h2>${title}</h2><div class="pindots" aria-label="${P.buf.length}개 눌렀어요">${dots}</div>${P.err?`<p class="err" role="alert">${esc(P.err)}</p>`:''}
       <div class="pinpad">${keys}</div></section><p class="tip">숫자를 5번 틀리면 10분 동안 쉬어요. 잊었으면 부모님께 말해 주세요.</p></div>`}
-  /* 아이 고르기 */
-  return `<div class="door">${top}<h2>누가 공부할까?</h2>${err}
-    <div class="kids">${KIDS.map(k=>{const kr=DB.kids[k.id],L=levelOf(kr&&kr.xp||0);
-      return `<button class="kidc" data-door="pick" data-v="${esc(k.id)}" style="--kc:${k.color}">${kr&&kr.ch?`<span class="av ch" style="--kc:${k.color}">${charSVG(kr.ch,stageIdx(L.lv),{vb:'-92 -104 184 190'})}<i class="lvb">${L.lv}</i></span>`:`<span class="kemo" style="--kc:${k.color}">${esc(k.emoji)}</span>`}
-      <span class="kt"><b>${esc(k.name)}</b><small>${esc(k.grade)}${kr?` · Lv.${L.lv} ${L.stage}`:' · 처음 왔어요'}</small></span></button>`}).join('')||'<p class="tip">아이 프로필이 없어요. 논술홈런 부모 모드에서 먼저 만들어 주세요.</p>'}</div>
-    <div class="foot"><button data-door="reload">🔄 새로고침</button><button data-door="logout">🔒 이 기기 로그아웃</button><button data-act="admin">어른 메뉴 · 기록 백업</button></div></div>`;
+  /* 아이 고르기: 원래 하하하 별 정원 첫 화면과 같은 모양 (누르면 아이 숫자 4개) */
+  return `${top}<h2 class="h2">누가 할까?</h2>${err}
+  <div class="kids">${KIDS.map(k=>{const kr=kd(k.id),L=levelOf(kr.xp||0),si=streakInfo(kr),c=kr.cal[dk()];
+    return `<button class="kidc" data-door="pick" data-v="${esc(k.id)}" style="--kc:${k.color}">${kr.ch?avatar(k,kr):`<span class="kemo" style="--kc:${k.color}">${esc(k.emoji)}</span>`}
+    <span class="kt"><b>${esc(k.name)}</b><small>${esc(k.grade)} · ${kr.ch?`Lv.${L.lv} ${L.stage}`:'처음 왔어요'}</small>
+    <span class="xpbar" aria-hidden="true"><i style="width:${lvPct(L)}%"></i></span>
+    <span class="kchips"><span class="fire${si.n?'':' off'}">🔥 ${si.n}일</span>${todayDots(c)}</span></span>
+    <span class="tot">${STAR} ${total(k.id)}</span></button>`}).join('')||'<p class="tip">아이 프로필이 없어요. 논술홈런 부모 모드에서 먼저 만들어 주세요.</p>'}</div>
+  ${KIDS.length?famCard():''}
+  <p class="note">시간 제한이 없어요. 틀려도 괜찮아요, 힌트를 보고 다시 하면 돼요. 힌트 없이 한 번에 맞히면 별 2개, 다시 해서 맞히면 별 1개예요.</p>
+  <div class="foot"><button data-act="snd">${DB.snd?'🔊 소리 켜짐':'🔇 소리 꺼짐'}</button><button data-door="reload">🔄 새로고침</button><button data-door="logout">🔒 이 기기 로그아웃</button><button data-act="admin">어른 메뉴 · 기록 백업</button></div>`;
 }
 /* 문 동작 */
 const DOOR={
@@ -2829,6 +2842,49 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
   DB.claimed[key]=S.kid;DB.claimedBy[S.kid]=key;
   Object.keys(o.fam||{}).forEach(w=>{if(o.fam[w])DB.fam[w]=DB.fam[w]||o.fam[w]});
   kd(S.kid);save();return true}
+
+/* ===== 수학 연습장 (문제 위에 겹치는 투명 판) =====
+   - 수학 문제 화면의 ✏️ 연습장 버튼으로 열고 닫아요
+   - 투명도 3단계: 문제가 비쳐 보이게 (맑게 · 중간 · 진하게)
+   - 같은 문제 안에서는 닫았다 열어도 그대로, 다음 문제로 넘어가면 저절로 지워져요
+   - 연필 · 지우개 · 전체 지우기. 손가락도 되고, 애플펜슬을 쓰면 손바닥이 닿아도 안 그려져요
+   - 서버나 기록에는 남기지 않아요 */
+const MEMO={open:false,tool:'pen',op:1,strokes:[],key:null,pen:false,el:null,cv:null,cur:null};
+const MEMO_OP=[{n:'맑게',a:.12},{n:'중간',a:.45},{n:'진하게',a:.85}];
+try{const o=+localStorage.getItem('starStudyRoom.memoOp');if(o>=0&&o<=2)MEMO.op=o}catch(e){}
+function memoBtn(){return `<button class="memob${MEMO.open?' on':''}" data-act="memo" aria-label="연습장 ${MEMO.open?'닫기':'열기'}">✏️ 연습장</button>`}
+function memoBuild(){if(MEMO.el)return;const d=document.createElement('div');d.id='memo';d.hidden=true;
+  d.innerHTML=`<canvas aria-label="연습장"></canvas><div class="memot" role="toolbar" aria-label="연습장 도구">
+    <button data-m="pen">✏️ 연필</button><button data-m="eraser">🧽 지우개</button><button data-m="clear">🗑 전체 지우기</button>
+    <span class="memoop">${MEMO_OP.map((o,i)=>`<button data-m="op" data-i="${i}">${o.n}</button>`).join('')}</span><button data-m="close" class="main">닫기 ✕</button></div>`;
+  document.body.appendChild(d);MEMO.el=d;MEMO.cv=d.querySelector('canvas');
+  d.querySelector('.memot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;sfx('tap');
+    if(m==='pen'||m==='eraser')MEMO.tool=m;else if(m==='clear'){MEMO.strokes=[];memoDraw()}
+    else if(m==='op'){MEMO.op=+b.dataset.i;try{localStorage.setItem('starStudyRoom.memoOp',MEMO.op)}catch(x){}}
+    else if(m==='close'){memoShow(false);return}memoTools()});
+  const cv=MEMO.cv,pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')MEMO.pen=true;if(MEMO.pen&&e.pointerType==='touch')return;   // 펜슬을 쓰면 손바닥은 무시
+    e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}MEMO.cur={t:MEMO.tool,id:e.pointerId,p:[pt(e)]};MEMO.strokes.push(MEMO.cur);memoDraw()});
+  cv.addEventListener('pointermove',e=>{const c=MEMO.cur;if(!c||c.id!==e.pointerId)return;e.preventDefault();c.p.push(pt(e));memoDraw()});
+  const end=e=>{if(MEMO.cur&&MEMO.cur.id===e.pointerId)MEMO.cur=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  window.addEventListener('resize',()=>{if(MEMO.open)memoSize()});
+}
+function memoSize(){const cv=MEMO.cv,dpr=window.devicePixelRatio||1;cv.width=Math.round(window.innerWidth*dpr);cv.height=Math.round(window.innerHeight*dpr);memoDraw()}
+function memoDraw(){const cv=MEMO.cv;if(!cv)return;const g=cv.getContext('2d'),dpr=window.devicePixelRatio||1;if(!g)return;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';
+  MEMO.strokes.forEach(s=>{g.globalCompositeOperation=s.t==='eraser'?'destination-out':'source-over';g.strokeStyle='#1b2a4a';g.lineWidth=s.t==='eraser'?28:3.5;
+    g.beginPath();s.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(s.p.length===1)g.lineTo(s.p[0][0]+.1,s.p[0][1]+.1);g.stroke()});
+  g.globalCompositeOperation='source-over'}
+function memoTools(){const d=MEMO.el;if(!d)return;d.style.setProperty('--ma',MEMO_OP[MEMO.op].a);
+  d.querySelectorAll('[data-m]').forEach(b=>{const m=b.dataset.m;b.classList.toggle('on',m===MEMO.tool||(m==='op'&&+b.dataset.i===MEMO.op))})}
+function memoShow(on){memoBuild();MEMO.open=on;MEMO.el.hidden=!on;if(on){memoSize();memoTools()}const b=document.querySelector('.memob');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label','연습장 '+(on?'닫기':'열기'))}}
+/* 화면을 그린 뒤마다: 수학 문제가 아니면 숨기고, 다른 문제로 바뀌었으면 지워요 */
+function memoSync(){const R=S.R,inQ=S.scr==='quiz'&&S.sub==='math'&&R;
+  const key=inQ?R.qs[R.i]:null;
+  if(key!==MEMO.key){MEMO.key=key;MEMO.strokes=[];MEMO.cur=null;if(MEMO.open)memoDraw()}
+  if(!inQ&&MEMO.open)memoShow(false)}
+const MEMO_ACT={memo:()=>memoShow(!MEMO.open)};
+window.__studyMemo=MEMO;   // 시험·점검용
 
 /* ===== 별정원 공부방 서버 연결 (가족앱 서버 v22) =====
    - 문제 별: 한 판 끝 ⭐2, 모두 첫 번에 ⭐1, 무지개 도장 ⭐5 → 우리집 별(공용 지갑). 하루 상한은 서버가 계산
@@ -3383,6 +3439,7 @@ function render(){
   const V={home,imp:impView,rv:rvView,wd:wdView,wdq:wdQView,wdpad:wdPadView,wdst:wdStoreView,wdadd:wdAddView,th:thView,thw:thWriteView,sh:shView,kid:kidView,sub:subView,quiz,result,box:boxView,cal:calView,admin:adminView,pick:pickView,dress:dressView}[S.scr]||home;
   app.innerHTML=V()+(S.scr==='result'?celOverlay():'');
   if(S.scr==='wdpad')wdInitPad();
+  if(typeof memoSync==='function')memoSync();
   if(S.scr==='quiz'){const R=S.R,q=R.qs[R.i];if(S.sub==='eng'&&q.auto&&R.spoken!==R.i){R.spoken=R.i;speak(q.auto)}if(R.P.last>=0)R.P.last=-1}
 }
 function go(scr,x){Object.assign(S,{scr},x||{});render();window.scrollTo(0,0)}
@@ -3500,7 +3557,7 @@ function next(){
   R.i++;R.P=fresh();R.P.t0=Date.now();go('quiz');
 }
 
-const ACT_EXTRA=Object.assign({},WD_ACT,NW_ACT,SH_ACT);   // 영단어·논술·상점 버튼
+const ACT_EXTRA=Object.assign({},WD_ACT,NW_ACT,SH_ACT,MEMO_ACT);   // 영단어·논술·상점 버튼
 const TAP=new Set(['home','kid','sub','lvl','again','box','quit','cal','calm','tab','admin','clear','put','back1','next','copy','dress','slot','chpick','pksp','pkfur']);
 const ACT={
   home:()=>{hush();if(GATE.view!=='in'){S={scr:'home'};render();return}go(kd(S.kid).ch?'kid':'pick',{impSel:null,impAsk2:false})},
