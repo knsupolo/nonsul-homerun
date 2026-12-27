@@ -320,6 +320,7 @@ function openTeamSetup(sid) {
 function bbQuiet(p) { return nowMin() >= toMin(DATA.bedtime[p.id] || '21:30'); }
 function bbSound(big) {
   const p = me(), s = SP(p); if (!s || p.sound === false || bbQuiet(p)) return;
+  if (window.SoundKit && !SoundKit.on()) return;   // v1.7 부모 설정에서 소리를 끄면 테마 소리도 꺼짐
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     const ac = bbSound.ac || (bbSound.ac = new A()); if (ac.state === 'suspended') ac.resume();

@@ -270,8 +270,22 @@ function send(action, payload, after) {
     if (kid && x.boot && !x.boot.paused) { fastSet('kid_' + STATE.who, x.boot); setData(x.boot, STATE.who); }
     else if (par && x.boot) { fastSet('parent', x.boot); applyParent(x.boot); }
     else await reload();
-    renderApp(); if (after) after(r); return r;
+    renderApp(); playFor(action, r, payload); if (after) after(r); return r;
   });
+}
+/** v1.7 🔊 효과음 (common/sound-kit.js · 하하하 별 정원과 같은 소리). 서버 일이 잘 끝났을 때 일 이름별 소리 */
+const SEND_SFX = {
+  cDone: r => isBB() ? '' : r.review ? 'hint' : r.allDone ? 'lvl' : 'ok',   // 종목 테마는 테마 소리가 따로 남
+  cBag: r => r.review ? 'hint' : isBB() ? '' : r.allDone ? 'lvl' : 'ok',
+  cStart: r => r.fast ? 'first' : '',
+  cNone: 'ok', cSnooze: 'hint', cDepart: 'ok', cPlanSubmit: 'ok', cPlanDecide: (r, p) => p.ok ? 'ok' : 'hint',
+  cReview: (r, p) => p.ok ? 'ok' : 'hint', cReviewAll: 'combo', cBagParent: 'ok', cReflect: 'end', cNoticeAdd: 'ok',
+  cShopBuy: 'badge', cCouponUse: 'ok', cOrderDecide: (r, p) => p.ok ? 'ok' : 'hint', cOrderCancel: 'hint',
+  cBankOpen: 'combo', cBankBreak: 'hint', cSetKid: 'ok'
+};
+function playFor(action, r, payload) {
+  if (!window.SoundKit) return; const f = SEND_SFX[action]; if (!f) return;
+  try { const n = typeof f === 'function' ? f(r || {}, payload || {}) : f; if (n) SoundKit.play(n); } catch (e) { /* 소리가 안 나도 앱은 계속 */ }
 }
 function refreshAfterProfile(msg) { run(async () => { await reload(); renderApp(); toast(msg); }); }
 function saveMySettings(patch, after) { send('cMySettings', patch, after); }
@@ -311,9 +325,11 @@ const ACTIONS = {
       try {
         const r = await api('enterProfile', s.stage === 'confirm' ? { profileId: p.id, newPin: typed } : { profileId: p.id, pin: typed });
         if (r.needPin) { s.stage = 'new'; s.buf = ''; return openModal(pinModal(p, '', '')); }
+        if (window.SoundKit) SoundKit.play('ok');
         await enterKid(p.id, r.token);
       } catch (e) {
         if (e.code === 'AUTH') throw e;
+        if (window.SoundKit) SoundKit.play('no');
         s.buf = ''; openModal(pinModal(p, '', e.message));
       }
     });
@@ -427,7 +443,7 @@ const ACTIONS = {
   'bank-break': id => { closeModal(); send('cBankBreak', { savingId: id }, r => toast(`🔨 적금을 깼어요. ⭐ ${r.paid}점이 돌아왔어요${r.interest ? ` (이자 +${r.interest})` : ''}`)); },
 
   // 기록·뱃지·회고
-  'badge': id => openModal(badgeModal(DATA.badges.find(b => b.id === id))),
+  'badge': id => { if (window.SoundKit) SoundKit.play('badge'); openModal(badgeModal(DATA.badges.find(b => b.id === id))); },
   'open-reflect': () => openModal(reflectModal()),
 
   // 부모 설정
@@ -438,6 +454,15 @@ const ACTIONS = {
 
   // 이 기기
   'open-settings': () => openModal(deviceModal()),
+  // v1.7 🔑 비밀번호 바꾸기 (common/parent-kit.js 창 · 논술홈런과 같은 서버 기능. 서버는 그대로)
+  'pw-change': () => {
+    if (!window.ParentKit || !ParentKit.changePassword) return toast('비밀번호 창을 불러오지 못했어요. 새로고침해 주세요');
+    const who = (DATA.parents || []).find(x => x.id === STATE.parentId) || null;
+    ParentKit.changePassword({ api, me: who,
+      onParentChanged: m => toast(m ? `🔑 ${m.name} 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요` : '🔑 부모 비밀번호를 바꿨어요'),
+      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; closeModal(); showLock('🔑 가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
+      onError: err => handleError(err) });
+  },
   'set-device': id => { DEVICE.role = id; safeSet(CONFIG.DEVICE_KEY, id); closeModal(); toast('이 기기: ' + (deviceLabels()[id] || id)); goHome(); },
   'demo-toast': msg => toast(msg),
   'lock-now': () => { run(async () => { try { await api('logout'); } catch (e) { /* 무시 */ } }, true); safeDel(CONFIG.TOKEN_KEY); fastClear(); closeModal(); showLock(''); },
@@ -523,6 +548,7 @@ setInterval(() => {
 /** ===== 시작 ===== */
 (function start() {
   $('demoPill').hidden = true;
+  if (window.SoundKit) SoundKit.init({ keys: ['pin', 'pin-del'], none: ['modal-bg', 'bb-fx-close'] }); // v1.7 숫자판은 "똑", 배경 누르기는 소리 없음
   if (window.ProfileKit) ProfileKit.init({ api }); // 👤 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
   STATE.familyToken = safeGet(CONFIG.TOKEN_KEY) || '';
   refreshTimer = setInterval(autoRefresh, CONFIG.REFRESH_MS);

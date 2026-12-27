@@ -624,6 +624,10 @@ function pageSetup() {
             <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.parent.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
           <button class="btn btn-soft w-full mt-3" data-act="notify-test">📲 알림 시험 보내기 (거실·부모 둘 다)</button>
         </div>
+        <div class="card p-4"><b>🔑 비밀번호 바꾸기</b><p class="sub text-sm">가족 비밀번호·내 부모 비밀번호를 바꿔요. 세 앱(챙김이·논술홈런·영단어 저금통)이 같이 바뀌어요</p>
+          <button class="btn btn-soft w-full mt-2" data-act="pw-change">🔑 비밀번호 바꾸기</button></div>
+        <div class="card p-4"><b>🔊 소리</b><p class="sub text-sm">버튼 "톡"·완료 "딩동"·다 했을 때 "빠밤!" 같은 효과음이에요. 이 기기에서 세 앱이 같이 켜지고 꺼져요</p>
+          ${window.SoundKit ? SoundKit.toggleHtml('btn btn-ghost w-full mt-2') : '<p class="sub text-xs mt-2">소리 부품을 불러오지 못했어요. 새로고침해 주세요</p>'}</div>
         <div class="card p-4"><b>📱 이 기기</b><p class="sub text-sm">지금: ${DEVICE_LABEL[DEVICE.role] || '정하지 않음'}</p><button class="btn btn-ghost w-full mt-2" data-act="open-settings">이 기기 역할 바꾸기</button></div>
       </div>
     </div>

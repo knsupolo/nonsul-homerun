@@ -116,8 +116,8 @@
   async function load() { D = await O.api(O.role === 'parent' ? 'fShopPending' : 'fShop'); }
   async function act(action, payload, okText) {
     if (busy) return; busy = true; msg = ''; draw();
-    try { await O.api(action, payload); await load(); msg = { text: okText }; changed = true; if (O.onChange) O.onChange(O.role === 'parent' ? undefined : D.stars); }
-    catch (e) { msg = { text: (e && e.message) || '잠시 후 다시 해 주세요.', err: true }; }
+    try { await O.api(action, payload); await load(); msg = { text: okText }; changed = true; if (window.SoundKit) SoundKit.play('badge'); if (O.onChange) O.onChange(O.role === 'parent' ? undefined : D.stars); }   // 🔊 v1.0.1 사기·승인 띠리링
+    catch (e) { msg = { text: (e && e.message) || '잠시 후 다시 해 주세요.', err: true }; if (window.SoundKit) SoundKit.play('no'); }
     busy = false; draw();
   }
   /** 브라우저 확인 창 대신: 한 번 더 누르면 실행 (3초 안에) */

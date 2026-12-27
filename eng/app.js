@@ -161,6 +161,7 @@ function vStars() {
 /** ===== 흐름: 잠금 → 프로필 → 아이/부모 ===== */
 function showLock(msg) { STATE.view = 'lock'; STATE.lockErr = msg || ''; render(); }
 async function start() {
+  if (window.SoundKit) SoundKit.init({ keys: ['key'], none: ['say', 'sayQ', 'sayEx', 'flip'] }); // v1.6 🔊 숫자판은 "똑", 발음 듣기 버튼은 "톡" 없이 발음만
   if (window.ProfileKit) ProfileKit.init({ api }); // 👤 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
   STATE.pending = pendingList().length;
   let token = safeGet(CONFIG.TOKEN_KEY);
@@ -277,6 +278,8 @@ function answer(out, extra) {
   const k = out === 'passRight' ? 'hint' : out; s.localO[k] = (s.localO[k] || 0) + 1;
   if (out === 'pass') { s.passUsed++; s.qs.push(Object.assign({}, q, { passed: true })); }
   if (out === 'right') try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* 무시 */ }
+  // v1.6 🔊 효과음 (하하하 별 정원과 같은 소리): 한 번에 정답 딩동댕 / 힌트 정답 딩동 / 틀림·모름 뿅 / 패스 띠링
+  if (window.SoundKit) SoundKit.play({ right: 'first', hint: 'ok', passRight: 'ok', wrong: 'no', unknown: 'no', pass: 'hint' }[out] || 'tap');
   render();
 }
 async function finishSes(complete) {
@@ -293,6 +296,11 @@ async function finishSes(complete) {
     else { handleError(err); s.result = { o: s.localO, earned: 0, error: true }; }
   }
   s.phase = 'done'; render(); window.scrollTo(0, 0);
+  if (window.SoundKit && s.result && !s.result.error) {   // v1.6 한 판 끝 빠라밤 → 오답 극복이면 띠리링, 다 맞히면 반짝반짝
+    SoundKit.play('end'); const o = s.localO || {};
+    if (s.result.overs && s.result.overs.length) SoundKit.play('badge', 650);
+    else if (s.log.length >= 5 && !o.wrong && !o.unknown) SoundKit.play('combo', 650);
+  }
 }
 
 /** 프로필을 바꾼 뒤: 목록·화면 다시 받기 */
@@ -451,8 +459,8 @@ const ACTIONS = {
     if (P.stage === 'again' && P.buf !== P.first) { P.buf = ''; P.stage = 'new'; P.err = '두 번 누른 숫자가 달라요. 처음부터 다시!'; setTimeout(render, 150); return; }
     const body = P.stage === 'again' ? { profileId: P.target, newPin: P.buf } : { profileId: P.target, pin: P.buf };
     run(async () => {
-      try { const d = await api('enterProfile', body); if (d.needPin) { P.stage = 'new'; P.buf = ''; render(); return; } const kk = DATA.profiles.find(x => x.id === P.target); if (kk) kk.hasPin = true; await enterKid(P.target, d.token); }
-      catch (err) { if (err.code === 'AUTH') throw err; P.buf = ''; P.err = err.message; render(); }
+      try { const d = await api('enterProfile', body); if (d.needPin) { P.stage = 'new'; P.buf = ''; render(); return; } if (window.SoundKit) SoundKit.play('ok'); const kk = DATA.profiles.find(x => x.id === P.target); if (kk) kk.hasPin = true; await enterKid(P.target, d.token); }
+      catch (err) { if (err.code === 'AUTH') throw err; if (window.SoundKit) SoundKit.play('no'); P.buf = ''; P.err = err.message; render(); }
     });
   },
   back: () => goProfiles(),
@@ -478,6 +486,14 @@ const ACTIONS = {
     ProfileKit.open({ pid: ds.id, onSaved: pr => afterProfile(`👤 ${pr.nickname} 프로필을 저장했어요 (세 앱 같이)`) });
   },
   myEmoji: () => { if (!window.ProfileKit) return; ProfileKit.openEmoji({ pid: DATA.me.id, current: DATA.me.emoji, onSaved: e => afterProfile(`${e} 이모지를 바꿨어요`) }); },
+  // v1.6 🔑 비밀번호 바꾸기 (common/parent-kit.js 창 · 논술홈런과 같은 서버 기능. 서버는 그대로)
+  pwChange: () => {
+    if (!window.ParentKit || !ParentKit.changePassword) return toast('비밀번호 창을 불러오지 못했어요. 새로고침해 주세요');
+    ParentKit.changePassword({ api,
+      onParentChanged: m => toast(m ? `🔑 ${m.name} 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요` : '🔑 부모 비밀번호를 바꿨어요'),
+      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; STATE.role = ''; showLock('🔑 가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
+      onError: err => handleError(err) });
+  },
   'kit-guide': () => window.FamilyKit ? FamilyKit.guide(STATE.role === 'parent' ? parentGuide() : kidGuide()) : toast('가이드를 불러오지 못했어요'),
   'kit-clock': () => window.FamilyKit ? FamilyKit.clock() : toast('시계를 불러오지 못했어요'),
   'kit-timer': () => window.FamilyKit ? FamilyKit.timer({ labels: ['영단어', '공부', '독서'] }) : toast('초시계를 불러오지 못했어요'),
@@ -492,7 +508,7 @@ const ACTIONS = {
     run(async () => {
       const r = await api('eExchange', { units: n });
       DATA.coins.balance = r.balance; DATA.me.stars = r.myStars; DATA.exchange = r.exchange; STATE.exUnits = 1; saveKidCache();
-      const y = window.scrollY; render(); window.scrollTo(0, y); toast(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어요! 🛒 상점에서 써요`);
+      const y = window.scrollY; render(); window.scrollTo(0, y); if (window.SoundKit) SoundKit.play('badge'); toast(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어요! 🛒 상점에서 써요`);
     });
   },
   // 🛒 공용 상점 팝업 (세 앱 같은 창 common/shop-kit.js): 다른 앱으로 넘어가지 않음
@@ -531,12 +547,12 @@ const ACTIONS = {
   padCheck: () => {
     const P = STATE.pad, v = document.getElementById('padIn').value;
     if (!v.trim()) return toast('영어로 쳐 주세요');
-    if (norm(v) !== norm(P.w.word)) { P.err = '조금 달라요. 다시 보고 써 볼까요?'; render(); return; }
+    if (norm(v) !== norm(P.w.word)) { if (window.SoundKit) SoundKit.play('no'); P.err = '조금 달라요. 다시 보고 써 볼까요?'; render(); return; }
     run(async () => {
       const r = await api('eWriteDone', { wordId: P.w.id, lines: P.inked.length, typed: v });
       const w = DATA.words.find(x => x.id === P.w.id); if (w) w.writeNeeded = false;
       DATA.today_.writes[P.w.id] = r.countToday; DATA.coins.balance = r.balance; DATA.today_.writeCoins = r.writeCoins;
-      STATE.pad = null; render();
+      STATE.pad = null; render(); if (window.SoundKit) SoundKit.play('stamp');   // v1.6 쓰기 완료: 도장 쾅!
       toast(r.coin ? `✏️ 완료! 🪙+${r.coin}` : r.countToday > r.max ? '✏️ 완료! (이 단어는 오늘 코인을 다 받았어요)' : '✏️ 완료! (오늘 쓰기 코인 최대)');
     });
   },

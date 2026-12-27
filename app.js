@@ -207,9 +207,10 @@ function onPinKey(k) {
     try {
       const r = await api('enterProfile', STATE.pinStage === 'confirm' ? { profileId: STATE.pinFor, newPin: typed } : { profileId: STATE.pinFor, pin: typed });
       if (r.needPin) { STATE.pinStage = 'new'; return; }
+      if (window.SoundKit) SoundKit.play('ok');
       STATE.roleToken = r.token; STATE.role = 'child'; STATE.profileId = STATE.pinFor;
       await loadKid(true);
-    } catch (err) { if (err.code) throw err; STATE.pinMsg = err.message; }
+    } catch (err) { if (err.code) throw err; if (window.SoundKit) SoundKit.play('no'); STATE.pinMsg = err.message; }
   });
 }
 async function loadKid(first) {
@@ -261,7 +262,7 @@ async function submitDraft() {
   W.loading = true; render();
   try {
     const r = await api('wSubmitDraft', { writingId: W.writingId, topicId: W.topicId, parts: W.parts }, CONFIG.AI_TIMEOUT);
-    W.writingId = r.writingId; W.drafts.push(r.draft); W.step = 'coach';
+    W.writingId = r.writingId; W.drafts.push(r.draft); W.step = 'coach'; if (window.SoundKit) SoundKit.play('hint');   // 코치 도착: 띠링
     if (r.draft.aiStatus === 'fallback') toast('AI 코치가 쉬는 중이라 기본 코치가 봤어요.');
   } catch (err) { handleError(err); }
   finally { W.loading = false; saveDraft(STATE.profileId, W); render(); }
@@ -273,6 +274,7 @@ function finishWrite() {
     clearDraft(STATE.profileId); STATE.write = null; STATE.tab = 'home';
     await loadKid(false); STATE.topicCards = drawTopics(curProfile());
     STATE.modal = renderCelebrate(g);
+    if (window.SoundKit) { SoundKit.play('stamp'); SoundKit.play('end', 450); }   // 안타! 도장 쾅 → 빠라밤
     window.scrollTo(0, 0);
   });
 }
@@ -313,7 +315,19 @@ async function saveAndReload(action, payload, timeout) {
   if (r.boot && child) { fastSet('kid_' + STATE.profileId, r.boot); applyKid(r.boot, false); }
   else if (r.boot) { fastSet('parent', r.boot); applyParent(r.boot); }
   else if (child) await loadKid(false); else await loadParent();
+  playFor(action, r.data, payload);
   return r.data;
+}
+/** v1.9.1 🔊 효과음 (common/sound-kit.js · 하하하 별 정원과 같은 소리). 서버 일이 잘 끝났을 때 일 이름별 소리 */
+let LV_UP = false;   // 단계 올림(빠밤!) / 내림 구분
+const SEND_SFX = {
+  wConfirm: r => (r.badges || []).length ? 'badge' : 'ok', wReply: r => (r.badges || []).length ? 'badge' : 'ok',
+  wComment: 'ok', wReject: 'hint', wReadLog: r => r.canFinish ? 'lvl' : 'ok', wReadConfirm: (r, p) => p.ok ? 'badge' : 'hint',
+  wSetLevel: () => LV_UP ? 'lvl' : 'hint', wBookRequest: 'ok', wRest: 'ok', wResetPin: 'ok', wParentSave: 'ok', wSetSeason: 'ok', wAddTopic: 'ok'
+};
+function playFor(action, r, payload) {
+  if (!window.SoundKit) return; const f = SEND_SFX[action]; if (!f) return;
+  try { const n = typeof f === 'function' ? f(r || {}, payload || {}) : f; if (n) SoundKit.play(n); } catch (e) { /* 소리가 안 나도 앱은 계속 */ }
 }
 function parentDo(label, action, payload, msg) {
   return run(label, async () => { await saveAndReload(action, payload); if (msg) toast(msg); });
@@ -545,6 +559,7 @@ const ACTIONS = {
 function changeLevel(d) {
   const k = byId(STATE.db.profiles, STATE.parentKid); const to = Math.min(6, Math.max(1, k.writingLevel + d));
   if (to === k.writingLevel) return;
+  LV_UP = d > 0;
   parentDo('바꾸는 중…', 'wSetLevel', { profileId: k.id, toLevel: to }, d > 0 ? `${k.nickname} Lv.${to} ${lvInfo(to).name}(으)로 올렸어요!` : `Lv.${to}에서 다시 연습해요.`);
 }
 
@@ -625,7 +640,7 @@ document.addEventListener('submit', e => {
     if (val('npw1') !== val('npw2')) return toast('새 비밀번호 두 개가 서로 달라요.');
     const body = { which: val('pwWhich'), currentPassword: val('cpw'), newPassword: val('npw1') };
     return run('바꾸는 중…', async () => {
-      const r = await api('changePassword', body);
+      const r = await api('changePassword', body); if (window.SoundKit) SoundKit.play('ok');
       if (r.relogin) { lockApp(); toast('가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요.'); }
       else { const me = (STATE.db.parents || []).find(x => x.id === STATE.db.me); toast(me ? `${me.name} 비밀번호를 바꿨어요. 다음부터 ${me.name}은(는) 새 비밀번호로 들어와요.` : '부모 비밀번호를 바꿨어요.'); }
     });
@@ -656,4 +671,5 @@ document.addEventListener('familykit:close', () => { resetIdle(); render(); }); 
 
 if (window.ProfileKit) ProfileKit.init({ api });   // 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
 document.addEventListener('familyprofile:changed', () => { if (!STATE.busy) render(); });
+if (window.SoundKit) SoundKit.init({ keys: ['pinKey'], none: ['say'] });   // v1.9.1 🔊 숫자판은 "똑"
 boot(); resetIdle();

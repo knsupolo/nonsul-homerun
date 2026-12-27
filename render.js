@@ -666,6 +666,8 @@ function renderParent() {
       <h4 style="margin-top:14px">↺ 설정 처음 값</h4>
       <p class="sub small">아이 설정·시즌·상품 가격 옆 "↺ 처음 값"은 ${D.savedAt ? fmtDate(D.savedAt) + '에 저장한' : '처음'} 값으로 돌려요. 지금 값을 새 기준으로 삼으려면:</p>
       <button class="btn btn-ghost sm" data-act="defaultsSave">📌 지금 설정을 "처음 값"으로 저장</button></section>
+    <section class="card"><h3>🔊 소리</h3><p class="sub small">버튼 "톡"·코치 도착 "띠링"·완료 "안타! 쾅"·뱃지 "띠리링" 같은 효과음이에요. 이 기기에서 세 앱(챙김이·영단어 저금통)이 같이 켜지고 꺼져요.</p>
+      ${window.SoundKit ? SoundKit.toggleHtml('btn btn-ghost') : '<p class="sub small">소리 부품을 불러오지 못했어요. 새로고침해 주세요.</p>'}</section>
     <section class="card"><h3>🔑 비밀번호 바꾸기</h3>
       <form id="pwForm" class="stack-form"><select id="pwWhich" class="input"><option value="parent">${me ? `내 비밀번호 (${esc(me.emoji)} ${esc(me.name)})` : '부모 비밀번호'}</option><option value="family">가족 비밀번호 (모든 기기 다시 로그인)</option></select>
         ${me && !me.ownPw && !CONFIG.DEMO ? `<p class="sub small">${esc(me.name)} 전용 비밀번호가 아직 없어요. "지금 비밀번호"에 원래 부모 비밀번호를 넣고 새로 만들면 그때부터 ${esc(me.name)} 것만 따로 써요.</p>` : ''}

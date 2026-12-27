@@ -443,5 +443,7 @@ function vSettings() {
       <label>아이가 단어 넣기${sel('canAdd', [['true', '허용(부모 확인)'], ['false', '부모만']])}</label>
     </div>
     <form class="row" data-a="coinAdj" data-kid="${esc(k.id)}" style="margin-top:10px"><span class="muted small">🪙 ${k.coins.balance}</span><input class="inp" name="amt" type="number" inputmode="numeric" placeholder="+10 / -5" style="flex:1;min-width:90px"><input class="inp" name="memo" placeholder="이유" style="flex:2"><button class="btn sm">코인 조정</button></form></div>`; }).join('')}
+  <div class="card"><h3>🔑 비밀번호 바꾸기</h3><p class="muted small">가족 비밀번호·내 부모 비밀번호를 바꿔요. 세 앱(챙김이·논술홈런·영단어 저금통)이 같이 바뀌어요.</p><button class="btn ghost" style="width:100%" data-a="pwChange">🔑 비밀번호 바꾸기</button></div>
+  <div class="card"><h3>🔊 소리</h3><p class="muted small">버튼 "톡"·정답 "딩동"·한 판 끝 "빠라밤" 같은 효과음이에요. 영어 발음 듣기는 따로 계속 나와요. 이 기기에서 세 앱이 같이 켜지고 꺼져요.</p>${window.SoundKit ? SoundKit.toggleHtml('btn ghost') : '<p class="muted small">소리 부품을 불러오지 못했어요. 새로고침해 주세요.</p>'}</div>
   <div class="card"><h3>📖 부모 가이드</h3><button class="btn ghost" data-a="kit-guide">사용법 다시 보기</button></div>`;
 }
