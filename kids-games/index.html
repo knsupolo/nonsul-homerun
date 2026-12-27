@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>하하하 별 정원</title>
+<title>별정원 공부방(국영수)</title>
 <meta name="theme-color" content="#2f9e5e">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="하하하 별 정원">
+<meta name="apple-mobile-web-app-title" content="별정원 공부방(국영수)">
 <style>
 /* =====================================================================
    하하하 별 정원 — 잠금 화면 (깃허브에 공개로 올라가는 부분은 이 파일뿐)
@@ -42,7 +42,7 @@ body{font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR"
 </head>
 <body>
 <main id="screen" class="lock"><div class="loading"><div class="spin"></div>여는 중…</div></main>
-<iframe id="appFrame" title="하하하 별 정원" allow="clipboard-write; autoplay"></iframe>
+<iframe id="appFrame" title="별정원 공부방(국영수)" allow="clipboard-write; autoplay"></iframe>
 
 <script>
 /** ===== CONFIG ===== */
@@ -131,7 +131,7 @@ function renderLock(mode, message) {
   $('screen').innerHTML = `
     <form class="box" id="lockForm" autocomplete="off">
       <img src="icon-192.png" alt="">
-      <h1>하하하 별 정원</h1>
+      <h1>별정원 공부방(국영수)</h1>
       <p>${setup ? '처음 한 번, 이 앱에서 쓸 비밀번호를 만들어요.' : '비밀번호를 넣고 들어가요.'}</p>
       <input type="password" id="pw1" placeholder="${setup ? '새 비밀번호 (' + CONFIG.MIN_PASSWORD + '자 이상)' : '비밀번호'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
       ${setup ? '<input type="password" id="pw2" placeholder="한 번 더" autocomplete="new-password" required>' : ''}
@@ -168,7 +168,7 @@ async function start(message) {
     const s = await api('authStatus');
     renderLock(s.hasPassword ? 'login' : 'setup', message);
   } catch (err) {
-    $('screen').innerHTML = `<div class="box"><img src="icon-192.png" alt=""><h1>하하하 별 정원</h1><p>${esc(err.message)}</p><button class="go" onclick="location.reload()">다시 열기</button></div>`;
+    $('screen').innerHTML = `<div class="box"><img src="icon-192.png" alt=""><h1>별정원 공부방(국영수)</h1><p>${esc(err.message)}</p><button class="go" onclick="location.reload()">다시 열기</button></div>`;
   }
 }
 start();

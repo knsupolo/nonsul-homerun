@@ -4,10 +4,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>별정원 공부방 (기기 저장판)</title>
+<title>별정원 공부방(국영수+@)_share</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="별정원 공부방">
+<meta name="apple-mobile-web-app-title" content="별정원 공부방(국영수+@)_share">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -664,6 +664,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 
 /* 단계 올릴까/내릴까 묻기 */
 .diftip .tipacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
 .lpform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
@@ -2497,7 +2498,7 @@ function famCard(){
     <p class="famleg">${KIDS.map((k,i)=>`<span><i style="background:${k.color}"></i>${esc(k.name)} ${by[i]}</span>`).join('')}${n?`<span>모은 꽃다발 💐×${n}</span>`:''}</p></section>`;
 }
 function home(){
-  return `<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>
+  return `<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방<small class="nmx">(국영수+@)_share</small></h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>
   <h2 class="h2">누가 할까?</h2>
   <div class="kids">${KIDS.map(k=>{const kr=kd(k.id),L=levelOf(kr.xp),si=streakInfo(kr),c=kr.cal[dk()];
     return `<button class="kidc" data-act="kid" data-v="${k.id}" style="--kc:${k.color}">${avatar(k,kr)}
@@ -2855,7 +2856,7 @@ function resetIdle(){clearTimeout(idleT);if(GATE.view!=='in')return;idleT=setTim
 /* ---------- 문 화면 ---------- */
 const homeStarBtn=()=>`<button class="homestar" data-act="shop" aria-label="우리집 별 ${GATE.stars==null?'':GATE.stars}개, 상점 열기"><span class="hs" aria-hidden="true">⭐</span>${GATE.stars==null?'…':GATE.stars}<small>우리집 별 · 상점</small></button>`;
 function doorView0(){
-  const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
+  const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방<small class="nmx">(국영수+@)_share</small></h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
   const err=GATE.err?`<p class="err" role="alert">${esc(GATE.err)}</p>`:'';
   if(GATE.view==='loading')return `<div class="door">${top}<p class="tip">여는 중…</p></div>`;
   if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>우리 가족 비밀번호</h2>
@@ -6990,7 +6991,7 @@ function srvBackupSoon(){}
 DOOR.pick=v=>{const k=KIDS.find(x=>x.id===v);if(!k)return;GATE.err='';sfx('first');enterKid(v,'LOCAL')};
 function doorView(){
   if(GATE.view==='profiles'&&!KIDS.length){
-    const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
+    const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방<small class="nmx">(국영수+@)_share</small></h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
     return `<div class="pickhome">${top}${GATE.err?`<p class="err" role="alert">${esc(GATE.err)}</p>`:''}<section class="card welcome"><h2>반가워요! 👋</h2>
       <p>별정원 공부방은 국어·수학·영어 문제, 논술 글쓰기, 영단어 저금을 하며 정원 친구를 키우는 공부 앱이에요.</p>
       <p>먼저 <b>어른 메뉴</b>에서 부모 비밀번호를 정하고, 아이 프로필(최대 3명)을 만들어 주세요.</p>
