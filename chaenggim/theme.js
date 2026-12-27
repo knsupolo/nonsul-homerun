@@ -323,7 +323,7 @@ function bbSound(big) {
   if (window.SoundKit && !SoundKit.on()) return;   // v1.7 부모 설정에서 소리를 끄면 테마 소리도 꺼짐
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const ac = bbSound.ac || (bbSound.ac = new A()); if (ac.state === 'suspended') ac.resume();
+    const ac = bbSound.ac || (bbSound.ac = new A()); if (ac.state === 'suspended') ac.resume(); clearTimeout(bbSound.t); bbSound.t = setTimeout(() => { try { ac.suspend(); } catch (e) { /* 무시 */ } }, 10000);  // 12/28 10초 쉬면 소리 장치 잠재우기 (플레이어 안 뜨게)
     const t0 = ac.currentTime;
     const noise = (dur, freq, type, gain, at) => { // 짧은 잡음 (딱! / 슉!)
       const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
