@@ -498,6 +498,14 @@ body.islon{overflow:hidden}
 .islbar .back{min-height:48px;font-size:18px}
 .isl iframe{flex:1;width:100%;border:0;background:#fff}
 .islc .badge{font-size:30px}
+/* 오늘의 복습 */
+.rvc{margin-bottom:14px}
+.rvc h3{font-size:24px;margin-bottom:4px}
+.rvc .tip{color:var(--soft);font-size:16px;margin:4px 0 10px}
+.rvrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:2px dashed var(--pale)}
+.rvrow .badge{font-family:'Jua',sans-serif;font-size:22px;min-width:52px;height:52px;display:grid;place-items:center;border:3px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--sc,#ffc21a) 30%,var(--card))}
+.rvt{flex:1;min-width:0}.rvt b{display:block;font-size:20px}.rvt small{font-size:16px;color:var(--soft)}
+.rvrow button{min-height:52px;font-size:19px}
 </style>
 </head>
 <body>
@@ -2355,7 +2363,7 @@ function kidView(){
   <div class="subs">${SUB_ORDER.map(s=>{const D=SUBS[s],r=sd(k.id,s),c2=stCount(r.stars),nx=TH[c2],pv=c2?TH[c2-1]:0,pct=nx?Math.round((r.stars-pv)/(nx-pv)*100):100;
     return `<button class="subc" data-act="sub" data-v="${s}" style="--sc:${D.color}"><span class="badge">${D.badge}</span><b>${D.name}</b><small>${D.game} · ${r.lvl}단계(${D.lv[r.lvl]}) · ${DIF[difOf(r)].e}${DIF[difOf(r)].n}</small>
     <span class="meta"><span>${STAR} ${r.stars}개 · ${D.box} ${c2}/${TH.length}</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${nx?`별 ${nx-r.stars}개 더 모으면 새 스티커!`:'스티커를 모두 모았어!'}</span>${(()=>{const n=rvCount(kr,s,r.lvl);return n?`<span class="rvc">🔁 다시 볼 문제 ${n}개</span>`:''})()}</span></button>`}).join('')}${islandCards()}</div>
-  <div class="bigacts"><button class="wide main" data-act="box">🏅 스티커·배지 모음</button><button class="wide" data-act="cal">📅 내 달력</button></div>
+  <div class="bigacts"><button class="wide main" data-act="rv">🔁 오늘의 복습${gardenRv(kr)?` · 다시 볼 문제 ${gardenRv(kr)}개`:''}</button><button class="wide main" data-act="box">🏅 스티커·배지 모음</button><button class="wide" data-act="cal">📅 내 달력</button></div>
   <div style="text-align:center"><button class="reset${S.resetAsk?' arm':''}" data-act="reset">${S.resetAsk?`정말 지울까? 한 번 더 누르면 ${esc(k.name)}의 기록이 모두 지워져`:`${esc(k.name)}의 기록 지우기`}</button></div>`;
 }
 
@@ -2753,6 +2761,49 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
   kd(S.kid);save();return true}
 
 /* =====================================================================
+   11) 오늘의 복습 — 세 가지 복습을 한 화면에 모아요
+      · 국어·수학·영어: 별 정원 '다시 볼 문제'(오늘 → 다음 날 → 사흘 뒤, 세 번 맞히면 익힘) 그대로
+      · 영단어: 영단어 저금통 서버의 오늘 복습·오답 노트(1·2·4·7·14일, 5단계 뒤 졸업) 그대로
+      · 논술(새로): 코치 체크를 못 통과한 칸이 있는 글 → 다음 날부터 '다시 쓰기 카드'. 같은 주제로 다시 쓰면 카드가 빠져요.
+   ===================================================================== */
+const PART_NAME={feel:'내 생각',claim:'주장',because:'왜냐하면',reason:'이유',reason2:'이유 2',example:'예시',counter:'반론 막기',wrap:'마무리',intro:'서론',body:'본론',conclusion:'결론'};
+const FIX_DAYS=14;   // 최근 2주 글만 다시 쓰기 카드로
+function engPlanOf(d){if(!d)return null;const act={};(d.decks||[]).forEach(x=>{if(x.status==='active')act[x.id]=1});
+  const ws=(d.words||[]).filter(w=>act[w.deckId]),S2=d.settings||{},t=d.today||dk();
+  return {on:S2.status==='active',nw:Math.min(S2.newMax||0,ws.filter(w=>w.box===0).length),rv:Math.min(S2.dailyMax||99,ws.filter(w=>w.box>0&&!w.grad&&w.due&&w.due<=t).length),
+    wrong:ws.filter(w=>w.note&&!w.writeNeeded).length,write:ws.filter(w=>w.writeNeeded).length}}
+function fixCards(pid,d){if(!d)return null;const kr=kd(pid),done=kr.nwFix||{},t=dk(),from=dk(addDays(new Date(),-FIX_DAYS));
+  const mine=(d.writings||[]).filter(w=>w.profileId===pid);
+  return mine.filter(w=>w.state!=='practice'&&w.date<t&&w.date>=from&&!done[w.id]).map(w=>{const last=(w.drafts||[])[w.drafts.length-1]||{},ch=last.checks||{};
+      const miss=Object.keys(ch).filter(k=>!ch[k]);if(!miss.length)return null;
+      if(mine.some(x=>x.topicId===w.topicId&&x.date>w.date))return null;   // 벌써 같은 주제로 다시 썼어요
+      const tp=(d.topics||[]).find(x=>x.id===w.topicId);
+      return {id:w.id,topicId:w.topicId,q:(tp&&tp.q)||w.topicText||'지난번 주제',miss:miss.map(k=>PART_NAME[k]||k),hint:(last.hints||[])[0]||'',date:w.date,canWrite:!!tp}}).filter(Boolean).slice(0,5)}
+function loadRv(force){const fresh=c=>c&&!c.err&&Date.now()-c.at<5*60*1000;
+  if(force||!fresh(rvCache.eng))famApi('eBoot').then(d=>{rvCache.eng={at:Date.now(),d};if(S.scr==='rv')render()}).catch(e=>{rvCache.eng={at:Date.now(),err:e.message};if(e.code==='AUTH')doorErr(e);else if(S.scr==='rv')render()});
+  if(force||!fresh(rvCache.non))famApi('wBoot').then(d=>{rvCache.non={at:Date.now(),d};nonOkCheck(GATE.pid,d);if(S.scr==='rv')render()}).catch(e=>{rvCache.non={at:Date.now(),err:e.message};if(e.code==='AUTH')doorErr(e);else if(S.scr==='rv')render()})}
+const gardenRv=kr=>SUB_ORDER.reduce((a,s)=>a+rvCount(kr,s,sd(S.kid,s).lvl),0);
+function rvView(){const k=kidOf(S.kid),kr=kd(k.id);
+  const sub=SUB_ORDER.map(s=>{const n=rvCount(kr,s,sd(k.id,s).lvl),D=SUBS[s];
+    return `<div class="rvrow"><span class="badge" style="--sc:${D.color}">${D.badge}</span><span class="rvt"><b>${D.name} · ${D.game}</b><small>${n?`다시 볼 문제 ${n}개`:'지금은 다시 볼 문제가 없어'}</small></span>${n?`<button class="main" data-act="rvgo" data-v="${s}">복습하기</button>`:''}</div>`}).join('');
+  const E=rvCache.eng,P=E&&E.d?engPlanOf(E.d):null;
+  const eng=!E?'<p class="tip">불러오는 중…</p>':E.err?`<p class="tip">불러오지 못했어: ${esc(E.err)}</p>`:!P.on?'<p class="tip">부모님이 영단어 저금통을 켜면 시작해요.</p>':
+    `<div class="rvrow"><span class="badge">🐷</span><span class="rvt"><b>오늘 저금</b><small>새 단어 ${P.nw}개 + 복습 ${P.rv}개</small></span>${P.nw+P.rv?'<button class="main" data-act="isl" data-v="eng">하러 가기</button>':''}</div>
+     <div class="rvrow"><span class="badge">🔁</span><span class="rvt"><b>오답 노트</b><small>${P.write?`✏️ 쓰기 먼저 ${P.write}개 · `:''}오답 복습 ${P.wrong}개</small></span>${P.write+P.wrong?'<button data-act="isl" data-v="eng">하러 가기</button>':''}</div>`;
+  const N=rvCache.non,C=N&&N.d?fixCards(k.id,N.d):null;
+  const non=!N?'<p class="tip">불러오는 중…</p>':N.err?`<p class="tip">불러오지 못했어: ${esc(N.err)}</p>`:!C.length?'<p class="tip">다시 쓸 글이 없어. 새 글을 써 볼까?</p>':
+    C.map(c=>`<div class="rvrow fix"><span class="badge">✏️</span><span class="rvt"><b>${esc(c.q)}</b><small>${esc(c.date.slice(5).replace('-','/'))}에 쓴 글 · 다시 볼 칸: ${esc(c.miss.join(', '))}${c.hint?`<br>💡 ${esc(c.hint)}`:''}</small></span><button class="main" data-act="nwfix" data-v="${esc(c.id)}">다시 쓰기</button></div>`).join('');
+  return `<div class="bar"><button class="back" data-act="home">← 돌아가기</button><h2>🔁 ${esc(k.name)}의 오늘의 복습</h2>${sndBtn()}</div>
+  <section class="card rvc"><h3>국어 · 수학 · 영어</h3><p class="tip">틀렸거나 힌트를 본 문제가 오늘 → 다음 날 → 사흘 뒤에 다시 나와. 세 번 한 번에 맞히면 익힌 문제!</p>${sub}</section>
+  <section class="card rvc"><h3>영단어</h3><p class="tip">복습 날에 맞히면 한 단계씩 올라가고(1·2·4·7·14일 뒤), 5단계에서 또 맞히면 졸업!</p>${eng}</section>
+  <section class="card rvc"><h3>논술 다시 쓰기</h3><p class="tip">코치 체크를 못 통과한 칸을 다음 날 다시 써 봐. 같은 주제로 다시 쓰면 카드가 빠져.</p>${non}</section>
+  <div style="text-align:center"><button data-act="rvre">🔄 새로 불러오기</button></div>`}
+function startFix(id){const N=rvCache.non,C=N&&N.d?fixCards(S.kid,N.d):[],c=(C||[]).find(x=>x.id===id);if(!c)return;
+  const kr=kd(S.kid);(kr.nwFix||(kr.nwFix={}))[id]=dk();save();
+  openIsland('nonsul',c.canWrite?`startWrite(${JSON.stringify(c.topicId)})`:'');
+  const note=document.getElementById('islnote');if(note)note.textContent=`다시 볼 칸: ${c.miss.join(', ')}${c.hint?` · 💡 ${c.hint}`:''}`}
+
+/* =====================================================================
    10) 단어 저금 섬(영단어) · 생각 정원(논술) — 원래 앱을 공부방 안에서 그대로 열어요
       · 같은 사이트 주소의 영단어 저금통(../eng/)·논술홈런(../)을 공부방 화면 위 창(iframe)으로 띄워요.
         기록·코인·⭐ 계산은 원래 앱과 서버가 그대로 해요(서버·원래 앱은 안 고침). 그래서 원래 앱에서 봐도 같은 기록이에요.
@@ -2809,7 +2860,7 @@ function openIsland(kind,then){
   fr.src=I.url+'?from=study';
   resetIdle();
 }
-function closeIsland(quiet){if(!OV)return;try{OV.frame.src='about:blank'}catch(e){}try{OV.el.remove()}catch(e){}document.body.classList.remove('islon');OV=null;if(!quiet){refreshStars();rvCache.eng=null;rvCache.non=null;render()}}
+function closeIsland(quiet){if(!OV)return;try{OV.frame.src='about:blank'}catch(e){}try{OV.el.remove()}catch(e){}document.body.classList.remove('islon');OV=null;if(!quiet){refreshStars();rvCache.eng=null;rvCache.non=null;render();if(S.scr==='rv')loadRv(true)}}
 /* 원래 앱에 다리 놓기: 서버 부르기를 지켜보고, 아이 입장권으로 바로 들어가기 */
 function bridge(kind,fr){
   let w;try{w=fr.contentWindow;if(!w||!w.document)return}catch(e){return}
@@ -2843,7 +2894,7 @@ function render(){
   if(['sub','quiz','result'].includes(S.scr)&&!SUBS[S.sub])S.scr='kid';
   if(['quiz','result'].includes(S.scr)&&!(S.R&&S.R.qs&&S.R.qs[S.R.i]&&S.R.P))S.scr='sub';
   if(['kid','dress'].includes(S.scr)&&!kd(S.kid).ch)S.scr='pick';
-  const V={home,imp:impView,kid:kidView,sub:subView,quiz,result,box:boxView,cal:calView,admin:adminView,pick:pickView,dress:dressView}[S.scr]||home;
+  const V={home,imp:impView,rv:rvView,kid:kidView,sub:subView,quiz,result,box:boxView,cal:calView,admin:adminView,pick:pickView,dress:dressView}[S.scr]||home;
   app.innerHTML=V()+(S.scr==='result'?celOverlay():'');
   if(S.scr==='quiz'){const R=S.R,q=R.qs[R.i];if(S.sub==='eng'&&q.auto&&R.spoken!==R.i){R.spoken=R.i;speak(q.auto)}if(R.P.last>=0)R.P.last=-1}
 }
@@ -2968,6 +3019,10 @@ const ACT={
   leave:()=>{hush();toProfiles()},
   shop:()=>openShop(),
   isl:v=>openIsland(v),
+  rv:()=>{go('rv');loadRv(false)},
+  rvre:()=>{rvCache.eng=null;rvCache.non=null;render();loadRv(true)},
+  rvgo:v=>{if(!SUBS[v])return;go('sub',{sub:v,lvl:sd(S.kid,v).lvl});ACT.mode('review')},
+  nwfix:v=>startFix(v),
   impgo:()=>go('imp',{impSel:null,impAsk2:false}),
   impskip:()=>{DB.impSkip[S.kid]=1;save();go(kd(S.kid).ch?'kid':'pick')},
   impsel:v=>{S.impSel=v;S.impAsk2=false;sfx('tap');render()},
