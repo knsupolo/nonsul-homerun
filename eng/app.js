@@ -206,14 +206,39 @@ async function enterKid(pid, token) {
   STATE.view = 'kid'; render(); resetIdle();
   if (window.FamilyKit && FamilyKit.autoGuide) setTimeout(() => FamilyKit.autoGuide(kidGuide(pid)), 500); // 사용법 (7일·30일 안 보기 가능)
 }
+/** 12/28 운용샘: 새 단어가 하루 설정보다 적을 때만, 학년에 맞는 단어 창고에서 부족분을 하루 한 번 채움
+ *  · 별정원 공부방과 같은 하루 표시(wdAuto:아이:날짜)를 써서 두 앱에서 겹쳐 담지 않아요
+ *  · 학년 → 창고: 초1~2 동전, 초3~4 은화, 초5~6 금화, 중1~2 보석, 중3 왕관, 고등 은행장. 그 단계를 다 배우면 다음 단계에서
+ *  · 이미 저금한 단어는 건너뛰고, 서버 기록 구조·하루 새 단어 설정은 그대로예요 */
+function engLevelOf(g) { g = String(g || ''); let m = /중\s*([1-3])/.exec(g); if (m) return m[1] === '3' ? 5 : 4; if (/고/.test(g)) return 6; m = /초\s*([1-6])/.exec(g); return m ? Math.ceil(+m[1] / 2) : 1; }
+async function autoFill(d, byHand) {
+  try {
+    if (!d || !d.settings || d.settings.status !== 'active' || !d.me || (d.today_ && d.today_.daily && !byHand)) return d;
+    const key = 'wdAuto:' + d.me.id + ':' + d.today; if (!byHand && safeGet(key)) return d;
+    const a = {}; (d.decks || []).forEach(x => { if (x.status === 'active') a[x.id] = 1; });
+    const fresh = (d.words || []).filter(w => a[w.deckId] && w.box === 0).length, need = Math.min(30, (d.settings.newMax || 10) - fresh);
+    safeSet(key, '1');
+    if (need <= 0) return d;
+    for (let lv = engLevelOf(d.me.grade); lv <= 6; lv++) {
+      const L = await api('eBankList', { level: lv });
+      const ids = (L.words || []).filter(w => !w.have).slice(0, need).map(w => w.id);
+      if (!ids.length) continue;
+      const nm = ((L.levels || []).find(x => x.lv === lv) || {}).name || '';
+      const r = await api('eBankStart', { ids, title: `🌱 오늘의 새 단어 ${nm} ${+d.today.slice(5, 7)}/${+d.today.slice(8, 10)}`.replace(/\s+/g, ' ') });
+      toast(`🌱 ${nm || '단어 창고'}에서 새 단어 ${r.added != null ? r.added : ids.length}개를 채웠어요`);
+      return await api('eBoot');
+    }
+  } catch (e) { /* 채우기를 못 해도 원래 화면은 그대로 */ }
+  return d;
+}
 async function bootKid() {
-  DATA = Object.assign({ profiles: DATA.profiles }, await api('eBoot'));
+  DATA = Object.assign({ profiles: DATA.profiles }, await autoFill(await api('eBoot')));
   await flushPending();
   saveKidCache();
 }
 /** 뒤에서 새 데이터 받기: 공부·쓰기·단어 넣기 중이면 데이터만 바꾸고 화면은 그 일이 끝난 뒤 그림 */
 function refreshKidLater(pid) {
-  api('eBoot').then(async d => {
+  api('eBoot').then(d => autoFill(d)).then(async d => {
     if (STATE.role !== 'child' || !DATA.me || DATA.me.id !== pid) { const x = Object.assign({}, d); fastSet('kid_' + pid, x); return; }
     DATA = Object.assign({ profiles: DATA.profiles }, d);
     await flushPending(); saveKidCache();
@@ -584,9 +609,16 @@ const ACTIONS = {
   storePick: (el, ds) => { const S = STATE.store, i = S.sel.indexOf(ds.id);
     if (i > -1) S.sel.splice(i, 1); else if (S.sel.length >= S.max) return toast(`한 번에 ${S.max}개까지 고를 수 있어요`); else S.sel.push(ds.id);
     const y = window.scrollY; render(); window.scrollTo(0, y); },
+  storeRn: (el, ds) => { const n = +ds.n; if ([5, 10, 20, 30].indexOf(n) < 0) return; STATE.store.rn = n; safeSet('eng_store_rn', String(n)); render(); },
   storeAuto: () => { const S = STATE.store; const pool = shuffle(S.words.filter(w => !w.have && S.sel.indexOf(w.id) < 0 && (!S.topic || w.topic === S.topic)));
-    const room = Math.min(10, S.max - S.sel.length); if (!pool.length) return toast('고를 새 단어가 없어요'); if (room <= 0) return toast(`이미 ${S.max}개를 골랐어요`);
-    S.sel = S.sel.concat(pool.slice(0, room).map(w => w.id)); render(); },
+    const want = S.rn || 10, room = Math.min(want, S.max - S.sel.length); if (!pool.length) return toast('고를 새 단어가 없어요'); if (room <= 0) return toast(`이미 ${S.max}개를 골랐어요`);
+    const got = pool.slice(0, room); S.sel = S.sel.concat(got.map(w => w.id));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+    toast(got.length < want ? `🎲 ${got.length}개를 골랐어요 (${got.length < room ? '남은 새 단어가 ' + got.length + '개뿐' : '한 번에 ' + S.max + '개까지'}). 확인하고 「이 묶음 저금 시작」을 눌러요` : `🎲 ${got.length}개를 골랐어요. 확인하고 「이 묶음 저금 시작」을 눌러요`); },
+  fillGo: () => run(async () => {
+    const d = await autoFill(DATA, true); DATA = Object.assign({ profiles: DATA.profiles }, d); saveKidCache();
+    const p = plan(); if (p.nw.length + p.rv.length) startSes('daily'); else { render(); toast('창고에서 채울 새 단어를 못 찾았어요. 「📚 단어 창고」에서 골라요'); }
+  }),
   storeClear: () => { STATE.store.sel = []; render(); },
   storeGo: () => run(async () => {
     const S = STATE.store; if (!S.sel.length) return;
@@ -614,15 +646,14 @@ const ACTIONS = {
 /** 📚 창고 열기: 레벨 목록 받고, 학년에 맞는 레벨을 먼저 펼침 (아이는 지난번 레벨 기억) */
 function openStore(kid, isParent) {
   const prev = STATE.store && STATE.store.kid === kid ? STATE.store : null;
-  STATE.store = { kid, parent: isParent, levels: prev ? prev.levels : null, level: 0, topic: '', words: [], sel: [], max: 30 };
+  STATE.store = { kid, parent: isParent, levels: prev ? prev.levels : null, level: 0, topic: '', words: [], sel: [], max: 30, rn: [5, 10, 20, 30].indexOf(+safeGet('eng_store_rn')) > -1 ? +safeGet('eng_store_rn') : 10 };
   render();
   run(async () => {
     const d = await api('eBankList', isParent ? { profileId: kid } : {});
     const S = STATE.store; if (!S || S.kid !== kid) return;
     S.levels = d.levels;
     const k = (isParent ? DATA.kids : [DATA.me]).find(x => x && x.id === kid) || {};
-    const g = String(k.grade || ''), num = +(g.match(/\d/) || [0])[0];
-    const guess = /중|고/.test(g) ? 3 : num >= 5 ? 3 : num >= 3 ? 2 : 1;   // 학년으로 첫 레벨 추측 (나중에 레벨 테스트 결과로)
+    const guess = engLevelOf(k.grade);   // 학년으로 첫 레벨 추측 (12/28 별정원 공부방과 같은 기준)
     const saved = +safeGet('eng_store_lv_' + kid) || 0;
     await loadStoreLevel(saved || guess, true);
   }, true);

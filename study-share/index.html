@@ -655,6 +655,12 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .ktmini button+button{position:relative}
 .ktmini button+button::before{content:'';position:absolute;left:-2px;top:9px;bottom:9px;border-left:2px solid var(--line);opacity:.35}
 .bar .ktmini{margin-left:auto}
+
+/* 단어 창고 랜덤 채우기 */
+.wdrand{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}
+.wdrn{display:inline-flex;gap:4px}
+.wdrn button{min-height:40px;padding:4px 12px;font-size:16px;border-radius:999px}
+.wdrn button.on{background:#e0a100;color:#fff;border-color:#e0a100}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
 .lpform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
@@ -3481,7 +3487,10 @@ function wdStoreView(){const T=WD.st||{};
   if(T.busy||!T.levels)return top+`<section class="card"><p>${T.err?`😢 ${esc(T.err)}`:'창고 문을 여는 중…'}</p></section>`;
   if(!T.level)return top+`<div class="subs">${T.levels.map(L=>`<button class="subc" data-act="wdstlv" data-v="${L.lv}" style="--sc:#e0a100"><span class="badge">${esc(L.icon)}</span><b>${esc(L.name)}</b><small>${esc(L.grade)} · 단어 ${L.count}개</small></button>`).join('')}</div>`;
   const tps=[...new Set(T.words.map(w=>w.topic))],sel=T.sel||{},n=Object.keys(sel).length;
+  const rn=T.rn||+localStorage.getItem('wd_store_rn')||10,left=T.words.filter(w=>!w.have&&!sel[w.id]).length;
   return top+`<section class="card"><p class="wdsm">저금하고 싶은 단어를 눌러 담아 봐 (한 번에 ${T.max||30}개까지). 이미 있는 단어는 ✔로 보여.</p>
+    <div class="wdrand"><span class="wdrn" role="group" aria-label="랜덤으로 고를 개수">${[5,10,20,30].map(c=>`<button data-act="wdstrn" data-v="${c}" class="${rn===c?'on':''}" aria-pressed="${rn===c}">${c}개</button>`).join('')}</span>
+      <button class="main" data-act="wdstrand"${left&&n<(T.max||30)?'':' disabled'}>🎲 ${rn}개 랜덤 채우기</button><span class="wdsm">고른 단어 <b>${n}</b>/${T.max||30} · 남은 새 단어 ${left}개</span></div>
     ${tps.map(t=>`<h3>${esc(t)}</h3><div class="wdchips">${T.words.filter(w=>w.topic===t).map(w=>w.have?`<span class="wdhave">✔ ${esc(w.word)}</span>`:`<button data-act="wdstsel" data-v="${esc(w.id)}" aria-pressed="${!!sel[w.id]}">${esc(w.word)} <small>${esc(w.meaning)}</small></button>`).join('')}</div>`).join('')}
     <div class="acts"><button class="main" data-act="wdstgo"${n?'':' disabled'}>🐷 ${n}개 저금 시작</button></div></section>`;
 }
@@ -3534,6 +3543,12 @@ const WD_ACT={
   wdstore:()=>{WD.st={busy:true};S.scr='wdst';render();famApi('eBankList',{}).then(d=>{WD.st={levels:d.levels||[]};render()}).catch(e=>{WD.st={err:e.message||'창고를 못 열었어',levels:null};render()})},
   wdstlv:v=>{const T=WD.st;if(!v){T.level=0;T.words=null;T.sel={};render();return}T.busy=true;render();
     famApi('eBankList',{level:+v}).then(d=>{T.busy=false;T.levels=d.levels;T.level=d.level;T.words=d.words||[];T.sel={};render();window.scrollTo(0,0)}).catch(e=>{T.busy=false;T.err=e.message;render()})},
+  wdstrn:v=>{const c=+v;if([5,10,20,30].indexOf(c)<0||!WD.st)return;WD.st.rn=c;try{localStorage.setItem('wd_store_rn',String(c))}catch(e){}sfx('key');const y=window.scrollY;render();window.scrollTo(0,y)},
+  wdstrand:()=>{const T=WD.st;if(!T||!T.words)return;T.sel=T.sel||{};const max=T.max||30,want=T.rn||+localStorage.getItem('wd_store_rn')||10,room=Math.min(want,max-Object.keys(T.sel).length);
+    if(room<=0){toast2(`이미 ${max}개를 골랐어`);return}
+    const got=wdShuf(T.words.filter(w=>!w.have&&!T.sel[w.id])).slice(0,room);if(!got.length){toast2('고를 새 단어가 없어');return}
+    got.forEach(w=>{T.sel[w.id]=1});sfx('ok');const y=window.scrollY;render();window.scrollTo(0,y);
+    toast2(got.length<want?`🎲 ${got.length}개를 골랐어 (${got.length<room?'남은 새 단어가 '+got.length+'개뿐':'한 번에 '+max+'개까지'}). 확인하고 저금 시작을 눌러!`:`🎲 ${got.length}개를 골랐어. 확인하고 저금 시작을 눌러!`)},
   wdstsel:v=>{const T=WD.st;T.sel=T.sel||{};if(T.sel[v])delete T.sel[v];else{if(Object.keys(T.sel).length>=(T.max||30)){toast2('한 번에 30개까지 담을 수 있어');return}T.sel[v]=1}sfx('key');const y=window.scrollY;render();window.scrollTo(0,y)},
   wdstgo:()=>{const T=WD.st,ids=Object.keys(T.sel||{});if(!ids.length)return;
     famApi('eBankStart',{ids}).then(r=>{sfx('badge');toast2(`📚 단어 ${r.added!=null?r.added:ids.length}개를 저금통에 넣었어! 오늘 저금에서 만나`);WD.st=null;S.scr='wd';wdLoad(true)})
