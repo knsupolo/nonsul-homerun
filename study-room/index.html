@@ -581,6 +581,60 @@ button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-w
   background:var(--card,#fff);border:3px solid var(--line,#333);border-radius:18px;padding:6px 8px;box-shadow:0 4px 0 var(--line,#333);max-width:96vw}
 .memot button{min-height:42px;font-size:16px;padding:2px 10px}.memot button.on{background:#fff0a8}
 .memoop{display:inline-flex;gap:4px;border-left:2px dashed var(--line,#999);padding-left:6px}
+
+/* 20) 어른 메뉴 잠금·기록 지우기·비밀번호 */
+.pargate form{display:grid;gap:10px;max-width:420px}
+.pargate input,.parpw input,.parkid input{font-size:20px;padding:10px 12px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.parpick{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.parkid{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:2px dashed var(--pale)}
+.parkid b{font-size:20px}.parkid small{color:var(--soft);flex:1}
+.parkid input{width:9em}
+.kemo.sm{width:44px;height:44px;font-size:24px}
+.parpw{display:grid;gap:8px;max-width:420px}
+/* 프로필 색상 테마 */
+:root[data-kt=flower]{--bg:light-dark(#fff0f5,#2a1626);--pale:light-dark(#ffe4ee,#3d2236);--hot:#e8517a;--sky1:light-dark(#ffc4da,#2b1238);--sky2:light-dark(#fff3f8,#4a2a52)}
+:root[data-kt=forest]{--bg:light-dark(#eaf8e6,#10241a);--pale:light-dark(#dcf2d4,#1d3a28);--hot:#2f9e4f;--sky1:light-dark(#bfe8c6,#0b2318);--sky2:light-dark(#f0fbec,#284a36)}
+.ktrow{display:flex;gap:10px;flex-wrap:wrap}
+.ktrow button{flex:1;min-width:6em;border-color:var(--tc);font-size:20px}
+.ktrow button.on{background:var(--tc);color:#fff}
+
+/* 첫 화면(누가 할까?)이 스크롤 없이 한 화면에 (12/28) */
+.pickhome .hero svg{height:clamp(120px,22vh,230px);width:100%}
+.pickhome .hero .tt{padding:clamp(8px,1.6vh,18px)}
+.pickhome .hero h1{font-size:clamp(30px,5.4vh,52px)}
+.pickhome .h2{margin:12px 2px 8px}
+.pickhome .kids{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.pickhome .kidc{min-height:0;padding:10px 12px;gap:10px;border-radius:24px}
+.pickhome .kidc .av{width:64px;height:64px;font-size:30px}
+.pickhome .kidc .kemo{width:56px;height:56px}
+.pickhome .kt b{font-size:26px}
+.pickhome .fam{margin-top:10px;padding:10px 14px}
+.pickhome .note{margin:8px 2px;font-size:14px}
+.pickhome .foot{display:flex;flex-wrap:nowrap;gap:8px;margin-top:8px}
+.pickhome .foot button{flex:1 1 0;font-size:15px;min-height:40px;padding:6px 4px;white-space:nowrap}
+@media(max-width:520px){.pickhome .foot button{font-size:13px}}
+
+.pickhome .famh{align-items:center}
+.pickhome .famh>div{display:flex;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0}
+.pickhome .famh h3{font-size:clamp(18px,2.6vh,24px);white-space:nowrap}
+.pickhome .famh p{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickhome .famh .em{font-size:30px}
+.pickhome .famn{font-size:clamp(24px,3.4vh,34px)}
+.pickhome .fammeter{margin:6px 0}
+.pickhome .famleg{margin:0;font-size:14px}
+.pickhome .kchips{margin-top:4px}
+.pickhome .kt small{font-size:15px}
+@media(max-width:520px){
+  .pickhome .hero svg{height:clamp(96px,15vh,150px)}
+  .pickhome .kidc{padding:8px 10px}
+  .pickhome .kidc .av{width:56px;height:56px}
+  .pickhome .kt b{font-size:22px}
+  .pickhome .kt small{font-size:13px}
+  .pickhome .td i{width:26px;height:26px;font-size:12px}
+  .pickhome .famh h3{font-size:18px}.pickhome .famh p{font-size:13px}
+  .pickhome .famh .em{font-size:24px}
+}
+@media(max-width:520px){.pickhome .fire{font-size:16px;padding:1px 10px}.pickhome .td{gap:3px}}
 </style>
 </head>
 <body>
@@ -2444,7 +2498,7 @@ function kidView(){
     return `<button class="subc" data-act="sub" data-v="${s}" style="--sc:${D.color}"><span class="badge">${D.badge}</span><b>${D.name}</b><small>${D.game} · ${r.lvl}단계(${D.lv[r.lvl]}) · ${DIF[difOf(r)].e}${DIF[difOf(r)].n}</small>
     <span class="meta"><span>${STAR} ${r.stars}개 · ${D.box} ${c2}/${TH.length}</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${nx?`별 ${nx-r.stars}개 더 모으면 새 스티커!`:'스티커를 모두 모았어!'}</span>${(()=>{const n=rvCount(kr,s,r.lvl);return n?`<span class="rvc">🔁 다시 볼 문제 ${n}개</span>`:''})()}</span></button>`}).join('')}${subjCards()}</div>
   <div class="bigacts"><button class="wide main" data-act="rv">🔁 오늘의 복습${gardenRv(kr)?` · 다시 볼 문제 ${gardenRv(kr)}개`:''}</button><button class="wide main" data-act="box">🏅 스티커·배지 모음</button><button class="wide" data-act="cal">📅 내 달력</button></div>
-  <div style="text-align:center"><button class="reset${S.resetAsk?' arm':''}" data-act="reset">${S.resetAsk?`정말 지울까? 한 번 더 누르면 ${esc(k.name)}의 기록이 모두 지워져`:`${esc(k.name)}의 기록 지우기`}</button></div>`;
+  ${themePicker(k,kr)}`;   // 기록 지우기는 어른 메뉴로 옮겼어요 (12/28)
 }
 
 /* ---------- 화면: 과목 (단계·문제 종류 고르기) ---------- */
@@ -2648,7 +2702,7 @@ function wearItem(v){
 
 /* ---------- 화면: 어른 메뉴 (소리, 기록 백업) ---------- */
 const exportCode=()=>{try{return 'SSR1:'+btoa(unescape(encodeURIComponent(JSON.stringify(DB))))}catch(e){return ''}};
-function adminView(){
+function adminView0(){   // 원래 어른 메뉴 (부모 비밀번호를 넣은 뒤 parent.js의 adminView가 불러요)
   return `<div class="bar"><button class="back" data-act="home">← 처음으로</button><h2>어른 메뉴</h2></div>
   <div class="adm">
   <section class="card"><h3>소리</h3><p>정답·오답·레벨 업 소리와 버튼 소리예요. 영어 발음 듣기는 따로 계속 나와요.</p><button data-act="snd">${DB.snd?'🔊 소리 켜짐 (누르면 꺼져요)':'🔇 소리 꺼짐 (누르면 켜져요)'}</button></section>
@@ -2695,12 +2749,12 @@ const ls={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)|
   del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 
 /* 서버 부르기: 모든 서버 통신은 이 함수 하나로만 */
-async function famApi(action,payload){
+async function famApi(action,payload,tok){   // tok: 부모 입장권 등 다른 입장권으로 부를 때만
   if(typeof navigator!=='undefined'&&navigator.onLine===false){const e=new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');e.offline=true;throw e}
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),30000);
   try{
     const res=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action,token:GATE.kid||GATE.fam,payload:payload||{}}),signal:ctrl.signal});
+      body:JSON.stringify({action,token:tok||GATE.kid||GATE.fam,payload:payload||{}}),signal:ctrl.signal});
     let j;try{j=JSON.parse(await res.text())}catch(e){throw new Error('서버 응답을 읽을 수 없어요. 잠시 후 다시 해 주세요.')}
     if(!j.ok){const e=new Error(j.error||'알 수 없는 오류가 생겼어요.');e.code=j.code;throw e}
     return j.data;
@@ -2736,7 +2790,7 @@ async function doorBoot(){
 }
 async function loadProfiles(){
   GATE.view='loading';render();
-  try{const d=await famApi('profiles');GATE.profiles=(d&&d.profiles)||[];setKids(GATE.profiles);GATE.err='';toProfiles()}
+  try{const d=await famApi('profiles');GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart();GATE.err='';toProfiles()}
   catch(e){doorErr(e,'lock')}
 }
 function toProfiles(){if(typeof closeIsland==='function')closeIsland(true);GATE.kid='';GATE.pid='';GATE.pin=null;GATE.stars=null;GATE.view='profiles';S={scr:'home'};if(window.ShopKit&&ShopKit.isOpen&&ShopKit.isOpen())ShopKit.close();render();window.scrollTo(0,0)}
@@ -2780,16 +2834,17 @@ function doorView(){
       <h2>${title}</h2><div class="pindots" aria-label="${P.buf.length}개 눌렀어요">${dots}</div>${P.err?`<p class="err" role="alert">${esc(P.err)}</p>`:''}
       <div class="pinpad">${keys}</div></section><p class="tip">숫자를 5번 틀리면 10분 동안 쉬어요. 잊었으면 부모님께 말해 주세요.</p></div>`}
   /* 아이 고르기: 원래 하하하 별 정원 첫 화면과 같은 모양 (누르면 아이 숫자 4개) */
-  return `${top}<h2 class="h2">누가 할까?</h2>${err}
+  const topS=top.replace('<svg ','<svg preserveAspectRatio="xMidYMax slice" ');   // 첫 화면은 그림 높이를 줄여 한 화면에 다 나오게
+  return `<div class="pickhome">${topS}<h2 class="h2">누가 할까?</h2>${err}
   <div class="kids">${KIDS.map(k=>{const kr=kd(k.id),L=levelOf(kr.xp||0),si=streakInfo(kr),c=kr.cal[dk()];
     return `<button class="kidc" data-door="pick" data-v="${esc(k.id)}" style="--kc:${k.color}">${kr.ch?avatar(k,kr):`<span class="kemo" style="--kc:${k.color}">${esc(k.emoji)}</span>`}
     <span class="kt"><b>${esc(k.name)}</b><small>${esc(k.grade)} · ${kr.ch?`Lv.${L.lv} ${L.stage}`:'처음 왔어요'}</small>
     <span class="xpbar" aria-hidden="true"><i style="width:${lvPct(L)}%"></i></span>
     <span class="kchips"><span class="fire${si.n?'':' off'}">🔥 ${si.n}일</span>${todayDots(c)}</span></span>
     <span class="tot">${STAR} ${total(k.id)}</span></button>`}).join('')||'<p class="tip">아이 프로필이 없어요. 논술홈런 부모 모드에서 먼저 만들어 주세요.</p>'}</div>
-  ${KIDS.length?famCard():''}
-  <p class="note">시간 제한이 없어요. 틀려도 괜찮아요, 힌트를 보고 다시 하면 돼요. 힌트 없이 한 번에 맞히면 별 2개, 다시 해서 맞히면 별 1개예요.</p>
-  <div class="foot"><button data-act="snd">${DB.snd?'🔊 소리 켜짐':'🔇 소리 꺼짐'}</button><button data-door="reload">🔄 새로고침</button><button data-door="logout">🔒 이 기기 로그아웃</button><button data-act="admin">어른 메뉴 · 기록 백업</button></div>`;
+  ${KIDS.length?famCard().replace(/<p>셋이 함께 별 (\d+)개를 모으면 가족 꽃다발!<\/p>/,'<p>별 $1개 모으면 꽃다발!</p>'):''}
+  <p class="note">시간 제한 없어요. 한 번에 맞히면 별 2개, 다시 해서 맞히면 별 1개!</p>
+  <div class="foot"><button data-act="snd">${DB.snd?'🔊 소리 켬':'🔇 소리 끔'}</button><button data-door="reload">🔄 새로고침</button><button data-door="logout" aria-label="이 기기 로그아웃">🔒 로그아웃</button><button data-act="admin">🔐 어른 메뉴</button></div></div>`;
 }
 /* 문 동작 */
 const DOOR={
@@ -2844,6 +2899,123 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
   DB.claimed[key]=S.kid;DB.claimedBy[S.kid]=key;
   Object.keys(o.fam||{}).forEach(w=>{if(o.fam[w])DB.fam[w]=DB.fam[w]||o.fam[w]});
   kd(S.kid);save();return true}
+
+/* =====================================================================
+   20) 어른 메뉴 잠금 + 기록 지우기 + 비밀번호 바꾸기 (12/28 운용샘 요청)
+      · 어른 메뉴는 부모 비밀번호를 넣어야 열려요 (부모 입장권은 이 화면을 나가면 버려요, 기기에 저장 안 함)
+      · 아이 기록 지우기: 이 기기의 공부방 기록(레벨·코인·꾸미기·달력)과 서버의 정원 백업만 지워요.
+        우리집 별(⭐)·논술·영단어 기록은 그대로예요. 두 번 눌러야 지워져요.
+      · 아이 숫자 4개 바꾸기: 부모가 새 숫자를 두 번 넣으면 바로 바뀌어요.
+      · 가족 비밀번호·부모 비밀번호 바꾸기: 세 앱과 같은 비밀번호예요 (서버 기능 changePassword 그대로).
+      · 서버는 바꾸지 않아요. 지금 있는 기능(enterParent·wResetPin·enterProfile·changePassword)만 불러요.
+   ===================================================================== */
+const PAR={tok:'',who:'',pick:'',err:'',busy:false,wipeAsk:'',pinFor:'',msg:{}};
+const parApi=(a,p)=>famApi(a,p,PAR.tok);
+function parErr(e,key){
+  if(e&&e.code==='AUTH'){PAR.tok='';PAR.err='부모 입장 시간이 끝났어요. 다시 넣어 주세요.';render();return}
+  PAR.msg[key]='⚠️ '+((e&&e.message)||String(e));render();
+}
+/* 부모 비밀번호 화면 */
+function parGateView(){
+  const ps=GATE.parents||[];
+  const pick=PAR.pick||(ps.length===1?ps[0].id:'');
+  return `<div class="bar"><button class="back" data-act="home">← 처음으로</button><h2>어른 메뉴</h2></div>
+  <section class="card pargate"><h3>🔒 부모 비밀번호</h3><p>기록 지우기·비밀번호 바꾸기가 있어서 부모님만 열 수 있어요. 논술홈런·챙김이·영단어 저금통의 부모 비밀번호와 같아요.</p>
+  ${ps.length>1?`<div class="parpick">${ps.map(p=>`<button type="button" data-act="parpick" data-v="${esc(p.id)}" class="${pick===p.id?'main':''}">${esc(p.emoji||'🙂')} ${esc(p.name||'부모')}</button>`).join('')}</div>`:''}
+  <form id="parf"><input type="password" id="ppw" autocomplete="current-password" aria-label="부모 비밀번호" placeholder="부모 비밀번호" required>
+  ${PAR.err?`<p class="err" role="alert">${esc(PAR.err)}</p>`:''}<button class="main wide" type="submit">${PAR.busy?'여는 중…':'열기'}</button></form>
+  <p class="tip">비밀번호를 5번 틀리면 10분 동안 잠겨요.</p></section>`;
+}
+const pmsg=k=>PAR.msg[k]?`<p class="msg">${esc(PAR.msg[k])}</p>`:'';
+/* 어른 메뉴 맨 위에 들어가는 카드들 */
+function parCards(){
+  const kids=KIDS.map(k=>{const kr=DB.kids[k.id],L=levelOf((kr&&kr.xp)||0),arm=PAR.wipeAsk===k.id;
+    return `<div class="parkid"><span class="kemo sm" style="--kc:${k.color}">${esc(k.emoji)}</span><b>${esc(k.name)}</b>
+      <small>${kr&&kr.ch?`Lv.${L.lv} · 코인 ${kr.coin||0}`:'공부방 기록 없음'}</small>
+      <button class="reset${arm?' arm':''}" data-act="parwipe" data-v="${esc(k.id)}">${arm?'정말 지울까요? 한 번 더 누르면 지워져요':'기록 지우기'}</button></div>`}).join('');
+  const pins=KIDS.map(k=>PAR.pinFor===k.id?`<div class="parkid open"><span class="kemo sm" style="--kc:${k.color}">${esc(k.emoji)}</span><b>${esc(k.name)}</b>
+      <input type="password" id="pin1" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="새 숫자 4개" placeholder="새 숫자 4개">
+      <input type="password" id="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="한 번 더" placeholder="한 번 더">
+      <button class="main" data-act="parpinsave" data-v="${esc(k.id)}">${PAR.busy?'바꾸는 중…':'바꾸기'}</button><button data-act="parpin" data-v="">닫기</button></div>`
+    :`<div class="parkid"><span class="kemo sm" style="--kc:${k.color}">${esc(k.emoji)}</span><b>${esc(k.name)}</b><small>${k.hasPin?'숫자 4개 있음':'숫자 아직 없음'}</small><button data-act="parpin" data-v="${esc(k.id)}">숫자 바꾸기</button></div>`).join('');
+  const pw=w=>`<div class="parpw"><input type="password" id="${w}c" autocomplete="current-password" aria-label="지금 비밀번호" placeholder="지금 비밀번호">
+    <input type="password" id="${w}n" autocomplete="new-password" aria-label="새 비밀번호" placeholder="새 비밀번호 (6자 이상)">
+    <input type="password" id="${w}a" autocomplete="new-password" aria-label="새 비밀번호 한 번 더" placeholder="새 비밀번호 한 번 더">
+    <button class="main" data-act="parpw" data-v="${w}">${w==='family'?'가족 비밀번호 바꾸기':'내 부모 비밀번호 바꾸기'}</button></div>${pmsg(w)}`;
+  return `<section class="card"><h3>🧹 아이 기록 지우기</h3><p>이 기기의 공부방 기록(레벨·씨앗 코인·꾸미기·달력·배지)과 서버의 정원 백업을 지워요. 우리집 별(⭐)·상점·논술·영단어 기록은 그대로 남아요. 다른 기기에 남은 기록은 그 기기에서 따로 지워야 해요.</p>${kids}${pmsg('wipe')}</section>
+  <section class="card"><h3>🔢 아이 숫자 4개 바꾸기</h3><p>새 숫자를 두 번 넣으면 바로 바뀌어요. 세 앱에서도 이 숫자로 들어가요.</p>${pins}${pmsg('pin')}</section>
+  <section class="card"><h3>🔑 가족 비밀번호 바꾸기</h3><p>처음 들어올 때 넣는 비밀번호예요. 바꾸면 이 기기와 다른 기기, 세 앱 모두 새 비밀번호로 다시 들어와야 해요.</p>${pw('family')}</section>
+  <section class="card"><h3>🛡️ 부모 비밀번호 바꾸기</h3><p>지금 들어온 ${esc(((GATE.parents||[]).find(p=>p.id===PAR.who)||{}).name||'부모')}의 비밀번호를 바꿔요. 가족 비밀번호와 달라야 해요.</p>${pw('parent')}</section>`;
+}
+function adminView(){
+  if(!PAR.tok)return parGateView();
+  return adminView0().replace('<h2>어른 메뉴</h2></div>','<h2>어른 메뉴</h2><button data-act="parlock">🔒 잠그기</button></div>').replace('<div class="adm">','<div class="adm">'+parCards());
+}
+const val=id=>{const el=document.getElementById(id);return el?el.value:''};
+const PAR_ACT={
+  parpick:v=>{PAR.pick=v;PAR.err='';render()},
+  parlock:()=>{PAR.tok='';PAR.who='';go('home')},
+  parwipe:v=>{if(!KIDS.some(k=>k.id===v))return;
+    if(PAR.wipeAsk!==v){PAR.wipeAsk=v;PAR.msg.wipe='';render();return}
+    delete DB.kids[v];const ok=DB.claimedBy[v];if(ok){delete DB.claimed[ok];delete DB.claimedBy[v]}delete DB.impSkip[v];
+    DB.wiped=DB.wiped||{};DB.wiped[v]=Date.now();save();   // 서버 백업은 아이가 다음에 들어올 때 비워요 (아이 입장권으로만 백업을 쓸 수 있어서)
+    PAR.wipeAsk='';PAR.msg.wipe=`${(KIDS.find(k=>k.id===v)||{}).name||'아이'}의 공부방 기록을 지웠어요. 다음에 들어오면 처음부터 시작해요.`;render()},
+  parpin:v=>{PAR.pinFor=v||'';PAR.msg.pin='';render()},
+  parpinsave:v=>{if(PAR.busy)return;const a=val('pin1'),b=val('pin2');
+    if(!/^\d{4}$/.test(a)){PAR.msg.pin='숫자 4개를 넣어 주세요.';render();return}
+    if(a!==b){PAR.msg.pin='두 번 넣은 숫자가 달라요.';render();return}
+    PAR.busy=true;render();
+    parApi('wResetPin',{profileId:v}).then(()=>famApi('enterProfile',{profileId:v,newPin:a},GATE.fam))
+      .then(d=>{PAR.busy=false;const k=KIDS.find(x=>x.id===v);
+        if(d&&d.token){if(k)k.hasPin=true;famApi('logout',{},d.token).catch(()=>{});PAR.pinFor='';PAR.msg.pin=`${k?k.name:'아이'}의 숫자 4개를 바꿨어요.`}
+        else{if(k)k.hasPin=false;PAR.msg.pin='숫자를 비웠어요. 아이가 다음에 들어올 때 새 숫자를 정해요.'}render()})
+      .catch(e=>{PAR.busy=false;parErr(e,'pin')})},
+  parpw:w=>{if(PAR.busy||(w!=='family'&&w!=='parent'))return;const c=val(w+'c'),n=val(w+'n'),a=val(w+'a');
+    if(!c||!n){PAR.msg[w]='지금 비밀번호와 새 비밀번호를 넣어 주세요.';render();return}
+    if(n.length<6){PAR.msg[w]='새 비밀번호는 6자 이상이어야 해요.';render();return}
+    if(n!==a){PAR.msg[w]='새 비밀번호 두 개가 달라요.';render();return}
+    PAR.busy=true;PAR.msg[w]='';render();
+    parApi('changePassword',{which:w,currentPassword:c,newPassword:n}).then(d=>{PAR.busy=false;
+      if(d&&d.relogin){[TOKEN_KEY].concat(SHARED_KEYS).forEach(k=>ls.del(k));PAR.tok='';GATE.fam='';GATE.kid='';S={scr:'home'};GATE.view='lock';
+        GATE.err='가족 비밀번호를 바꿨어요. 새 비밀번호로 들어와 주세요. 다른 기기와 세 앱도 다시 들어와야 해요.';render();return}
+      PAR.msg[w]='부모 비밀번호를 바꿨어요. 세 앱 부모 모드에서도 새 비밀번호를 써요.';render()})
+    .catch(e=>{PAR.busy=false;parErr(e,w)})}
+};
+app.addEventListener('submit',e=>{if(e.target.id!=='parf')return;e.preventDefault();if(PAR.busy)return;
+  const pw=val('ppw');if(!pw)return;const ps=GATE.parents||[];const pick=PAR.pick||(ps.length===1?ps[0].id:'');
+  if(ps.length>1&&!pick){PAR.err='누구인지 먼저 골라 주세요.';render();return}
+  PAR.busy=true;PAR.err='';render();
+  famApi('enterParent',pick?{parentPassword:pw,parentId:pick}:{parentPassword:pw},GATE.fam).then(d=>{PAR.busy=false;PAR.tok=d.token;PAR.who=d.parentId||pick;PAR.msg={};sfx('ok');render()})
+    .catch(e=>{PAR.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}PAR.err=e.message;sfx('no');render()})});
+
+/* ---------- 프로필마다 색상 테마 (하늘·꽃·숲) ----------
+   아이가 자기 화면에서 골라요. 이 기기 공부방 기록에 같이 저장되고, 정원 백업으로 다른 기기에도 따라가요. */
+const KTHEME={sky:{name:'하늘',emoji:'🌊',kc:'#3a86e8'},flower:{name:'꽃',emoji:'🌸',kc:'#e8517a'},forest:{name:'숲',emoji:'🌳',kc:'#2f9e4f'}};
+function applyThemes(){
+  KIDS.forEach(k=>{if(!k.color0)k.color0=k.color;const t=KTHEME[(DB.kids[k.id]||{}).theme];k.color=t?t.kc:k.color0});
+  const inKid=GATE.view==='in'&&S.kid&&S.scr!=='admin';const t=inKid?(DB.kids[S.kid]||{}).theme:'';
+  if(t&&KTHEME[t])document.documentElement.dataset.kt=t;else delete document.documentElement.dataset.kt;
+}
+function themePicker(k,kr){const cur=kr.theme||'';
+  return `<section class="card ktheme"><h3>🎨 내 색</h3><div class="ktrow">${Object.keys(KTHEME).map(id=>{const t=KTHEME[id],on=cur===id||(!cur&&id==='sky');
+    return `<button data-act="ktheme" data-v="${id}" class="${on?'on':''}" style="--tc:${t.kc}" aria-pressed="${on}"><span class="em">${t.emoji}</span>${t.name}</button>`}).join('')}</div></section>`}
+PAR_ACT.ktheme=v=>{if(!KTHEME[v]||!S.kid)return;const kr=kd(S.kid);kr.theme=v==='sky'?'':v;save();sfx('ok');render()};
+
+/* ---------- 12/28 한 번만: 공부방 처음 시작으로 (운용샘 요청, 테스트로 넣은 기록 지우기) ----------
+   · 이 기기의 공부방 기록(레벨·경험치·코인·꾸미기·연속일)을 비우고, 예전 하하하 별 정원 기록도 다시 가져오지 않아요.
+   · 서버 정원 백업도 이 시각 전에 저장된 것은 불러오지 않아요 (다른 기기에서도 처음부터).
+   · 우리집 별(⭐)·논술·영단어 기록과 원래 하하하 별 정원 앱 기록은 그대로예요. */
+const FRESH_ID='fresh-2026-12-28',FRESH_AT=Date.parse('2026-12-27T17:50:00Z');
+function freshStart(){
+  if(DB.fresh===FRESH_ID)return;
+  const had=Object.keys(DB.kids||{}).length>0;   // 이 기기에 지울 기록이 있었는지
+  DB.kids={};DB.claimedBy={};DB.impSkip={};DB.claimed=DB.claimed||{};
+  oldCands().forEach(c=>{DB.claimed[c.key]='fresh'});   // 예전 기록 가져오기 카드가 다시 안 뜨게
+  // 테스트 기록이 있던 기기(패드)에서만, 이틀 안에: 아이가 들어올 때 서버 백업도 비워요
+  // (나중에 처음 여는 다른 기기가 새로 쌓은 백업을 지우지 않게)
+  if(had&&Date.now()<FRESH_AT+2*864e5){DB.wiped=DB.wiped||{};KIDS.forEach(k=>{DB.wiped[k.id]=Date.now()})}
+  DB.fresh=FRESH_ID;save();
+}
 
 /* ===== 수학 연습장 (문제 위에 겹치는 투명 판) =====
    - 수학 문제 화면의 ✏️ 연습장 버튼으로 열고 닫아요
@@ -2914,9 +3086,12 @@ function srvBackupSoon(){
     famApi('sSave',{data,ver:'1.0'}).catch(()=>{})},20000);
 }
 function srvRestore(pid){
+  // 어른 메뉴에서 기록을 지웠으면: 예전 백업을 불러오지 않고, 서버 백업도 비워요 (아이 입장권으로만 쓸 수 있어서 들어올 때 해요)
+  const w=(DB.wiped||{})[pid];
+  if(w){famApi('sSave',{data:JSON.stringify({wiped:w}),ver:'wipe'}).then(()=>{if(DB.wiped){delete DB.wiped[pid];save()}}).catch(()=>{});return}
   if(kd(pid).ch)return;
   famApi('sLoad').then(d=>{if(!d||!d.data||GATE.pid!==pid||kd(pid).ch)return;let r;try{r=JSON.parse(d.data)}catch(e){return}
-    if(!r||typeof r!=='object'||!r.ch)return;DB.kids[pid]=r;save();if(S.kid===pid&&(S.scr==='pick'||S.scr==='imp')){S.scr='kid';render();toast2('다른 기기에 있던 정원 기록을 불러왔어!')}}).catch(()=>{});
+    if(!r||typeof r!=='object'||!r.ch)return;if(d.savedAt&&Date.parse(d.savedAt)<FRESH_AT)return;/* 12/28 처음 시작 전 백업은 안 불러와요 */DB.kids[pid]=r;save();if(S.kid===pid&&(S.scr==='pick'||S.scr==='imp')){S.scr='kid';render();toast2('다른 기기에 있던 정원 기록을 불러왔어!')}}).catch(()=>{});
 }
 
 /* =====================================================================
@@ -3432,6 +3607,8 @@ function islandCards(){const kr=kd(S.kid),c=kr.cal[dk()]||{};
 const rvCache={eng:null,non:null};
 
 function render(){
+  if(S.scr!=='admin'&&PAR.tok){PAR.tok='';PAR.who='';PAR.wipeAsk='';PAR.pinFor='';PAR.msg={}}   // 어른 메뉴를 나가면 부모 입장권을 버려요
+  applyThemes();
   if(GATE.view!=='in'){if(S.scr!=='admin'){app.innerHTML=doorView();return}}
   else{if(!kidOf(S.kid)){toProfiles();return}if(S.scr==='home')S.scr=kd(S.kid).ch?'kid':'pick';}
   if(!['home','admin'].includes(S.scr)&&!kidOf(S.kid))S={scr:'home'};
@@ -3559,7 +3736,7 @@ function next(){
   R.i++;R.P=fresh();R.P.t0=Date.now();go('quiz');
 }
 
-const ACT_EXTRA=Object.assign({},WD_ACT,NW_ACT,SH_ACT,MEMO_ACT);   // 영단어·논술·상점 버튼
+const ACT_EXTRA=Object.assign({},WD_ACT,NW_ACT,SH_ACT,MEMO_ACT,PAR_ACT);   // 영단어·논술·상점 버튼
 const TAP=new Set(['home','kid','sub','lvl','again','box','quit','cal','calm','tab','admin','clear','put','back1','next','copy','dress','slot','chpick','pksp','pkfur']);
 const ACT={
   home:()=>{hush();if(GATE.view!=='in'){S={scr:'home'};render();return}go(kd(S.kid).ch?'kid':'pick',{impSel:null,impAsk2:false})},
