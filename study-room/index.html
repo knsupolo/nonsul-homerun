@@ -2385,7 +2385,7 @@ function famCard(){
     <p class="famleg">${KIDS.map((k,i)=>`<span><i style="background:${k.color}"></i>${esc(k.name)} ${by[i]}</span>`).join('')}${n?`<span>모은 꽃다발 💐×${n}</span>`:''}</p></section>`;
 }
 function home(){
-  return `<header class="hero">${heroSVG()}<div class="tt"><h1>하하하 별 정원</h1><p>국어 · 수학 · 영어, 풀면 풀수록 별이 반짝!</p></div></header>
+  return `<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>
   <h2 class="h2">누가 할까?</h2>
   <div class="kids">${KIDS.map(k=>{const kr=kd(k.id),L=levelOf(kr.xp),si=streakInfo(kr),c=kr.cal[dk()];
     return `<button class="kidc" data-act="kid" data-v="${k.id}" style="--kc:${k.color}">${avatar(k,kr)}
@@ -2744,7 +2744,7 @@ function resetIdle(){clearTimeout(idleT);if(GATE.view!=='in')return;idleT=setTim
 /* ---------- 문 화면 ---------- */
 const homeStarBtn=()=>`<button class="homestar" data-act="shop" aria-label="우리집 별 ${GATE.stars==null?'':GATE.stars}개, 상점 열기"><span class="hs" aria-hidden="true">⭐</span>${GATE.stars==null?'…':GATE.stars}<small>우리집 별 · 상점</small></button>`;
 function doorView(){
-  const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어, 풀면 풀수록 별이 반짝!</p></div></header>`;
+  const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방</h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
   const err=GATE.err?`<p class="err" role="alert">${esc(GATE.err)}</p>`:'';
   if(GATE.view==='loading')return `<div class="door">${top}<p class="tip">여는 중…</p></div>`;
   if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>우리 가족 비밀번호</h2>
