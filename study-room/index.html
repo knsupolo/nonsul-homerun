@@ -2202,8 +2202,10 @@ function unlockAudio(){
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   if(!DB.snd)return;const c=actx();if(!c)return;
   try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch(e){}
-  if(!unlockEl){try{unlockEl=new Audio(SILENT);unlockEl.setAttribute('playsinline','');unlockEl.play().catch(()=>{})}catch(e){}}
+  noPlayer();
 }
+/* 아이폰·아이패드가 이 앱을 '음악 재생'으로 보지 않게 재생 정보를 비워요 */
+function noPlayer(){try{const m=navigator.mediaSession;if(!m)return;m.metadata=null;m.playbackState='none';['play','pause','stop','seekbackward','seekforward','seekto','previoustrack','nexttrack'].forEach(a=>{try{m.setActionHandler(a,null)}catch(e){}})}catch(e){}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')try{AC.resume()}catch(e){}});
 function note(c,f,at,dur,o){o=o||{};const os=c.createOscillator(),g=c.createGain(),t=c.currentTime+at,v=o.vol||.16;
