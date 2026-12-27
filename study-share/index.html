@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>별정원 공부방 (기기 저장판)</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -604,10 +604,14 @@ button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-w
 .pickhome .hero .tt{padding:clamp(8px,1.6vh,18px)}
 .pickhome .hero h1{font-size:clamp(30px,5.4vh,52px)}
 .pickhome .h2{margin:12px 2px 8px}
-.pickhome .kids{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.pickhome .kids{gap:10px;flex:1 1 auto;grid-auto-rows:minmax(min-content,1fr)}
+/* 첫 화면: 원래 별 정원 모양(아이 카드 한 줄에 하나) 그대로, 화면 높이에 꽉 차게 */
+html:has(.pickhome) #app{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+.pickhome{display:flex;flex-direction:column;min-height:calc(100vh - 26px - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 26px - env(safe-area-inset-bottom,0px))}
+.pickhome .kidc .kt{flex:1;min-width:0}
 .pickhome .kidc{min-height:0;padding:10px 12px;gap:10px;border-radius:24px}
-.pickhome .kidc .av{width:64px;height:64px;font-size:30px}
-.pickhome .kidc .kemo{width:56px;height:56px}
+.pickhome .kidc .av{width:76px;height:76px;font-size:36px}
+.pickhome .kidc .kemo{width:76px;height:76px;font-size:44px}
 .pickhome .kt b{font-size:26px}
 .pickhome .fam{margin-top:10px;padding:10px 14px}
 .pickhome .note{margin:8px 2px;font-size:14px}
@@ -628,7 +632,8 @@ button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-w
 @media(max-width:520px){
   .pickhome .hero svg{height:clamp(96px,15vh,150px)}
   .pickhome .kidc{padding:8px 10px}
-  .pickhome .kidc .av{width:56px;height:56px}
+  .pickhome .kidc .av{width:66px;height:66px}
+  .pickhome .kidc .kemo{width:66px;height:66px;font-size:38px}
   .pickhome .kt b{font-size:22px}
   .pickhome .kt small{font-size:13px}
   .pickhome .td i{width:26px;height:26px;font-size:12px}
@@ -637,6 +642,10 @@ button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-w
 }
 @media(max-width:520px){.pickhome .fire{font-size:16px;padding:1px 10px}.pickhome .td{gap:3px}}
 @media(max-width:520px){.pickhome .hero svg{height:clamp(84px,12vh,130px)}.pickhome .hero h1{font-size:clamp(28px,4.6vh,40px)}.pickhome .hero p{display:none}.pickhome .h2{margin:8px 2px 6px;font-size:24px}.pickhome .note{font-size:13px;margin:6px 2px}}
+
+/* 화면을 끌거나 흔들어도 튕기거나 커지지 않게 */
+html,body{overscroll-behavior:none}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
 .lpform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
@@ -3027,6 +3036,18 @@ function freshStartNet(){
   if(had&&Date.now()<FRESH_AT+2*864e5){DB.wiped=DB.wiped||{};KIDS.forEach(k=>{DB.wiped[k.id]=Date.now()})}
   DB.fresh=FRESH_ID;save();
 }
+
+/* 화면 고정: 두 손가락 확대(아이패드·아이폰)와, 내용이 화면보다 짧을 때 끌어서 튕기는 것 막기 */
+(function(){const no=e=>e.preventDefault();
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,no,{passive:false}));
+  document.addEventListener('touchmove',e=>{
+    if(e.touches.length>1){e.preventDefault();return}
+    const se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>innerHeight+1)return;               // 길면 원래대로 스크롤
+    for(let n=e.target;n&&n!==document.body;n=n.parentElement){const s=getComputedStyle(n);
+      if(/(auto|scroll)/.test(s.overflowY+s.overflowX)&&(n.scrollHeight>n.clientHeight||n.scrollWidth>n.clientWidth))return}
+    e.preventDefault()},{passive:false});
+})();
 
 /* ===== 수학 연습장 (문제 위에 겹치는 투명 판) =====
    - 수학 문제 화면의 ✏️ 연습장 버튼으로 열고 닫아요
@@ -5872,16 +5893,14 @@ function eExchangeNow_(pid, units) {
 
 
 /**
- * 영단어 저금통 — 📚 단어 창고 데이터 (EngBank.gs) 2026-12-28 (처음 2026-12-14)
+ * 영단어 저금통 — 📚 단어 창고 데이터 (EngBank.gs) 2026-12-14
  * - "가족앱 서버"에 새 파일 EngBank 로 붙여 넣기만 하면 됨 (실행할 것 없음)
  * - 앱을 처음 열 때 이 목록이 시트 E_Bank 탭으로 옮겨짐. 그 뒤 뜻은 시트에서 고쳐도 됨 (다시 덮어쓰지 않음)
- * - 줄 모양: 영어|뜻|주제   · 레벨 1 동전(초1~2) 2 은화(초3~4) 3 금화(초5~6) 4 보석(중1~2) 5 왕관(중3) 6 은행장(고등)
- * - 12/28: 별정원 공부방 영어 과목 단어를 모두 같은 레벨에 넣음(주제 '정원 영어'). 공부방 1~3단계 → 1~3, 4·5단계(중1·중2) → 4, 6단계(중3) → 5
- *   레벨 5·6에는 그보다 어려운 심화 단어를 더함 (Claude가 고른 목록, 교육부 공식 목록과 다를 수 있음)
+ * - 줄 모양: 영어|뜻|주제   · 레벨 1 동전(초1~2) 2 은화(초3~4) 3 금화(초5~6)
  * - 이 파일을 새 버전으로 바꾸면 새로 생긴 단어만 시트에 더해짐
- * - 단어 1141개 (Claude가 초등 교육과정 기본 어휘 수준으로 고른 목록. 교육부 공식 목록과 다를 수 있음)
+ * - 단어 843개 (Claude가 초등 교육과정 기본 어휘 수준으로 고른 목록. 교육부 공식 목록과 다를 수 있음)
  */
-const E_BANK_VER = '2026-12-28';   // 12/28 공부방 정원 영어 단어 + 레벨 4~6 더함 (없는 단어만 시트에 더해짐)
+const E_BANK_VER = '2026-12-14';
 const E_BANK_DATA = {
   1: `
 cat|고양이|동물
@@ -5998,13 +6017,7 @@ drink|마시다|동작
 sleep|자다|동작
 swim|수영하다|동작
 sing|노래하다|동작
-dance|춤추다|동작
-grapes|포도|정원 영어
-kite|연|정원 영어
-yo-yo|요요|정원 영어
-octopus|문어|정원 영어
-robot|로봇|정원 영어
-`,
+dance|춤추다|동작`,
   2: `
 zoo|동물원|동물
 animal|동물|동물
@@ -6302,10 +6315,7 @@ when|언제|질문하기
 why|왜|질문하기
 how|어떻게|질문하기
 many|많은(셀 수 있는)|질문하기
-much|많은(셀 수 없는)|질문하기
-shoe|신발|정원 영어
-sock|양말|정원 영어
-`,
+much|많은(셀 수 없는)|질문하기`,
   3: `
 history|역사|학교·공부
 social studies|사회(과목)|학교·공부
@@ -6737,305 +6747,7 @@ before|~전에|생각·의견
 after|~후에|생각·의견
 during|~동안|생각·의견
 without|~없이|생각·의견
-together|함께|생각·의견
-cross|건너다|정원 영어
-invent|발명하다|정원 영어
-runny nose|콧물|정원 영어
-autumn|가을|정원 영어
-habit|습관|정원 영어
-`,
-  4: `
-activity|활동|정원 영어
-advice|조언|정원 영어
-alone|혼자|정원 영어
-avoid|피하다|정원 영어
-break|깨다|정원 영어
-culture|문화|정원 영어
-excellent|훌륭한|정원 영어
-strange|이상한|정원 영어
-garbage|쓰레기|정원 영어
-event|행사|정원 영어
-serious|심각한|정원 영어
-finally|마침내|정원 영어
-foreign|외국의|정원 영어
-information|정보|정원 영어
-language|언어|정원 영어
-rule|규칙|정원 영어
-gather|모이다|정원 영어
-simple|간단한|정원 영어
-introduce|소개하다|정원 영어
-celebrate|축하하다|정원 영어
-experience|경험|정원 영어
-schedule|일정|정원 영어
-uniform|교복|정원 영어
-ability|능력|정원 영어
-abroad|해외에|정원 영어
-accept|받아들이다|정원 영어
-achieve|이루다|정원 영어
-advantage|장점|정원 영어
-allow|허락하다|정원 영어
-amazing|놀라운|정원 영어
-ancient|고대의|정원 영어
-announce|발표하다|정원 영어
-appear|나타나다|정원 영어
-attention|주의|정원 영어
-behavior|행동|정원 영어
-benefit|이익|정원 영어
-career|직업|정원 영어
-cause|원인|정원 영어
-century|세기|정원 영어
-chance|기회|정원 영어
-communicate|의사소통하다|정원 영어
-compare|비교하다|정원 영어
-complete|완성하다|정원 영어
-condition|상태|정원 영어
-consider|고려하다|정원 영어
-create|창조하다|정원 영어
-crowded|붐비는|정원 영어
-damage|피해|정원 영어
-describe|묘사하다|정원 영어
-develop|발달시키다|정원 영어
-disappear|사라지다|정원 영어
-discover|발견하다|정원 영어
-effect|효과|정원 영어
-effort|노력|정원 영어
-encourage|격려하다|정원 영어
-exchange|교환하다|정원 영어
-expect|기대하다|정원 영어
-express|표현하다|정원 영어
-fair|공정한|정원 영어
-focus|집중하다|정원 영어
-improve|향상시키다|정원 영어
-include|포함하다|정원 영어
-increase|증가하다|정원 영어
-decrease|감소하다|정원 영어
-research|연구하다|정원 영어
-local|지역의|정원 영어
-patient|참을성 있는|정원 영어
-perform|공연하다|정원 영어
-prefer|더 좋아하다|정원 영어
-prevent|막다|정원 영어
-produce|생산하다|정원 영어
-provide|제공하다|정원 영어
-realize|깨닫다|정원 영어
-reduce|줄이다|정원 영어
-relax|쉬다|정원 영어
-respect|존경하다|정원 영어
-result|결과|정원 영어
-solve|해결하다|정원 영어
-suggest|제안하다|정원 영어
-support|지지하다|정원 영어
-survive|살아남다|정원 영어
-traditional|전통적인|정원 영어
-trust|신뢰하다|정원 영어
-wisdom|지혜|정원 영어
-wonder|궁금해하다|정원 영어
-wrap|포장하다|정원 영어
-unique|독특한|정원 영어
-tool|도구|정원 영어
-symbol|상징|정원 영어
-situation|상황|정원 영어
-society|사회|정원 영어
-recommend|추천하다|정원 영어
-imagine|상상하다|정원 영어
-similar|비슷한|정원 영어
-difference|차이|정원 영어
-`,
-  5: `
-absorb|흡수하다|정원 영어
-accomplish|성취하다|정원 영어
-according to|~에 따르면|정원 영어
-admire|감탄하다|정원 영어
-affect|영향을 미치다|정원 영어
-alternative|대안|정원 영어
-analyze|분석하다|정원 영어
-appreciate|고마워하다|정원 영어
-approach|다가가다|정원 영어
-argue|주장하다|정원 영어
-artificial|인공의|정원 영어
-attitude|태도|정원 영어
-attract|끌어당기다|정원 영어
-aware|알고 있는|정원 영어
-besides|게다가|정원 영어
-citizen|시민|정원 영어
-community|공동체|정원 영어
-conflict|갈등|정원 영어
-consume|소비하다|정원 영어
-contain|담고 있다|정원 영어
-contribute|기여하다|정원 영어
-convenient|편리한|정원 영어
-critical|비판적인|정원 영어
-decline|감소하다|정원 영어
-deny|부인하다|정원 영어
-depend|의존하다|정원 영어
-determine|결정하다|정원 영어
-disease|질병|정원 영어
-distance|거리|정원 영어
-diverse|다양한|정원 영어
-donate|기부하다|정원 영어
-eventually|결국|정원 영어
-evidence|증거|정원 영어
-extinct|멸종된|정원 영어
-factor|요인|정원 영어
-generation|세대|정원 영어
-global|세계적인|정원 영어
-gradually|점차|정원 영어
-harmful|해로운|정원 영어
-identify|확인하다|정원 영어
-immediately|즉시|정원 영어
-independent|독립적인|정원 영어
-influence|영향|정원 영어
-issue|쟁점|정원 영어
-justice|정의|정원 영어
-maintain|유지하다|정원 영어
-method|방법|정원 영어
-negative|부정적인|정원 영어
-positive|긍정적인|정원 영어
-obvious|분명한|정원 영어
-occur|일어나다|정원 영어
-opportunity|기회|정원 영어
-participate|참여하다|정원 영어
-permanent|영구적인|정원 영어
-population|인구|정원 영어
-precious|소중한|정원 영어
-pressure|압박|정원 영어
-process|과정|정원 영어
-purpose|목적|정원 영어
-rapidly|빠르게|정원 영어
-recognize|알아보다|정원 영어
-regret|후회하다|정원 영어
-remain|남아 있다|정원 영어
-replace|대신하다|정원 영어
-require|요구하다|정원 영어
-resource|자원|정원 영어
-responsible|책임 있는|정원 영어
-reveal|드러내다|정원 영어
-scientific|과학적인|정원 영어
-solution|해결책|정원 영어
-species|종|정원 영어
-specific|구체적인|정원 영어
-sufficient|충분한|정원 영어
-tend|경향이 있다|정원 영어
-therefore|그러므로|정원 영어
-valuable|가치 있는|정원 영어
-vehicle|탈것|정원 영어
-willing|기꺼이 하는|정원 영어
-emotion|감정|정원 영어
-volume|음량|정원 영어
-adapt|적응하다|동작
-anxious|불안한|감정
-awkward|어색한|감정
-budget|예산|사회
-capable|할 수 있는|성격
-consequence|결과|추상
-cooperate|협력하다|동작
-crucial|아주 중요한|추상
-deserve|~을 받을 만하다|추상
-emergency|비상 (사태)|생활
-enormous|거대한|모양
-equipment|장비|생활
-essential|꼭 필요한|추상
-fascinating|매혹적인|감정
-frequently|자주|빈도
-genuine|진짜의|추상
-hesitate|망설이다|동작
-ignore|무시하다|동작
-inspire|영감을 주다|동작
-journey|여행, 여정|생활
-mature|성숙한|성격
-mention|언급하다|동작
-neglect|소홀히 하다|동작
-obey|따르다, 복종하다|동작
-patience|인내심|성격
-persuade|설득하다|동작
-priority|우선순위|추상
-proof|증거|추상
-reliable|믿을 수 있는|성격
-rescue|구조하다|동작
-reward|보상|추상
-satisfy|만족시키다|감정
-sincere|진실한|성격
-struggle|애쓰다, 투쟁|동작
-suitable|알맞은|추상
-tradition|전통|사회
-vary|다양하다, 다르다|추상
-`,
-  6: `
-abandon|버리다, 포기하다|동작
-abstract|추상적인|추상
-abundant|풍부한|추상
-academic|학업의, 학문의|학교
-accurate|정확한|추상
-acquire|얻다, 습득하다|동작
-adequate|충분한, 적절한|추상
-advocate|지지하다, 옹호자|사회
-ambiguous|애매한|추상
-anticipate|예상하다|동작
-apparent|분명한|추상
-assess|평가하다|동작
-assume|가정하다, 추정하다|동작
-authority|권위, 당국|사회
-beneficial|이로운|추상
-bias|편견|사회
-capacity|용량, 능력|추상
-clarify|명확히 하다|동작
-coherent|일관성 있는|추상
-collapse|붕괴하다|동작
-commit|저지르다, 전념하다|동작
-compensate|보상하다|동작
-comprehensive|포괄적인|추상
-conceal|숨기다|동작
-concentrate|집중하다|동작
-conscious|의식하는|감정
-conservation|보존|과학
-considerable|상당한|추상
-constant|끊임없는|추상
-controversial|논란이 많은|사회
-crisis|위기|사회
-deliberate|고의의, 신중한|추상
-democracy|민주주의|사회
-dense|빽빽한, 밀도 높은|과학
-derive|끌어내다, 유래하다|동작
-distinguish|구별하다|동작
-diversity|다양성|사회
-domestic|국내의, 가정의|사회
-dominant|지배적인|사회
-efficient|효율적인|추상
-eliminate|없애다|동작
-enhance|높이다, 향상시키다|동작
-ensure|확실하게 하다|동작
-evaluate|평가하다|동작
-evolve|진화하다|과학
-exaggerate|과장하다|동작
-expand|넓히다, 확장하다|동작
-explicit|명백한|추상
-facilitate|쉽게 하다|동작
-flexible|유연한|성격
-fundamental|근본적인|추상
-hypothesis|가설|과학
-implement|실행하다|동작
-imply|암시하다|동작
-inevitable|피할 수 없는|추상
-inherent|타고난, 고유의|추상
-innovation|혁신|사회
-integrate|통합하다|동작
-interpret|해석하다|동작
-moderate|적당한|추상
-motivate|동기를 부여하다|동작
-perspective|관점|추상
-phenomenon|현상|과학
-potential|잠재력, 가능성 있는|추상
-preserve|보존하다|동작
-principle|원리, 원칙|추상
-profound|깊은, 심오한|추상
-prominent|눈에 띄는, 유명한|추상
-rational|이성적인|성격
-reinforce|강화하다|동작
-relevant|관련 있는|추상
-resolve|해결하다|동작
-sustainable|지속 가능한|과학
-transform|변형시키다|동작
-`,
+together|함께|생각·의견`,
 };
 
 // 별정원 공부방 서버 v1.0 (2026-12-27) — 모든 앱 ⭐ 하루 상한(아이 한 명당 하루 ⭐60, 배율 곱한 뒤 기준) + 공부방 문제 ⭐(하루 ⭐15까지) + 정원 기록 백업(S_Garden 시트)
@@ -7071,47 +6783,19 @@ function sLoad_(pid) { const row = readRows_('S_Garden').find(r => r.profileId =
 // 편집기에서 실행해 보는 점검: 아이별 오늘 ⭐ 상한 상태를 로그로 보여 줌 (기록은 바꾸지 않음)
 function studyRoomCheck() { readProfiles_().forEach(k => console.log(k.sortOrder + '번 아이', JSON.stringify(capInfo_(k.id)))); }
 
-/**
- * 영단어 저금통 ↔ 별정원 공부방 영어 연결 (EngLink.gs) 2026-12-28 · 5단계
- * - "가족앱 서버"에 새 파일 EngLink 로 붙여 넣기 (Code.gs·Eng.gs는 고치지 않음)
- * - 하는 일: 공부방 영어 문제에서 틀린 단어를 영단어 저금통 오답 노트에 넣어요.
- *   · 아이 단어 중에 그 단어가 있으면: 오답 노트로 (내일 복습, 손으로 써 보기 먼저) — 원래 저금통에서 틀렸을 때와 같아요
- *   · 없으면: 아이의 '🌱 정원 영어 다시 보기' 단어장에 새로 넣고 오답 노트로
- *   · 뜻은 단어 창고(E_Bank)에서 찾아요. 창고에 없는 단어는 넣지 않아요.
- * - 같은 날 같은 단어는 한 번만. 한 번에 10개까지.
- * ▶ 되돌리기: 이 파일을 지우고 새 버전으로 배포 (넣은 단어는 시트 E_Words·E_Decks에 남아요)
- */
-const GL_DECK_TITLE = '🌱 정원 영어 다시 보기';
-const GL_MAX = 10;
-Object.assign(ROUTES, {
-  eGardenMiss: [(p, s) => withLock_(() => { eEnsure_(); return eGardenMiss_(s.profileId, p.words); }), 'child'],
-});
-function eGardenMiss_(pid, list) {
-  const t = today_(), tmr = addDays_(t, 1);
-  const want = [...new Set((Array.isArray(list) ? list : []).map(w => clean_(w, 40)).filter(Boolean).map(eNorm_))].slice(0, GL_MAX);
-  if (!want.length) return { added: 0, noted: 0 };
-  const bank = {}; eBankRows_().forEach(b => { const k = eNorm_(b.word); if (!bank[k]) bank[k] = b; });
-  const mine = {}; readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { mine[eNorm_(w.word)] = w; });
-  const patches = {}, add = []; let noted = 0;
-  want.forEach(k => {
-    const w = mine[k];
-    if (w) {
-      if (bool_(w.inWrongNote) && eD10_(w.lastDate) === t) return;   // 오늘 이미 넣음
-      patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'garden', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t };
-      noted++;
-    } else if (bank[k]) add.push(bank[k]);
-  });
-  ePatchMany_('E_Words', patches);
-  if (add.length) {
-    let deck = readRows_('E_Decks').find(d => d.profileId === pid && d.source === 'garden' && d.status !== 'archived');
-    if (!deck) deck = eInsert_('E_Decks', { profileId: pid, title: GL_DECK_TITLE, source: 'garden', lessonDate: t, testDate: '', inputMethod: 'garden', status: 'active', addedBy: 'child', reviewedBy: '' });
-    const rows = add.map(b => ({ deckId: deck.id, profileId: pid, word: b.word, meaning: b.meaning, pos: '', example: '', emoji: '', level: eNum_(b.level), topic: b.topic || '',
-      box: 1, graduated: false, dueDate: tmr, rightCount: 0, hintCount: 0, wrongCount: 1, unknownCount: 0, passCount: 0,
-      inWrongNote: true, wrongTag: 'garden', overDays: '', overcomeCount: 0, writeNeeded: true, lastResult: 'wrong', lastDate: t }));
-    eInsertMany_('E_Words', rows);
-  }
-  return { added: add.length, noted };
-}
+// 영단어 저금통 ↔ 별정원 공부방 영어 연결 (EngLink.gs) 2026-12-28 · 5단계. 새 파일로 붙여 넣기 (Code.gs·Eng.gs·EngBank.gs는 고치지 않음)
+// 1) 단어 창고에 공부방 영어 단어를 같은 레벨로 더함 (1~3단계 → 1~3, 4·5단계 → 4, 6단계 → 5) + 레벨 5·6 심화 단어(Claude가 고른 목록). 시트 E_Bank에 없는 단어만 한 번 더함
+// 2) 공부방 영어에서 틀린 단어 → 영단어 오답 노트 (아이 단어에 있으면 오답 노트로, 없으면 '🌱 정원 영어 다시 보기' 단어장에 새로). 같은 날 같은 단어는 한 번, 한 번에 10개까지
+// 되돌리기: 이 파일을 지우고 새 버전으로 배포 (더해진 창고 단어·오답 단어는 시트에 남음, 시트 E_Bank에서 topic '정원 영어' 줄을 지우면 됨)
+const GL_VER = '2026-12-28', GL_DECK_TITLE = '🌱 정원 영어 다시 보기', GL_MAX = 10;
+const GL_BANK = {1: "grapes|포도|정원 영어\nkite|연|정원 영어\nyo-yo|요요|정원 영어\noctopus|문어|정원 영어\nrobot|로봇|정원 영어", 2: "shoe|신발|정원 영어\nsock|양말|정원 영어", 3: "cross|건너다|정원 영어\ninvent|발명하다|정원 영어\nrunny nose|콧물|정원 영어\nautumn|가을|정원 영어\nhabit|습관|정원 영어", 4: "activity|활동|정원 영어\nadvice|조언|정원 영어\nalone|혼자|정원 영어\navoid|피하다|정원 영어\nbreak|깨다|정원 영어\nculture|문화|정원 영어\nexcellent|훌륭한|정원 영어\nstrange|이상한|정원 영어\ngarbage|쓰레기|정원 영어\nevent|행사|정원 영어\nserious|심각한|정원 영어\nfinally|마침내|정원 영어\nforeign|외국의|정원 영어\ninformation|정보|정원 영어\nlanguage|언어|정원 영어\nrule|규칙|정원 영어\ngather|모이다|정원 영어\nsimple|간단한|정원 영어\nintroduce|소개하다|정원 영어\ncelebrate|축하하다|정원 영어\nexperience|경험|정원 영어\nschedule|일정|정원 영어\nuniform|교복|정원 영어\nability|능력|정원 영어\nabroad|해외에|정원 영어\naccept|받아들이다|정원 영어\nachieve|이루다|정원 영어\nadvantage|장점|정원 영어\nallow|허락하다|정원 영어\namazing|놀라운|정원 영어\nancient|고대의|정원 영어\nannounce|발표하다|정원 영어\nappear|나타나다|정원 영어\nattention|주의|정원 영어\nbehavior|행동|정원 영어\nbenefit|이익|정원 영어\ncareer|직업|정원 영어\ncause|원인|정원 영어\ncentury|세기|정원 영어\nchance|기회|정원 영어\ncommunicate|의사소통하다|정원 영어\ncompare|비교하다|정원 영어\ncomplete|완성하다|정원 영어\ncondition|상태|정원 영어\nconsider|고려하다|정원 영어\ncreate|창조하다|정원 영어\ncrowded|붐비는|정원 영어\ndamage|피해|정원 영어\ndescribe|묘사하다|정원 영어\ndevelop|발달시키다|정원 영어\ndisappear|사라지다|정원 영어\ndiscover|발견하다|정원 영어\neffect|효과|정원 영어\neffort|노력|정원 영어\nencourage|격려하다|정원 영어\nexchange|교환하다|정원 영어\nexpect|기대하다|정원 영어\nexpress|표현하다|정원 영어\nfair|공정한|정원 영어\nfocus|집중하다|정원 영어\nimprove|향상시키다|정원 영어\ninclude|포함하다|정원 영어\nincrease|증가하다|정원 영어\ndecrease|감소하다|정원 영어\nresearch|연구하다|정원 영어\nlocal|지역의|정원 영어\npatient|참을성 있는|정원 영어\nperform|공연하다|정원 영어\nprefer|더 좋아하다|정원 영어\nprevent|막다|정원 영어\nproduce|생산하다|정원 영어\nprovide|제공하다|정원 영어\nrealize|깨닫다|정원 영어\nreduce|줄이다|정원 영어\nrelax|쉬다|정원 영어\nrespect|존경하다|정원 영어\nresult|결과|정원 영어\nsolve|해결하다|정원 영어\nsuggest|제안하다|정원 영어\nsupport|지지하다|정원 영어\nsurvive|살아남다|정원 영어\ntraditional|전통적인|정원 영어\ntrust|신뢰하다|정원 영어\nwisdom|지혜|정원 영어\nwonder|궁금해하다|정원 영어\nwrap|포장하다|정원 영어\nunique|독특한|정원 영어\ntool|도구|정원 영어\nsymbol|상징|정원 영어\nsituation|상황|정원 영어\nsociety|사회|정원 영어\nrecommend|추천하다|정원 영어\nimagine|상상하다|정원 영어\nsimilar|비슷한|정원 영어\ndifference|차이|정원 영어", 5: "absorb|흡수하다|정원 영어\naccomplish|성취하다|정원 영어\naccording to|~에 따르면|정원 영어\nadmire|감탄하다|정원 영어\naffect|영향을 미치다|정원 영어\nalternative|대안|정원 영어\nanalyze|분석하다|정원 영어\nappreciate|고마워하다|정원 영어\napproach|다가가다|정원 영어\nargue|주장하다|정원 영어\nartificial|인공의|정원 영어\nattitude|태도|정원 영어\nattract|끌어당기다|정원 영어\naware|알고 있는|정원 영어\nbesides|게다가|정원 영어\ncitizen|시민|정원 영어\ncommunity|공동체|정원 영어\nconflict|갈등|정원 영어\nconsume|소비하다|정원 영어\ncontain|담고 있다|정원 영어\ncontribute|기여하다|정원 영어\nconvenient|편리한|정원 영어\ncritical|비판적인|정원 영어\ndecline|감소하다|정원 영어\ndeny|부인하다|정원 영어\ndepend|의존하다|정원 영어\ndetermine|결정하다|정원 영어\ndisease|질병|정원 영어\ndistance|거리|정원 영어\ndiverse|다양한|정원 영어\ndonate|기부하다|정원 영어\neventually|결국|정원 영어\nevidence|증거|정원 영어\nextinct|멸종된|정원 영어\nfactor|요인|정원 영어\ngeneration|세대|정원 영어\nglobal|세계적인|정원 영어\ngradually|점차|정원 영어\nharmful|해로운|정원 영어\nidentify|확인하다|정원 영어\nimmediately|즉시|정원 영어\nindependent|독립적인|정원 영어\ninfluence|영향|정원 영어\nissue|쟁점|정원 영어\njustice|정의|정원 영어\nmaintain|유지하다|정원 영어\nmethod|방법|정원 영어\nnegative|부정적인|정원 영어\npositive|긍정적인|정원 영어\nobvious|분명한|정원 영어\noccur|일어나다|정원 영어\nopportunity|기회|정원 영어\nparticipate|참여하다|정원 영어\npermanent|영구적인|정원 영어\npopulation|인구|정원 영어\nprecious|소중한|정원 영어\npressure|압박|정원 영어\nprocess|과정|정원 영어\npurpose|목적|정원 영어\nrapidly|빠르게|정원 영어\nrecognize|알아보다|정원 영어\nregret|후회하다|정원 영어\nremain|남아 있다|정원 영어\nreplace|대신하다|정원 영어\nrequire|요구하다|정원 영어\nresource|자원|정원 영어\nresponsible|책임 있는|정원 영어\nreveal|드러내다|정원 영어\nscientific|과학적인|정원 영어\nsolution|해결책|정원 영어\nspecies|종|정원 영어\nspecific|구체적인|정원 영어\nsufficient|충분한|정원 영어\ntend|경향이 있다|정원 영어\ntherefore|그러므로|정원 영어\nvaluable|가치 있는|정원 영어\nvehicle|탈것|정원 영어\nwilling|기꺼이 하는|정원 영어\nemotion|감정|정원 영어\nvolume|음량|정원 영어\nadapt|적응하다|동작\nanxious|불안한|감정\nawkward|어색한|감정\nbudget|예산|사회\ncapable|할 수 있는|성격\nconsequence|결과|추상\ncooperate|협력하다|동작\ncrucial|아주 중요한|추상\ndeserve|~을 받을 만하다|추상\nemergency|비상 (사태)|생활\nenormous|거대한|모양\nequipment|장비|생활\nessential|꼭 필요한|추상\nfascinating|매혹적인|감정\nfrequently|자주|빈도\ngenuine|진짜의|추상\nhesitate|망설이다|동작\nignore|무시하다|동작\ninspire|영감을 주다|동작\njourney|여행, 여정|생활\nmature|성숙한|성격\nmention|언급하다|동작\nneglect|소홀히 하다|동작\nobey|따르다, 복종하다|동작\npatience|인내심|성격\npersuade|설득하다|동작\npriority|우선순위|추상\nproof|증거|추상\nreliable|믿을 수 있는|성격\nrescue|구조하다|동작\nreward|보상|추상\nsatisfy|만족시키다|감정\nsincere|진실한|성격\nstruggle|애쓰다, 투쟁|동작\nsuitable|알맞은|추상\ntradition|전통|사회\nvary|다양하다, 다르다|추상", 6: "abandon|버리다, 포기하다|동작\nabstract|추상적인|추상\nabundant|풍부한|추상\nacademic|학업의, 학문의|학교\naccurate|정확한|추상\nacquire|얻다, 습득하다|동작\nadequate|충분한, 적절한|추상\nadvocate|지지하다, 옹호자|사회\nambiguous|애매한|추상\nanticipate|예상하다|동작\napparent|분명한|추상\nassess|평가하다|동작\nassume|가정하다, 추정하다|동작\nauthority|권위, 당국|사회\nbeneficial|이로운|추상\nbias|편견|사회\ncapacity|용량, 능력|추상\nclarify|명확히 하다|동작\ncoherent|일관성 있는|추상\ncollapse|붕괴하다|동작\ncommit|저지르다, 전념하다|동작\ncompensate|보상하다|동작\ncomprehensive|포괄적인|추상\nconceal|숨기다|동작\nconcentrate|집중하다|동작\nconscious|의식하는|감정\nconservation|보존|과학\nconsiderable|상당한|추상\nconstant|끊임없는|추상\ncontroversial|논란이 많은|사회\ncrisis|위기|사회\ndeliberate|고의의, 신중한|추상\ndemocracy|민주주의|사회\ndense|빽빽한, 밀도 높은|과학\nderive|끌어내다, 유래하다|동작\ndistinguish|구별하다|동작\ndiversity|다양성|사회\ndomestic|국내의, 가정의|사회\ndominant|지배적인|사회\nefficient|효율적인|추상\neliminate|없애다|동작\nenhance|높이다, 향상시키다|동작\nensure|확실하게 하다|동작\nevaluate|평가하다|동작\nevolve|진화하다|과학\nexaggerate|과장하다|동작\nexpand|넓히다, 확장하다|동작\nexplicit|명백한|추상\nfacilitate|쉽게 하다|동작\nflexible|유연한|성격\nfundamental|근본적인|추상\nhypothesis|가설|과학\nimplement|실행하다|동작\nimply|암시하다|동작\ninevitable|피할 수 없는|추상\ninherent|타고난, 고유의|추상\ninnovation|혁신|사회\nintegrate|통합하다|동작\ninterpret|해석하다|동작\nmoderate|적당한|추상\nmotivate|동기를 부여하다|동작\nperspective|관점|추상\nphenomenon|현상|과학\npotential|잠재력, 가능성 있는|추상\npreserve|보존하다|동작\nprinciple|원리, 원칙|추상\nprofound|깊은, 심오한|추상\nprominent|눈에 띄는, 유명한|추상\nrational|이성적인|성격\nreinforce|강화하다|동작\nrelevant|관련 있는|추상\nresolve|해결하다|동작\nsustainable|지속 가능한|과학\ntransform|변형시키다|동작"};
+function glBankEnsure_() { eBankEnsure_(); if (getProp_('ENG_BANK_GL') === GL_VER) return; const have = {}; readRows_('E_Bank').forEach(b => { have[eNorm_(b.word)] = true; }); const rows = []; Object.keys(GL_BANK).forEach(lv => String(GL_BANK[lv]).split('\n').forEach(line => { const f = line.split('|'); if (f.length !== 3 || !f[0].trim()) return; const k = eNorm_(f[0]); if (have[k]) return; have[k] = true; rows.push({ word: f[0].trim(), meaning: f[1].trim(), level: lv, topic: f[2].trim(), active: true }); })); eInsertMany_('E_Bank', rows); setProp_('ENG_BANK_GL', GL_VER); }
+// 단어 창고를 여는 요청 앞에서 한 번 더함 (원래 기능은 그대로 부름)
+['eBankList', 'eBankStart', 'eParentBankList', 'eParentBankStart'].forEach(k => { const r = ROUTES[k]; if (!r || r.glWrapped) return; const f = r[0]; r[0] = (p, s) => { withLock_(() => glBankEnsure_()); return f(p, s); }; r.glWrapped = true; });
+Object.assign(ROUTES, { eGardenMiss: [(p, s) => withLock_(() => { eEnsure_(); glBankEnsure_(); return eGardenMiss_(s.profileId, p.words); }), 'child'] });
+function eGardenMiss_(pid, list) { const t = today_(), tmr = addDays_(t, 1); const want = [...new Set((Array.isArray(list) ? list : []).map(w => clean_(w, 40)).filter(Boolean).map(eNorm_))].slice(0, GL_MAX); if (!want.length) return { added: 0, noted: 0 }; const bank = {}; eBankRows_().forEach(b => { const k = eNorm_(b.word); if (!bank[k]) bank[k] = b; }); const mine = {}; readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { mine[eNorm_(w.word)] = w; }); const patches = {}, add = []; let noted = 0; want.forEach(k => { const w = mine[k]; if (w) { if (bool_(w.inWrongNote) && eD10_(w.lastDate) === t) return; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'garden', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t }; noted++; } else if (bank[k]) add.push(bank[k]); }); ePatchMany_('E_Words', patches); if (add.length) { let deck = readRows_('E_Decks').find(d => d.profileId === pid && d.source === 'garden' && d.status !== 'archived'); if (!deck) deck = eInsert_('E_Decks', { profileId: pid, title: GL_DECK_TITLE, source: 'garden', lessonDate: t, testDate: '', inputMethod: 'garden', status: 'active', addedBy: 'child', reviewedBy: '' }); eInsertMany_('E_Words', add.map(b => ({ deckId: deck.id, profileId: pid, word: b.word, meaning: b.meaning, pos: '', example: '', emoji: '', level: eNum_(b.level), topic: b.topic || '', box: 1, graduated: false, dueDate: tmr, rightCount: 0, hintCount: 0, wrongCount: 1, unknownCount: 0, passCount: 0, inWrongNote: true, wrongTag: 'garden', overDays: '', overcomeCount: 0, writeNeeded: true, lastResult: 'wrong', lastDate: t }))); } return { added: add.length, noted }; }
+// 편집기에서 실행해 보는 점검: 창고 레벨별 단어 수 (처음 실행하면 새 단어를 시트에 더함)
+function engLinkCheck() { withLock_(() => glBankEnsure_()); const all = eBankRows_(); console.log(JSON.stringify([1, 2, 3, 4, 5, 6].map(lv => all.filter(b => eNum_(b.level) === lv).length))); }
 
 
 /* ===== 여기부터: 시트 읽기·쓰기를 이 기기 저장소로 바꿔요 (위 서버 코드의 같은 이름 함수를 덮어써요) ===== */
