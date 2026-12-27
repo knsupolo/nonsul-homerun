@@ -646,6 +646,15 @@ html:has(.pickhome) #app{padding-bottom:max(12px,env(safe-area-inset-bottom,0px)
 /* 화면을 끌거나 흔들어도 튕기거나 커지지 않게 */
 html,body{overscroll-behavior:none}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+
+/* 아이 화면 위쪽 테마 버튼 */
+.ktmini{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:3px solid var(--line);border-radius:999px;background:var(--card)}
+.ktmini small{font-size:14px;margin-right:4px;font-weight:700}
+.ktmini button{min-height:0;width:38px;height:38px;padding:0;border-radius:50%;border:2px solid transparent;background:none;font-size:20px;box-shadow:none}
+.ktmini button.on{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 22%,transparent)}
+.ktmini button+button{position:relative}
+.ktmini button+button::before{content:'';position:absolute;left:-2px;top:9px;bottom:9px;border-left:2px solid var(--line);opacity:.35}
+.bar .ktmini{margin-left:auto}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
 .lpform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
@@ -2496,7 +2505,7 @@ function home(){
 function kidView(){
   const k=kidOf(S.kid),kr=kd(k.id),L=levelOf(kr.xp),si=streakInfo(kr),c=kr.cal[dk()],rb=isRainbow(c);
   const tickets=Array.from({length:REST_PER_WEEK},(_,i)=>`<span class="tk${i<si.left?'':' used'}" aria-hidden="true">🎫</span>`).join('');
-  return `<div class="bar"><button class="back" data-act="leave">👋 나가기</button><h2>${avatar(k,kr,'sm')}${esc(k.name)}, 뭐부터 할까?</h2>${sndBtn()}<span class="pill" aria-label="과목 별 ${total(k.id)}개">${STAR}${total(k.id)}</span>${homeStarBtn()}</div>
+  return `<div class="bar"><button class="back" data-act="leave">👋 나가기</button><h2>${avatar(k,kr,'sm')}${esc(k.name)}, 뭐부터 할까?</h2>${sndBtn()}<span class="pill" aria-label="과목 별 ${total(k.id)}개">${STAR}${total(k.id)}</span>${homeStarBtn()}${themeMini(k,kr)}</div>
   ${importCard()}
   <div class="dash">
     <section class="card lvcard"><button class="chbig" data-act="dress" aria-label="${esc(k.name)}의 정원 친구 꾸미기">${kr.ch?charSVG(kr.ch,stageIdx(L.lv),{bg:true}):''}</button>
@@ -2512,13 +2521,12 @@ function kidView(){
       <div class="msnrow">${SUB_ORDER.map(s=>{const d=c&&c[s]>0;return `<span class="mk${d?' on':''}" style="--sc:${SUBS[s].color}"><b>${d?'✔':SUBS[s].badge}</b>${SUBS[s].name}</span>`}).join('')}</div>
       <p>${rb?'정말 멋져! 경험치 보너스도 받았어.':'세 과목을 다 하면 달력에 무지개 도장 쾅!'}</p></section>
   </div>
-  ${famCard()}
   <h2 class="h2">과목 고르기</h2>
   <div class="subs">${SUB_ORDER.map(s=>{const D=SUBS[s],r=sd(k.id,s),c2=stCount(r.stars),nx=TH[c2],pv=c2?TH[c2-1]:0,pct=nx?Math.round((r.stars-pv)/(nx-pv)*100):100;
     return `<button class="subc" data-act="sub" data-v="${s}" style="--sc:${D.color}"><span class="badge">${D.badge}</span><b>${D.name}</b><small>${D.game} · ${r.lvl}단계(${D.lv[r.lvl]}) · ${DIF[difOf(r)].e}${DIF[difOf(r)].n}</small>
     <span class="meta"><span>${STAR} ${r.stars}개 · ${D.box} ${c2}/${TH.length}</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${nx?`별 ${nx-r.stars}개 더 모으면 새 스티커!`:'스티커를 모두 모았어!'}</span>${(()=>{const n=rvCount(kr,s,r.lvl);return n?`<span class="rvc">🔁 다시 볼 문제 ${n}개</span>`:''})()}</span></button>`}).join('')}${subjCards()}</div>
   <div class="bigacts"><button class="wide main" data-act="rv">🔁 오늘의 복습${gardenRv(kr)?` · 다시 볼 문제 ${gardenRv(kr)}개`:''}</button><button class="wide main" data-act="box">🏅 스티커·배지 모음</button><button class="wide" data-act="cal">📅 내 달력</button></div>
-  ${themePicker(k,kr)}`;   // 기록 지우기는 어른 메뉴로 옮겼어요 (12/28)
+`;   // 기록 지우기는 어른 메뉴로, 내 색은 위쪽 테마 버튼으로 옮겼어요 (12/28)
 }
 
 /* ---------- 화면: 과목 (단계·문제 종류 고르기) ---------- */
@@ -3019,6 +3027,10 @@ function applyThemes(){
 function themePicker(k,kr){const cur=kr.theme||'';
   return `<section class="card ktheme"><h3>🎨 내 색</h3><div class="ktrow">${Object.keys(KTHEME).map(id=>{const t=KTHEME[id],on=cur===id||(!cur&&id==='sky');
     return `<button data-act="ktheme" data-v="${id}" class="${on?'on':''}" style="--tc:${t.kc}" aria-pressed="${on}"><span class="em">${t.emoji}</span>${t.name}</button>`}).join('')}</div></section>`}
+/* 아이 화면 위쪽 오른쪽: 테마 🌊|🌸|🌳 작은 버튼 3개 (12/28 운용샘 요청, 공간 아끼기) */
+function themeMini(k,kr){const cur=kr.theme||'sky';
+  return `<span class="ktmini" role="group" aria-label="테마 고르기"><small>테마</small>${Object.keys(KTHEME).map(id=>{const t=KTHEME[id],on=cur===id;
+    return `<button data-act="ktheme" data-v="${id}" class="${on?'on':''}" style="--tc:${t.kc}" aria-pressed="${on}" aria-label="${t.name} 테마">${t.emoji}</button>`}).join('')}</span>`}
 PAR_ACT.ktheme=v=>{if(!KTHEME[v]||!S.kid)return;const kr=kd(S.kid);kr.theme=v==='sky'?'':v;save();sfx('ok');render()};
 
 /* ---------- 12/28 한 번만: 공부방 처음 시작으로 (운용샘 요청, 테스트로 넣은 기록 지우기) ----------
