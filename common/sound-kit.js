@@ -39,7 +39,16 @@
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* 무시 */ }
     if (!ON) return; const c = actx(); if (!c) return;
     try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) { /* 무시 */ }
-    if (!unlockEl) { try { unlockEl = new Audio(SILENT); unlockEl.setAttribute('playsinline', ''); unlockEl.play().catch(() => {}); } catch (e) { /* 무시 */ } }
+    noPlayer();
+  }
+  // 아이폰·아이패드가 이 앱을 '음악 재생'으로 보지 않게 재생 정보를 비워요 (12/28: 잠금화면·다이내믹 아일랜드 플레이어 없애기)
+  // 예전엔 소리 없는 오디오 파일을 틀어 소리를 깨웠는데, 그러면 플레이어가 떠서 Web Audio만 써요
+  function noPlayer() {
+    try {
+      const m = navigator.mediaSession; if (!m) return;
+      m.metadata = null; m.playbackState = 'none';
+      ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => { try { m.setActionHandler(a, null); } catch (e) { /* 무시 */ } });
+    } catch (e) { /* 무시 */ }
   }
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') try { AC.resume(); } catch (e) { /* 무시 */ } });
