@@ -567,6 +567,12 @@ body.islon{overflow:hidden}
 .shmsg.err{background:#fdecec;border-color:#c0392b;color:#b42318}
 button.arm{background:#c2185b;color:#fff}
 .shplan h3{margin:0 0 4px}
+
+/* 영단어 안내·복습 표시 */
+.wdplan{margin:6px 0 0;font-size:16px;color:var(--ink2,#555);background:var(--pale,#f3f0ff);border-radius:12px;padding:8px 12px}
+.wdrv{color:#b06a00;font-weight:700}.wdnew{color:#7a5cff;font-weight:700}
+/* 누르면 바로 반응: 두 번 눌러 확대 기다림 없애기 */
+button,[data-act],[data-say],[data-door],.opt,.subc{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -596,11 +602,14 @@ button.arm{background:#c2185b;color:#fff}
 const TTS='speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let VOICE=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google US|Allison|Ava|Aria|Jenny/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
-if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+if(TTS){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+  /* 아이패드: 처음 손가락을 댈 때 소리 길을 한 번 열어 둬요 */
+  const ttsOpen=()=>{try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}document.removeEventListener('touchend',ttsOpen,true);document.removeEventListener('click',ttsOpen,true)};
+  document.addEventListener('touchend',ttsOpen,true);document.addEventListener('click',ttsOpen,true)}
 function speak(text,queue){
   if(!TTS||!text)return;
-  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
-    u.lang='en-US';u.rate=S.lvl===1?0.75:0.85;if(VOICE)u.voice=VOICE;speechSynthesis.speak(u)}catch(e){}
+  try{const sy=speechSynthesis;if(!queue&&(sy.speaking||sy.pending))sy.cancel();if(!VOICE)pickVoice();const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';u.rate=S.lvl===1?0.75:0.85;if(VOICE)u.voice=VOICE;try{sy.resume()}catch(e){}sy.speak(u)}catch(e){}
 }
 const hush=()=>{if(TTS)try{speechSynthesis.cancel()}catch(e){}};
 
@@ -3067,6 +3076,8 @@ function wdQ(w,kind){const mode=WD.d.settings.quizMode;let type;
   if(mode==='listen')type='listen';else if(kind==='test'||kind==='wrong'||w.box>=2)type=mode==='hint'?'hint':'spell';else type='choice';
   let opts=[];if(type==='choice'||type==='listen'){const pool=wdShuf(wdActive().filter(x=>x.id!==w.id&&x.meaning!==w.meaning)).slice(0,3);opts=wdShuf([w,...pool]).map(x=>({id:x.id,text:x.meaning,emoji:x.emoji}))}
   return {w,type,opts,passed:false}}
+/* 누른 그 순간에 소리 내기 (아이패드는 누른 순간이 아니면 소리를 막아요) */
+function wdSayQ(q){if(q&&(q.type==='listen'||q.type==='choice'))speak(q.w.word)}
 function wdStart(kind,ids,round){
   const ws0=wdActive();let cards=[],ws=[],testKey='';
   if(ids)ws=ids.map(id=>ws0.find(w=>w.id===id)).filter(Boolean);
@@ -3076,9 +3087,9 @@ function wdStart(kind,ids,round){
   else if(kind==='test'){const dd=wdLatestDeck();if(!dd){toast2('시험 볼 단어장이 없어');return}ws=wdShuf(ws0.filter(w=>w.deckId===dd.id)).slice(0,20)}
   if(kind==='test'){const dd=wdLatestDeck();testKey=(WD.ses&&WD.ses.testKey)||`${dd?dd.id:'x'}|${WD.d.today}`}
   if(!ws.length){toast2('지금은 풀 단어가 없어');return}
-  WD.ses={id:wdId(),kind,round:round||0,testKey,cards,ci:0,flip:false,phase:cards.length?'cards':'quiz',qs:ws.map(w=>wdQ(w,kind)),qi:0,ans:null,hints:0,log:[],o:{right:0,hint:0,wrong:0,unknown:0,pass:0},spent:0,passUsed:0,at:Date.now(),res:null};
+  WD.ses={id:wdId(),kind,round:round||0,testKey,cards,nNew:kind==='daily'?cards.length:0,nRv:kind==='daily'?ws.length-cards.length:0,ci:0,flip:false,phase:cards.length?'cards':'quiz',qs:ws.map(w=>Object.assign(wdQ(w,kind),{rv:kind==='daily'&&w.box>0})),qi:0,ans:null,hints:0,log:[],o:{right:0,hint:0,wrong:0,unknown:0,pass:0},spent:0,passUsed:0,at:Date.now(),res:null};
   S.scr='wdq';render();window.scrollTo(0,0);
-  const q=WD.ses.qs[0];if(WD.ses.phase==='quiz'&&q.type==='listen')setTimeout(()=>speak(q.w.word),300);
+  sfx('tap');if(WD.ses.phase==='cards')speak(WD.ses.cards[0].word);else wdSayQ(WD.ses.qs[0]);
 }
 function wdAnswer(out,extra){const s=WD.ses;if(!s||s.ans)return;const q=s.qs[s.qi];
   if(q.passed&&(out==='right'||out==='hint'))out='passRight';
@@ -3086,8 +3097,7 @@ function wdAnswer(out,extra){const s=WD.ses;if(!s||s.ans)return;const q=s.qs[s.q
   const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
   if(out==='pass'){s.passUsed++;s.qs.push(Object.assign({},q,{passed:true}))}
   sfx({right:'first',hint:'ok',passRight:'ok',wrong:'no',unknown:'no',pass:'hint'}[out]||'tap');
-  if(out==='right'||out==='hint'||out==='passRight')speak(q.w.word);
-  render();
+  render();if(out==='right'||out==='hint'||out==='passRight')speak(q.w.word);
 }
 async function wdFinish(complete){const s=WD.ses;if(!s.log.length){WD.ses=null;S.scr='wd';render();return}
   s.phase='send';render();
@@ -3116,7 +3126,7 @@ function wdQView(){const s=WD.ses;if(!s||!WD.d){S.scr='wd';return wdView()}
       <div class="acts">${s.kind==='test'&&miss&&s.round<WD.d.rule.retestMax?`<button data-act="wdretest">틀린 것 재시험 (${miss})</button>`:''}<button class="main" data-act="wdend">다 했어 ▶</button></div>`}</div>`}
   if(s.phase==='cards'){const w=s.cards[s.ci];
     return top+`<div class="prog">${s.cards.map((_,j)=>`<i class="${j<s.ci?'on':j===s.ci?'now':''}"></i>`).join('')}</div>
-    <section class="card qbox wdcard"><div class="qk">새 단어 ${s.ci+1} / ${s.cards.length} · 먼저 눈으로 익혀요</div>
+    <section class="card qbox wdcard"><div class="qk">새 단어 ${s.ci+1} / ${s.cards.length} · 먼저 눈으로 익혀요</div>${s.ci===0&&s.nRv?`<p class="wdplan">오늘 문제: 새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개. 복습은 예전에 배운 단어야.</p>`:''}
       <button class="wdflip" data-act="wdflip">${s.flip?`<span class="wdemo">${esc(w.emoji||'')}</span><b class="wdword">${esc(w.word)}</b><span class="wdmean">${esc(w.meaning)}</span>${w.ex?`<span class="wdexm">${esc(w.ex)}</span>`:''}`:`<span class="wdemo">${esc(w.emoji||'🃏')}</span><b class="wdword">${esc(w.word)}</b><small>눌러서 뜻 보기</small>`}</button>
       <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button>${s.ci?'<button data-act="wdprev">◀ 앞</button>':''}<button class="main" data-act="wdnextc">${s.ci+1<s.cards.length?'다음 ▶':'문제 풀기 ▶'}</button></div></section>`}
   const q=s.qs[s.qi],w=q.w,A=s.ans,ok=A&&(A.out==='right'||A.out==='hint'||A.out==='passRight');
@@ -3130,7 +3140,7 @@ function wdQView(){const s=WD.ses;if(!s||!WD.d){S.scr='wd';return wdView()}
     <div class="ex"><b>${esc(w.word)}</b> = ${esc(w.meaning)}${A.given&&!ok?` · 내가 쓴 답: ${esc(A.given)}`:''}</div>
     <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button><button class="main" data-act="wdnextq">${s.qi+1<s.qs.length?'다음 ▶':'다 풀었어! ▶'}</button></div></div>`:'';
   return top+`<div style="--sc:${WD_COLOR}"><div class="prog">${s.qs.map((_,j)=>`<i class="${j<s.qi?'on':j===s.qi?'now':''}"></i>`).join('')}</div>
-  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.passed?' · ⏭ 패스했던 단어':''}${w.note?' · 📕 오답 노트':''}</div>
+  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.rv?' · <span class="wdrv">🔁 복습</span>':s.kind==='daily'&&!q.passed?' · <span class="wdnew">✨ 새 단어</span>':''}${q.passed?' · ⏭ 패스했던 단어':''}${w.note?' · 📕 오답 노트':''}</div>${s.qi===0&&!s.ans&&s.kind==='daily'&&s.nRv?`<p class="wdplan">새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개가 섞여 나와.</p>`:''}
     ${q.type==='listen'?`<button class="wdbig" data-say="${esc(w.word)}">🔊 듣고 뜻 고르기</button>`:q.type==='choice'?`<div class="wdq"><b class="wdword">${esc(w.word)}</b><button data-say="${esc(w.word)}" aria-label="듣기">🔊</button></div><p>뜻을 골라 봐</p>`:`<div class="wdq"><span class="wdemo">${esc(w.emoji||'')}</span><b class="wdmean">${esc(w.meaning)}</b></div><p>영어로 써 봐${q.type==='hint'?' (첫 글자를 보여 줄게)':''}</p>`}
     ${fb}</section><section>${area}</section></div></div>`;
 }
@@ -3182,9 +3192,9 @@ const WD_ACT={
   wdreload:()=>wdLoad(true),
   wdgo:v=>{sfx('tap');wdStart(v)},
   wdquit:()=>{const s=WD.ses;if(s&&s.phase==='quiz'&&s.log.length){wdFinish(false);return}WD.ses=null;S.scr='wd';render()},
-  wdflip:()=>{const s=WD.ses;s.flip=!s.flip;if(s.flip)speak(s.cards[s.ci].word);sfx('tap');render()},
-  wdprev:()=>{const s=WD.ses;s.ci--;s.flip=false;render()},
-  wdnextc:()=>{const s=WD.ses;if(s.ci+1<s.cards.length){s.ci++;s.flip=false}else{s.phase='quiz';const q=s.qs[0];if(q.type==='listen')setTimeout(()=>speak(q.w.word),300)}sfx('tap');render()},
+  wdflip:()=>{const s=WD.ses;s.flip=!s.flip;sfx('tap');render();speak(s.cards[s.ci].word)},
+  wdprev:()=>{const s=WD.ses;s.ci--;s.flip=false;sfx('tap');render();speak(s.cards[s.ci].word)},
+  wdnextc:()=>{const s=WD.ses;sfx('tap');if(s.ci+1<s.cards.length){s.ci++;s.flip=false;render();speak(s.cards[s.ci].word)}else{s.phase='quiz';render();window.scrollTo(0,0);wdSayQ(s.qs[0])}},
   wdpick:v=>{const s=WD.ses,q=s.qs[s.qi],i=+v;wdAnswer(q.opts[i].id===q.w.id?'right':'wrong',{pick:i})},
   wdspell:()=>{const s=WD.ses,el=document.getElementById('wdIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 써 줘');return}
     const ok=wdNorm(v)===wdNorm(s.qs[s.qi].w.word);if(!ok&&el){el.classList.add('shake')}wdAnswer(ok?(s.hints?'hint':'right'):'wrong',{given:v})},
@@ -3192,7 +3202,7 @@ const WD_ACT={
     const el=document.getElementById('wdIn'),v=el?el.value:'';s.spent+=cost;s.hints++;sfx('hint');render();const e2=document.getElementById('wdIn');if(e2){e2.value=v;e2.focus()}},
   wdunk:()=>wdAnswer('unknown',{given:''}),
   wdpass:()=>{if(wdPassLeft()<=0){toast2('오늘 패스를 다 썼어');return}wdAnswer('pass',{given:''})},
-  wdnextq:()=>{const s=WD.ses;if(s.qi+1<s.qs.length){s.qi++;s.ans=null;s.hints=0;sfx('tap');render();window.scrollTo(0,0);const q=s.qs[s.qi];if(q.type==='listen')setTimeout(()=>speak(q.w.word),250);const el=document.getElementById('wdIn');if(el)el.focus()}else wdFinish(true)},
+  wdnextq:()=>{const s=WD.ses;if(s.qi+1<s.qs.length){s.qi++;s.ans=null;s.hints=0;sfx('tap');render();window.scrollTo(0,0);wdSayQ(s.qs[s.qi]);const el=document.getElementById('wdIn');if(el)el.focus()}else wdFinish(true)},
   wdretest:()=>{const s=WD.ses,miss=[...new Set(s.log.filter(x=>x.result==='wrong'||x.result==='unknown').map(x=>x.wordId))];wdStart('test',miss,s.round+1)},
   wdresend:()=>{const s=WD.ses;s.phase='quiz';wdFinish(true)},
   wdend:()=>{WD.ses=null;S.scr='wd';render();window.scrollTo(0,0)},
