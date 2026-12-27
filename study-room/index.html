@@ -506,6 +506,67 @@ body.islon{overflow:hidden}
 .rvrow .badge{font-family:'Jua',sans-serif;font-size:22px;min-width:52px;height:52px;display:grid;place-items:center;border:3px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--sc,#ffc21a) 30%,var(--card))}
 .rvt{flex:1;min-width:0}.rvt b{display:block;font-size:20px}.rvt small{font-size:16px;color:var(--soft)}
 .rvrow button{min-height:52px;font-size:19px}
+/* 영단어·논술·상점 (별정원 모양) */
+.wdsm{font-size:15px;color:var(--soft);margin:6px 0}
+.wdnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.wdnums span{display:flex;flex-direction:column;align-items:center;background:var(--pale);border:2px solid var(--line);border-radius:16px;padding:8px 4px;font-size:14px}
+.wdnums b{font-family:'Jua',sans-serif;font-size:30px;font-weight:400}
+.wdstep{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}
+.wdstep b{font-family:'Jua',sans-serif;font-size:22px;font-weight:400}
+.wdstep button{min-width:52px;min-height:48px;font-size:24px}
+.wdstep input{width:110px;min-height:48px;font-size:20px;border:3px solid var(--line);border-radius:14px;padding:0 10px;background:var(--card);color:var(--ink)}
+.wdchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wdchips button{min-height:48px;font-size:18px;padding:6px 14px}
+.wdchips button[aria-pressed=true]{background:var(--star);color:#173049}
+.wdchips small{font-size:13px;color:var(--soft)}
+.wdhave{display:inline-flex;align-items:center;min-height:44px;padding:4px 12px;border:2px dashed var(--line);border-radius:14px;color:var(--soft);font-size:16px}
+.wdflip{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:220px;justify-content:center;border-radius:24px;padding:16px}
+.wdword{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(40px,10vw,64px);letter-spacing:.5px}
+.wdmean{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px)}
+.wdemo{font-family:var(--emoji);font-size:48px}
+.wdexm{font-size:18px;color:var(--soft)}
+.wdq{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.wdq button{min-width:52px;min-height:52px;font-size:24px}
+.wdbig{font-size:34px;min-height:110px;width:100%;border-radius:24px}
+.wdspell input,.wdlab input,.wdlab textarea,.thcm textarea{width:100%;font-size:26px;min-height:60px;border:3px solid var(--line);border-radius:18px;padding:8px 14px;background:var(--card);color:var(--ink);font-family:inherit}
+.wdspell input{text-align:center;letter-spacing:1px}
+.wdlab{display:block;margin:10px 0;font-size:18px}
+.wdlab textarea,.thcm textarea{font-size:18px}
+.wdmask{font-family:'Jua',monospace;font-size:34px;letter-spacing:6px;text-align:center;margin:6px 0}
+.wdxp{font-family:'Jua',sans-serif;font-size:22px;color:var(--lv)}
+.wdgot{list-style:none;padding:0;margin:10px auto;max-width:420px;text-align:left}
+.wdgot li{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 4px}
+.wderr{color:#c0392b;font-weight:700}
+.wdlines{display:grid;gap:10px;margin:12px 0}
+.wdline{position:relative;height:96px;border:3px solid var(--line);border-radius:18px;background:repeating-linear-gradient(transparent 0 46px,var(--pale) 46px 50px);overflow:hidden}
+.wdline canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:2}
+.wdline .ghost{position:absolute;left:14px;top:12px;font-family:'Jua',sans-serif;font-size:56px;color:var(--soft);opacity:.35;z-index:1;pointer-events:none}
+.wdline button{position:absolute;right:6px;top:6px;z-index:3;min-height:40px;min-width:40px;font-size:18px;padding:0}
+.thpart{display:block;margin:12px 0}
+.thph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.thph b{font-family:'Jua',sans-serif;font-weight:400;font-size:21px}
+.thph small{color:var(--soft);font-size:14px}
+.thpaper{width:100%;font-size:21px;line-height:1.7;border:3px solid var(--line);border-radius:18px;padding:10px 14px;background:var(--card);color:var(--ink);font-family:inherit;resize:vertical}
+.thpaper.big{min-height:180px}
+.thpaper[readonly]{background:var(--pale)}
+.thcount{display:flex;align-items:center;gap:10px;margin-top:8px}.thcount .xpbar{flex:1}
+.thq{font-size:clamp(24px,5vw,32px);margin:6px 0}
+.thck{list-style:none;padding:0;text-align:left;font-size:19px;line-height:1.8}
+.thcoach{text-align:left}
+.threp{color:var(--soft)}
+.shtabs,.shcats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.shtabs button,.shcats button{min-height:52px;font-size:19px;padding:6px 16px}
+.shtabs button[aria-pressed=true],.shcats button[aria-pressed=true]{background:var(--star);color:#173049}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.shitem{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px}
+.shem{font-family:var(--emoji);font-size:46px}
+.shcost{font-family:'Jua',sans-serif;font-size:24px;color:#b8860b}
+.shwallet{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.shwallet>b{font-family:'Jua',sans-serif;font-weight:400;font-size:40px}
+.shmsg{background:var(--ok);border:2px solid var(--okline);border-radius:16px;padding:10px 14px;font-weight:700}
+.shmsg.err{background:#fdecec;border-color:#c0392b;color:#b42318}
+button.arm{background:#c2185b;color:#fff}
+.shplan h3{margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -2362,7 +2423,7 @@ function kidView(){
   <h2 class="h2">과목 고르기</h2>
   <div class="subs">${SUB_ORDER.map(s=>{const D=SUBS[s],r=sd(k.id,s),c2=stCount(r.stars),nx=TH[c2],pv=c2?TH[c2-1]:0,pct=nx?Math.round((r.stars-pv)/(nx-pv)*100):100;
     return `<button class="subc" data-act="sub" data-v="${s}" style="--sc:${D.color}"><span class="badge">${D.badge}</span><b>${D.name}</b><small>${D.game} · ${r.lvl}단계(${D.lv[r.lvl]}) · ${DIF[difOf(r)].e}${DIF[difOf(r)].n}</small>
-    <span class="meta"><span>${STAR} ${r.stars}개 · ${D.box} ${c2}/${TH.length}</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${nx?`별 ${nx-r.stars}개 더 모으면 새 스티커!`:'스티커를 모두 모았어!'}</span>${(()=>{const n=rvCount(kr,s,r.lvl);return n?`<span class="rvc">🔁 다시 볼 문제 ${n}개</span>`:''})()}</span></button>`}).join('')}${islandCards()}</div>
+    <span class="meta"><span>${STAR} ${r.stars}개 · ${D.box} ${c2}/${TH.length}</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${nx?`별 ${nx-r.stars}개 더 모으면 새 스티커!`:'스티커를 모두 모았어!'}</span>${(()=>{const n=rvCount(kr,s,r.lvl);return n?`<span class="rvc">🔁 다시 볼 문제 ${n}개</span>`:''})()}</span></button>`}).join('')}${subjCards()}</div>
   <div class="bigacts"><button class="wide main" data-act="rv">🔁 오늘의 복습${gardenRv(kr)?` · 다시 볼 문제 ${gardenRv(kr)}개`:''}</button><button class="wide main" data-act="box">🏅 스티커·배지 모음</button><button class="wide" data-act="cal">📅 내 달력</button></div>
   <div style="text-align:center"><button class="reset${S.resetAsk?' arm':''}" data-act="reset">${S.resetAsk?`정말 지울까? 한 번 더 누르면 ${esc(k.name)}의 기록이 모두 지워져`:`${esc(k.name)}의 기록 지우기`}</button></div>`;
 }
@@ -2761,6 +2822,390 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
   kd(S.kid);save();return true}
 
 /* =====================================================================
+   13) 우리집 상점 · 쿠폰함 · 별 은행 — 별정원 화면 안에서 바로 (공용 팝업 대신)
+      · 데이터와 규칙은 챙김이·논술홈런·영단어 저금통과 같은 서버 기능(fShop, shopBuy, couponUse, orderCancel, bankOpen, bankBreak)이에요.
+        그래서 어느 앱에서 사도 같은 지갑·같은 쿠폰함이에요. 승인은 부모님이 다른 앱 부모 화면에서 해요.
+   ===================================================================== */
+const SH={d:null,busy:false,err:'',tab:'shop',cat:'',msg:null,arm:''};
+const SH_CAT={snack:['🍪','간식'],game:['🎮','게임'],family:['🏡','우리집 특권'],big:['🎡','큰 나들이'],theme:['🎨','테마'],gift:['🎁','선물']};
+const SH_ST={requested:'⏳ 부모님 승인 기다림',owned:'🎟️ 쓸 수 있어',useRequested:'⏳ 쓰기 확인 기다림',used:'✅ 썼어',declined:'↩️ 이번엔 안 돼',done:'✅',broken:'깼어'};
+const shMd=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[1]}/${+p[2]}`:''};
+function shLoad(){SH.busy=true;SH.err='';render();famApi('fShop').then(d=>{SH.d=d;SH.busy=false;GATE.stars=d.stars;render()})
+  .catch(e=>{SH.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}SH.err=e.message||'상점을 열지 못했어';render()})}
+function shOpen(){SH.back=S.scr==='sh'?SH.back:S.scr;SH.msg=null;SH.arm='';S.scr='sh';render();window.scrollTo(0,0);shLoad()}
+function shView(){const D=SH.d;
+  const top=`<div class="bar" style="--sc:#e0a100"><button class="back" data-act="shback">← 돌아가기</button><h2><span class="badge" style="width:50px;height:50px;font-size:24px;border-radius:14px;border-width:2px">🛒</span>우리집 상점</h2>${sndBtn()}<span class="pill homestar1" aria-label="우리집 별 ${D?D.stars:''}개">⭐ ${D?D.stars:'…'}</span></div>`;
+  if(!D)return top+`<section class="card"><p>${SH.err?`😢 ${esc(SH.err)}`:'상점 문을 여는 중…'}</p>${SH.err?'<div class="acts"><button class="main" data-act="shre">다시 해 보기</button></div>':''}</section>`;
+  const live=D.orders.filter(o=>['requested','owned','useRequested'].includes(o.status));
+  const tabs=[['shop','🛍️ 상품'],['coupon',`🎟️ 쿠폰함${live.length?' '+live.length:''}`],['bank','🏦 별 은행']];
+  const btn=(act,id,label,ask,cls)=>`<button class="${cls||''}${SH.arm===act+id?' arm':''}" data-act="${act}" data-v="${esc(id)}">${SH.arm===act+id?esc(ask):label}</button>`;
+  let body='';
+  if(SH.tab==='shop'){const cats=Object.keys(SH_CAT).filter(c=>D.shop.some(x=>x.category===c));if(!cats.includes(SH.cat))SH.cat=cats[0]||'';
+    body=`<div class="shcats">${cats.map(c=>`<button data-act="shcat" data-v="${c}" aria-pressed="${c===SH.cat}">${SH_CAT[c][0]} ${SH_CAT[c][1]}</button>`).join('')}</div>
+    <p class="wdsm">${SH.cat==='theme'?'테마는 챙김이 화면을 꾸며 줘. 부모님이 승인하면 바로 열려.':'사면 부모님이 승인해. 쿠폰은 토·일에 써.'}</p>
+    <div class="shgrid">${D.shop.filter(x=>x.category===SH.cat).map(x=>{const lack=x.cost-D.spendable,own=x.theme&&D.orders.some(o=>o.shopId===x.id&&o.status!=='declined');
+      return `<div class="card shitem"><div class="shem">${esc(x.emoji)}</div><b>${esc(x.title)}</b>${x.qty>1?`<small>${x.qty}장 묶음</small>`:''}<div class="shcost">⭐ ${x.cost}</div>
+      ${own?'<small>이미 샀어</small>':lack>0?`<button disabled>⭐ ${lack} 더 모으기</button>`:btn('shbuy',x.id,'사기',`⭐ ${x.cost} 사기?`,'main')}</div>`}).join('')||'<p>아직 상품이 없어.</p>'}</div>`}
+  else if(SH.tab==='coupon'){const past=D.orders.filter(o=>!live.includes(o));
+    body=`<section class="card">${live.length?live.map(o=>`<div class="rvrow"><span class="badge">${esc(o.emoji)}</span><span class="rvt"><b>${esc(o.title)}</b><small>${SH_ST[o.status]||esc(o.status)}${o.note?` · ${esc(o.note)}`:''}</small></span>
+      ${o.status==='owned'?(o.category==='theme'?'':D.weekend?btn('shuse',o.id,'쓰기','지금 쓸까?','main'):'<small>토·일에 써</small>'):btn('shcancel',o.id,'취소','정말 취소?')}</div>`).join(''):'<p>쿠폰이 아직 없어. 상품을 사면 여기 들어와.</p>'}</section>
+    ${past.length?`<h3>지난 쿠폰</h3><section class="card">${past.map(o=>`<div class="rvrow"><span class="badge">${esc(o.emoji)}</span><span class="rvt"><b>${esc(o.title)}</b><small>${SH_ST[o.status]||esc(o.status)} ${shMd(o.used||o.decided||o.date)}</small></span></div>`).join('')}</section>`:''}`}
+  else{const plans=D.bankPlans||{},full=D.savings.length>=(D.maxSavings||2);
+    body=`<p class="wdsm">별을 맡겨 두면 만기에 이자가 붙어. 중간에 깨면 원금 + 이자 조금만 돌려받아.</p>
+    ${D.savings.length?`<section class="card">${D.savings.map(v=>`<div class="rvrow"><span class="badge">🐷</span><span class="rvt"><b>${esc((plans[v.plan]||{}).name||'적금')} ⭐ ${v.amount}</b><small>${shMd(v.start)} → ${shMd(v.end)} 만기 · 만기 이자 ⭐ ${Math.round(v.amount*v.rate)}</small></span>${btn('shbreak',v.id,'깨기','정말 깨?')}</div>`).join('')}</section>`:''}
+    ${full?`<p>적금은 ${D.maxSavings||2}개까지 할 수 있어.</p>`:`<div class="subs">${Object.keys(plans).map(k=>{const p=plans[k];return `<section class="card shplan"><h3>${esc(p.name)}</h3><p>${p.weeks}주 · 이자 ${Math.round(p.rate*100)}% · ⭐ ${p.min}부터</p>
+      <div class="wdstep"><input type="number" inputmode="numeric" min="${p.min}" step="10" value="${p.min}" data-plan="${k}" aria-label="${esc(p.name)} 넣을 별"><button class="main" data-act="shsave" data-v="${k}"${D.spendable<p.min?' disabled':''}>넣기</button></div></section>`}).join('')}</div>`}`}
+  return top+`<section class="card shwallet"><b>⭐ ${D.stars}</b><span>지금 쓸 수 있는 별 <b>${D.spendable}</b> · 챙김이·논술홈런·영단어 저금통과 같은 지갑</span></section>
+  <div class="shtabs">${tabs.map(([k,n])=>`<button data-act="shtab" data-v="${k}" aria-pressed="${SH.tab===k}">${n}</button>`).join('')}</div>
+  ${SH.msg?`<p class="shmsg${SH.msg.err?' err':''}">${esc(SH.msg.text)}</p>`:''}${body}`;
+}
+function shDo(action,payload,okText){if(SH.busy)return;SH.busy=true;SH.msg=null;SH.arm='';
+  famApi(action,payload).then(()=>famApi('fShop')).then(d=>{SH.d=d;GATE.stars=d.stars;SH.busy=false;SH.msg={text:okText};sfx('badge');render()})
+  .catch(e=>{SH.busy=false;SH.msg={text:(e&&e.message)||'잠시 후 다시 해 줘',err:true};sfx('no');render()})}
+function shArm(key){if(SH.arm===key)return true;SH.arm=key;render();setTimeout(()=>{if(SH.arm===key){SH.arm='';if(S.scr==='sh')render()}},3000);return false}
+const SH_ACT={
+  shop:()=>shOpen(),
+  shback:()=>{const b=SH.back&&SH.back!=='sh'?SH.back:'kid';if(b==='kid'&&S.kid&&typeof ACT.kid==='function'){ACT.kid(S.kid);return}S.scr=b;render();window.scrollTo(0,0)},
+  shre:()=>shLoad(),
+  shtab:v=>{SH.tab=v;SH.msg=null;SH.arm='';sfx('tap');render()},
+  shcat:v=>{SH.cat=v;sfx('tap');render()},
+  shbuy:v=>{if(!shArm('shbuy'+v))return;const it=SH.d.shop.find(x=>x.id===v);shDo('shopBuy',{shopId:v},`${it?it.emoji+' '+it.title:''}: 부모님께 승인 요청을 보냈어`)},
+  shuse:v=>{if(!shArm('shuse'+v))return;shDo('couponUse',{orderId:v},'부모님께 쓰기 확인을 보냈어')},
+  shcancel:v=>{if(!shArm('shcancel'+v))return;shDo('orderCancel',{orderId:v},'취소했어')},
+  shbreak:v=>{if(!shArm('shbreak'+v))return;shDo('bankBreak',{savingId:v},'적금을 깼어')},
+  shsave:v=>{const inp=app.querySelector(`input[data-plan="${v}"]`);shDo('bankOpen',{plan:v,amount:Number(inp&&inp.value)||0},'🐷 적금에 넣었어')},
+};
+
+/* =====================================================================
+   12) 논술 (생각 정원) — 별정원 화면으로 새로 만든 논술홈런
+      · 기능은 원래 논술홈런과 같아요: 오늘의 주제 3장 고르기, 단계별 칸에 쓰기, 코치에게 보내기(체크·힌트·칭찬),
+        고쳐 쓰기 2번, 끝내기(부모님 인정 대기), 부모님 댓글 읽고 답장하기. 점수 계산은 서버가 해요.
+      · 쓰던 글은 이 기기에 저장돼서 나갔다 와도 이어 쓸 수 있어요.
+   ===================================================================== */
+const NW={d:null,busy:false,err:'',cards:null,reroll:1,W:null,fix:null,cel:null};
+const NW_COLOR='#e0567a';
+const NW_LV=[null,
+  {lv:1,icon:'⚾',name:'첫 타석',desc:'한 문장으로 내 생각 말하기',min:10,max:40,parts:[{key:'feel',label:'내 생각 한 문장',ph:'나는 ○○가 좋다. / 나는 ○○가 싫다.',help:'좋아, 싫어 중 하나를 골라 한 문장으로! 말로 해도 돼 🎤'}]},
+  {lv:2,icon:'🏃',name:'출루',desc:'내 생각 + 왜냐하면',min:30,max:80,parts:[{key:'claim',label:'내 생각',ph:'나는 ~라고 생각한다.',help:'내 생각을 한 문장으로'},{key:'because',label:'왜냐하면',ph:'왜냐하면 ~하기 때문이다.',help:'"왜냐하면"으로 시작해 보기'}]},
+  {lv:3,icon:'🔨',name:'안타',desc:'주장·이유·예시 세 문장',min:60,max:150,parts:[{key:'claim',label:'주장',ph:'나는 ~라고 생각한다.',help:'내 생각을 분명하게'},{key:'reason',label:'이유',ph:'왜냐하면 ~하기 때문이다.',help:'왜 그렇게 생각하는지'},{key:'example',label:'예시',ph:'예를 들어 ~',help:'실제 있었던 일이나 본 장면'}]},
+  {lv:4,icon:'✌️',name:'2루타',desc:'다섯 문장: 이유 두 개 + 마무리',min:150,max:250,parts:[{key:'claim',label:'주장',ph:'나는 ~라고 생각한다.',help:''},{key:'reason',label:'이유 1',ph:'첫째, ~',help:''},{key:'reason2',label:'이유 2',ph:'둘째, ~',help:''},{key:'example',label:'예시',ph:'예를 들어 ~',help:''},{key:'wrap',label:'마무리',ph:'그러므로 ~',help:'주장을 한 번 더'}]},
+  {lv:5,icon:'🛡️',name:'3루타',desc:'반대 의견까지 막아 내기',min:250,max:400,parts:[{key:'claim',label:'주장',ph:'나는 ~라고 생각한다.',help:''},{key:'reason',label:'이유',ph:'왜냐하면 ~',help:''},{key:'example',label:'예시',ph:'예를 들어 ~',help:''},{key:'counter',label:'반론 막기',ph:'물론 ~라는 의견도 있지만, ~',help:'반대쪽 생각을 인정하고 다시 내 주장으로'},{key:'wrap',label:'마무리',ph:'그러므로 ~',help:''}]},
+  {lv:6,icon:'🏆',name:'홈런',desc:'서론·본론·결론 3문단',min:400,max:600,parts:[{key:'intro',label:'서론',ph:'문제를 소개하고 내 주장 밝히기',help:'',big:true},{key:'body',label:'본론',ph:'이유와 예시, 반론 막기',help:'',big:true},{key:'conclusion',label:'결론',ph:'정리하고 한 번 더 강조',help:'',big:true}]}];
+const NW_CAT={baseball:['⚾','야구'],movie:['🎬','영화'],food:['🍜','맛있는 음식'],badminton:['🏸','배드민턴'],soccer:['⚽','축구'],jumprope:['🪢','줄넘기'],song:['🎤','노래'],swimming:['🏊','수영'],icecream:['🍦','아이스크림'],chocolate:['🍫','초콜릿'],school:['🏫','학교생활'],society:['🌏','세상']};
+const NW_STATE={pending:'📮 부모님 확인 기다림',done:'✅ 인정받았어',rejected:'↩️ 다시 써 보자',writing:'✏️ 쓰는 중'};
+const thLv=n=>NW_LV[Math.max(1,Math.min(6,+n||1))];
+const thMe=()=>NW.d&&(NW.d.profiles||[])[0];
+const thTopic=id=>((NW.d&&NW.d.topics)||[]).find(t=>t.id===id);
+const thKey=()=>'starStudyRoom.th.'+S.kid;
+function thSaveW(){try{if(NW.W)localStorage.setItem(thKey(),JSON.stringify(Object.assign({},NW.W,{loading:false})));else localStorage.removeItem(thKey())}catch(e){}}
+function thLoadW(){try{return JSON.parse(localStorage.getItem(thKey())||'null')}catch(e){return null}}
+function thLoad(force){if(NW.busy)return;if(NW.d&&!force&&thMe()&&thMe().id===S.kid)return;
+  NW.busy=true;NW.err='';render();
+  famApi('wBoot').then(d=>{NW.d=d;NW.busy=false;rvCache.non={at:Date.now(),d};nonOkCheck(S.kid,d);const p=thMe();
+    if(!NW.cards||NW.cardsFor!==S.kid){NW.cards=thDraw(p);NW.cardsFor=S.kid;NW.reroll=1}
+    const w=thLoadW();if(!NW.W&&w&&w.topicId&&p&&w.level===p.writingLevel)NW.W=w;if(typeof p.points==='number')GATE.stars=p.points;if(NW.after){const f=NW.after;NW.after=null;f();return}render()})
+  .catch(e=>{NW.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}NW.err=e.message||'불러오지 못했어요';render()})}
+function thDraw(p){if(!p)return [];const d=NW.d,td=dk(addDays(new Date(),-14));
+  const recent=new Set((d.writings||[]).filter(w=>w.profileId===p.id&&w.date>=td).map(w=>w.topicId));
+  const ok=t=>p.writingLevel>=t.minLv&&p.writingLevel<=t.maxLv&&(!t.forProfiles||t.forProfiles.split(',').includes(p.id));
+  let pool=(d.topics||[]).filter(t=>ok(t)&&!recent.has(t.id));if(pool.length<3)pool=(d.topics||[]).filter(ok);
+  const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const mine=sh(pool.filter(t=>(p.interests||[]).includes(t.cat))),wide=sh(pool.filter(t=>(p.wide||[]).includes(t.cat)));
+  const pick=(p.wide||[]).length?[...mine.slice(0,2),...wide.slice(0,1)]:mine.slice(0,3);const rest=sh(pool.filter(t=>!pick.includes(t)));
+  while(pick.length<3&&rest.length)pick.push(rest.shift());return pick.map(t=>t.id)}
+const thLen=W=>Object.values(W.parts||{}).reduce((n,v)=>n+String(v||'').length,0);
+function thBar(back,title){return `<div class="bar" style="--sc:${NW_COLOR}"><button class="back" data-act="${back[0]}"${back[0]==='kid'?` data-v="${S.kid}"`:''}>${back[1]}</button><h2><span class="badge" style="width:50px;height:50px;font-size:24px;border-radius:14px;border-width:2px">✏️</span>${title}</h2>${sndBtn()}${homeStarBtn()}</div>`}
+/* ---------- 논술 첫 화면 ---------- */
+function thView(){const d=NW.d,p=thMe();
+  if(!d||!p)return thBar(['kid','← 과목 고르기'],'생각 정원')+`<section class="card"><p>${NW.err?`😢 ${esc(NW.err)}`:'생각 정원을 여는 중…'}</p>${NW.err?'<div class="acts"><button class="main" data-act="threload">다시 해 보기</button></div>':''}</section>`;
+  const L=thLv(p.writingLevel),mine=(d.writings||[]).filter(w=>w.profileId===p.id).sort((a,b)=>a.date<b.date?1:-1),today=mine.filter(w=>w.date===dk()).length;
+  const mon=dk(addDays(new Date(),-((new Date().getDay()+6)%7))),week=mine.filter(w=>w.date>=mon&&w.state!=='rejected').length,goal=p.goal||4;
+  const cel=NW.cel?`<section class="card res" style="--sc:${NW_COLOR}"><div class="gs">⚾<span>안타!</span></div><h2>오늘 ${NW.cel.todayCount}번째 글 완료!</h2>
+    <p>📮 부모님께 보냈어. 부모님이 인정하면 ⭐ 별과 누적 1편이 올라가${NW.cel.revised?' (고쳐 쓰기 보너스도!)':''}.</p>${NW.cel.xp?`<p class="wdxp">정원 친구 경험치 +${NW.cel.xp}</p>`:''}<p>${NW.cel.todayCount>=NW.cel.max?`오늘은 ${NW.cel.max}편 다 썼어. 내일 또 만나!`:`오늘 ${NW.cel.max-NW.cel.todayCount}편 더 쓸 수 있어.`}</p><div class="acts"><button class="main" data-act="thcelx">좋아!</button></div></section>`:'';
+  if(p.status==='paused'||p.status==='off')return thBar(['kid','← 과목 고르기'],'생각 정원')+`<section class="card"><h3>✏️ 생각 정원이 아직 쉬는 중이야</h3><p>부모님이 논술홈런 부모 화면에서 켜 주면 여기서 바로 쓸 수 있어.</p></section>`;
+  const cmts=mine.filter(w=>w.comment&&(w.comment.praise||w.comment.question));
+  return thBar(['kid','← 과목 고르기'],'생각 정원')+cel+`
+  <div class="dash">
+    <section class="card"><h3>${L.icon} Lv.${L.lv} ${esc(L.name)}</h3><p>${esc(L.desc)} · 목표 ${L.min}~${L.max}자</p>
+      <p>오늘 쓴 글 <b>${today}</b>편 · 이번 주 <b>${week}</b> / ${goal}편</p><span class="xpbar" aria-hidden="true"><i style="width:${Math.min(100,Math.round(week/goal*100))}%"></i></span></section>
+    ${NW.W?`<section class="card"><h3>✏️ 쓰던 글이 있어</h3><p>${esc((thTopic(NW.W.topicId)||{}).q||'')}</p><button class="wide main" data-act="thresume">이어 쓰기</button></section>`:''}
+  </div>
+  <h2 class="h2">오늘의 주제 고르기</h2>
+  <div class="subs">${(NW.cards||[]).map(id=>{const t=thTopic(id);if(!t)return '';const c=NW_CAT[t.cat]||['💭','생각'];
+    return `<button class="subc" data-act="thstart" data-v="${esc(t.id)}" style="--sc:${NW_COLOR}"><span class="badge">${c[0]}</span><b>${esc(t.q)}</b><small>${esc(c[1])}</small><span class="meta"><span>이 주제로 쓰기 ▶</span></span></button>`}).join('')}</div>
+  ${NW.reroll>0?'<div class="acts"><button data-act="threroll">🔄 다른 주제 보기 (1번)</button></div>':''}
+  ${cmts.length?`<h2 class="h2">💌 부모님 댓글</h2>${cmts.slice(0,5).map(w=>`<section class="card thcm"><p class="wdsm">${esc(w.date.slice(5).replace('-','/'))} · ${esc(w.topicText||(thTopic(w.topicId)||{}).q||'')}</p>
+    ${w.comment.praise?`<p>👍 ${esc(w.comment.praise)}</p>`:''}${w.comment.question?`<p>❓ ${esc(w.comment.question)}</p>${w.comment.reply?`<p class="threp">↪ 내 답: ${esc(w.comment.reply)}</p>`:`<textarea id="thR_${esc(w.id)}" rows="2" placeholder="답장 쓰기"></textarea><div class="acts"><button class="main" data-act="threply" data-v="${esc(w.id)}">답장 보내기</button></div>`}`:''}</section>`).join('')}`:''}
+  <h2 class="h2">내가 쓴 글</h2><section class="card">${mine.length?mine.slice(0,10).map(w=>`<div class="rvrow"><span class="badge">${(NW_CAT[(thTopic(w.topicId)||{}).cat]||['✏️'])[0]}</span><span class="rvt"><b>${esc(w.topicText||(thTopic(w.topicId)||{}).q||'')}</b><small>${esc(w.date.slice(5).replace('-','/'))} · ${NW_STATE[w.state]||esc(w.state)}${w.rejectReason?` · ${esc(w.rejectReason)}`:''}</small></span></div>`).join(''):'<p>아직 쓴 글이 없어. 첫 글을 써 볼까?</p>'}</section>`;
+}
+/* ---------- 쓰기 ---------- */
+function thStart(topicId,fix){const p=thMe();if(!p)return;NW.W={writingId:'',topicId,level:p.writingLevel,parts:{},drafts:[],step:'edit',loading:false,fix:fix||null};thSaveW();S.scr='thw';render();window.scrollTo(0,0)}
+function thWriteView(){const W=NW.W;if(!W||!NW.d){S.scr='th';return thView()}
+  const t=thTopic(W.topicId)||{q:''},L=thLv(W.level),last=W.drafts[W.drafts.length-1],locked=W.step==='coach',total=thLen(W),pct=Math.min(100,Math.round(total/L.min*100));
+  const fields=L.parts.map(pt=>{const has=last&&pt.key in last.checks,ok=has&&last.checks[pt.key];
+    return `<label class="thpart"><span class="thph"><b>${esc(pt.label)}</b>${has?`<span>${ok?'✅':'⬜'}</span>`:''}<small>${esc(pt.help)}</small></span>
+      <textarea class="thpaper${pt.big?' big':''}" data-part="${pt.key}" placeholder="${esc(pt.ph)}" rows="${pt.big?6:2}"${locked?' readonly':''}>${esc(W.parts[pt.key]||'')}</textarea></label>`}).join('');
+  const coach=W.loading?'<section class="card thcoach"><p>🧢 코치가 글을 읽고 있어…</p></section>':locked&&last?`<section class="card thcoach good" aria-live="polite"><h3>🧢 코치의 한마디</h3>
+    <ul class="thck">${Object.keys(last.checks).map(k=>{const pt=L.parts.find(x=>x.key===k),ok=last.checks[k];return `<li>${ok?'✅':'⬜'} ${esc(pt?pt.label:k)} ${ok?'좋아':'조금 부족해'}</li>`}).join('')}</ul>
+    ${(last.hints||[]).map(h=>`<p>💡 ${esc(h)}</p>`).join('')}<p>👍 ${esc(last.praise||'')}</p><p class="wdsm">코치는 고쳐 주지 않아. 힌트를 보고 직접 고치면 보너스!</p>
+    <div class="acts">${W.drafts.length<3?'<button class="main" data-act="threwrite">✏️ 고쳐 쓰기</button>':''}<button${W.drafts.length<3?'':' class="main"'} data-act="thfinish">이대로 끝내기</button></div></section>`:'';
+  return thBar(['thleave','← 저장하고 나가기'],`Lv.${L.lv} ${esc(L.name)}`)+`<div style="--sc:${NW_COLOR}">
+  <section class="card qbox"><div class="qk">${(NW_CAT[t.cat]||['💭','생각']).join(' ')}${W.drafts.length?` · ${W.drafts.length}번째 판 · 고쳐 쓰기 ${Math.max(0,3-W.drafts.length)}번 남음`:''}</div><h2 class="thq">${esc(t.q)}</h2>
+    ${W.fix?`<p class="tip">🔁 다시 볼 칸: ${esc(W.fix.miss.join(', '))}${W.fix.hint?` · 💡 ${esc(W.fix.hint)}`:''}</p>`:''}${W.level===1?'<p class="tip">🎤 손이 아프면 키보드의 마이크 버튼을 누르고 말해도 돼.</p>':''}</section>
+  <section class="card">${fields}<div class="thcount" id="thCount"><span>${total}자</span><span class="xpbar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>목표 ${L.min}~${L.max}자</small></div></section>
+  ${coach}${!locked&&!W.loading?`<button class="wide main" data-act="thsend">${W.drafts.length?'고친 글 코치에게 보내기':'코치에게 보내기'} ⚾</button>`:''}</div>`;
+}
+app.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.part||!NW.W||S.scr!=='thw')return;NW.W.parts[t.dataset.part]=t.value;thSaveW();
+  const L=thLv(NW.W.level),total=thLen(NW.W),b=document.getElementById('thCount');if(b){b.querySelector('span').textContent=total+'자';b.querySelector('i').style.width=Math.min(100,Math.round(total/L.min*100))+'%'}});
+const NW_ACT={
+  th:()=>{S.scr='th';render();window.scrollTo(0,0);thLoad()},
+  threload:()=>thLoad(true),
+  thstart:v=>{sfx('tap');thStart(v)},
+  thresume:()=>{S.scr='thw';render();window.scrollTo(0,0)},
+  threroll:()=>{if(NW.reroll<=0)return;NW.reroll--;NW.cards=thDraw(thMe());sfx('hint');render()},
+  thleave:()=>{thSaveW();S.scr='th';render();toast2('쓰던 글을 저장했어. 이어 쓰기로 돌아올 수 있어')},
+  thsend:()=>{const W=NW.W,L=thLv(W.level);if(thLen(W)<Math.ceil(L.min/2)){toast2(`조금만 더 써 볼까? ${Math.ceil(L.min/2)}자는 있어야 코치가 읽을 수 있어`);return}if(W.loading)return;
+    W.loading=true;render();famApi('wSubmitDraft',{writingId:W.writingId,topicId:W.topicId,parts:W.parts}).then(r=>{const first=!W.writingId;W.writingId=r.writingId;W.drafts.push(r.draft);W.step='coach';W.loading=false;thSaveW();sfx('hint');
+      gainXP(S.kid,first?XP_NON.draft:XP_NON.fix,first?COIN_NON:0,first?'논술':'고쳐 쓰기','nw');if(r.draft.aiStatus==='fallback')toast2('AI 코치가 쉬는 중이라 기본 코치가 봤어');render()})
+    .catch(e=>{W.loading=false;sfx('no');toast2(e.message||'보내지 못했어');render()})},
+  threwrite:()=>{NW.W.step='edit';thSaveW();render();const t=document.querySelector('.thpaper');if(t)t.focus()},
+  thfinish:()=>{const W=NW.W;famApi('wFinish',{writingId:W.writingId}).then(g=>{NW.W=null;thSaveW();gainXP(S.kid,XP_NON.finish,0,'논술 마무리','nw');NW.cel=Object.assign({xp:XP_NON.finish},g);
+      sfx('stamp');setTimeout(()=>sfx('end'),450);S.scr='th';thLoad(true);window.scrollTo(0,0)})
+    .catch(e=>{sfx('no');toast2(e.message||'보내지 못했어')})},
+  thcelx:()=>{NW.cel=null;render()},
+  threply:v=>{const el=document.getElementById('thR_'+v),txt=el?el.value.trim():'';if(!txt){toast2('답장을 써 줘');return}
+    famApi('wReply',{writingId:v,text:txt}).then(()=>{sfx('badge');toast2('💌 답장을 보냈어');thLoad(true)}).catch(e=>{sfx('no');toast2(e.message||'보내지 못했어')})},
+};
+
+/* =====================================================================
+   11) 영단어 (단어 저금) — 별정원 화면으로 새로 만든 영단어 저금통
+      · 기능은 원래 영단어 저금통과 같아요: 오늘 저금(새 단어 + 복습), 반복 연습, 오답 복습, 모의 시험,
+        쓰기 연습, 단어 창고, 코인 환전. 계산(저금 단계·코인)은 모두 서버가 해요(원래 앱과 같은 서버 기능).
+      · 그래서 원래 영단어 저금통에서 열어도 같은 기록이에요.
+      · 맞히면 정원 친구 경험치도 올라요(아래 gainXP).
+   ===================================================================== */
+const WD={d:null,busy:false,err:'',ses:null,pad:null,st:null,add:null,ex:1};
+const wdNorm=s=>String(s||'').toLowerCase().replace(/[\s.'’-]/g,'');
+const wdShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wdId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const WD_COLOR='#7a5cff';
+function wdActive(){const d=WD.d;if(!d)return [];const a={};(d.decks||[]).forEach(x=>{if(x.status==='active')a[x.id]=1});return (d.words||[]).filter(w=>a[w.deckId])}
+function wdPlan(){const d=WD.d,ws=wdActive(),S=d.settings;
+  const nw=ws.filter(w=>w.box===0).slice(0,S.newMax);
+  const rv=ws.filter(w=>w.box>0&&!w.grad&&w.due&&w.due<=d.today).sort((a,b)=>(b.note-a.note)||(a.due<b.due?-1:1)).slice(0,S.dailyMax);
+  return {nw,rv}}
+function wdLatestDeck(){return ((WD.d&&WD.d.decks)||[]).filter(x=>x.status==='active').sort((a,b)=>(a.lesson||a.created)<(b.lesson||b.created)?1:-1)[0]}
+function wdCoin(){const d=WD.d;return Math.max(0,((d&&d.coins&&d.coins.balance)||0)-(WD.ses?WD.ses.spent:0))}
+function wdPassLeft(){const d=WD.d;return d.rule.passMax-d.today_.pass-(WD.ses?WD.ses.passUsed:0)}
+/* 서버에서 받기 */
+function wdLoad(force){
+  if(WD.busy)return;if(WD.d&&!force&&WD.d.me&&WD.d.me.id===S.kid&&WD.d.today===dk())return;
+  WD.busy=true;WD.err='';render();
+  famApi('eBoot').then(d=>{WD.d=d;WD.busy=false;rvCache.eng={at:Date.now(),d};if(typeof d.me.stars==='number')GATE.stars=d.me.stars;render()})
+  .catch(e=>{WD.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}WD.err=e.message||'불러오지 못했어요';render()});
+}
+function wdBar(back,title){return `<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="${back[0]}"${back[2]||back[0]==='kid'?` data-v="${back[2]||S.kid}"`:''}>${back[1]}</button><h2><span class="badge" style="width:50px;height:50px;font-size:24px;border-radius:14px;border-width:2px">🐷</span>${title}</h2>${sndBtn()}<span class="pill" aria-label="코인 ${wdCoin()}개">🪙${wdCoin()}</span>${homeStarBtn()}</div>`}
+/* ---------- 영단어 첫 화면 ---------- */
+function wdView(){
+  const d=WD.d;
+  if(!d)return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><p>${WD.err?`😢 ${esc(WD.err)}`:'단어 저금통을 여는 중…'}</p>${WD.err?'<div class="acts"><button class="main" data-act="wdreload">다시 해 보기</button></div>':''}</section>`;
+  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note&&!w.writeNeeded).length,wn=ws.filter(w=>w.writeNeeded),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
+  if(S2.status!=='active')return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><h3>🐷 단어 저금통이 아직 쉬는 중이야</h3><p>부모님이 영단어 저금통 부모 화면에서 켜 주면 여기서 바로 시작할 수 있어.</p></section>`;
+  const todo=p.nw.length+p.rv.length;
+  return wdBar(['kid','← 과목 고르기'],'단어 저금')+`
+  <div class="dash">
+    <section class="card wdtoday"><h3>${T.daily?'✔ 오늘 저금 끝!':'오늘의 저금'}</h3>
+      <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
+      ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:`<p>${T.daily?'오늘 분량을 다 했어. 내일 또 만나!':'오늘은 저금할 단어가 없어. 단어 창고에서 골라 봐!'}</p>`}</section>
+    <section class="card"><h3>🪙 코인 ${d.coins.balance}개</h3><p class="wdsm">오늘 받은 코인 ${T.coins||0} / ${d.rule.capDay} · 이번 주 ${d.coins.week}</p>
+      ${X.mode==='shop'?`<div class="wdex"><p>🪙${X.unit} → ⭐${X.stars} 바꾸기 <small>(오늘 ⭐${X.dayUsed}/${X.dayMax} · 이번 주 ⭐${X.weekUsed}/${X.weekMax})</small></p>
+      ${X.maxUnits>0?`<div class="wdstep"><button data-act="wdexs" data-v="-1" aria-label="줄이기">−</button><b>🪙${Math.min(WD.ex,X.maxUnits)*X.unit} → ⭐${Math.min(WD.ex,X.maxUnits)*X.stars}</b><button data-act="wdexs" data-v="1" aria-label="늘리기">+</button></div><button class="main" data-act="wdexgo">바꾸기</button>`:`<p class="wdsm">${X.coins<X.unit?`🪙${X.unit}개를 모으면 바꿀 수 있어.`:'오늘은 더 못 바꿔. 코인은 그대로 있어!'}</p>`}</div>`:''}</section>
+  </div>
+  <h2 class="h2">더 해 보기</h2>
+  <div class="subs">
+    <button class="subc" data-act="wdgo" data-v="repeat" style="--sc:#2f9e4f"><span class="badge">🔁</span><b>반복 연습</b><small>저금한 단어 10개 다시 · 오늘 ${T.repeat}번 했어</small><span class="meta"><span>하루 2번까지 코인을 받아</span></span></button>
+    <button class="subc" data-act="wdgo" data-v="wrong" style="--sc:#e8517a"><span class="badge">📕</span><b>오답 복습</b><small>틀린 단어 ${noteN}개 · 오늘 ${T.wrong}번 했어</small><span class="meta"><span>서로 다른 날 ${d.rule.overNeed}번 맞히면 오답 극복!</span></span></button>
+    <button class="subc" data-act="wdgo" data-v="test" style="--sc:#1677c9"><span class="badge">📝</span><b>모의 시험</b><small>${deck?esc(deck.title):'단어장이 없어'}</small><span class="meta"><span>90점 넘으면 코인 보너스</span></span></button>
+    <button class="subc" data-act="wdstore" style="--sc:#e0a100"><span class="badge">📚</span><b>단어 창고</b><small>학년·주제별 단어를 골라 저금</small><span class="meta"><span>골라 담으면 바로 오늘 저금에 들어가</span></span></button>
+    ${S2.canAdd?`<button class="subc" data-act="wdadd" style="--sc:#7a5cff"><span class="badge">✍️</span><b>단어 넣기</b><small>학교·학원 단어장 넣기</small><span class="meta"><span>부모님이 확인하면 저금 시작</span></span></button>`:''}
+  </div>
+  ${wn.length?`<h2 class="h2">✏️ 써 보기 (${wn.length})</h2><section class="card"><p class="wdsm">틀린 단어는 손으로 써 봐야 오답 복습에 들어가. 쓰면 코인도 받아.</p><div class="wdchips">${wn.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}">✏️ ${esc(w.word)}</button>`).join('')}</div></section>`:''}`;
+}
+/* ---------- 공부 한 판 ---------- */
+function wdQ(w,kind){const mode=WD.d.settings.quizMode;let type;
+  if(mode==='listen')type='listen';else if(kind==='test'||kind==='wrong'||w.box>=2)type=mode==='hint'?'hint':'spell';else type='choice';
+  let opts=[];if(type==='choice'||type==='listen'){const pool=wdShuf(wdActive().filter(x=>x.id!==w.id&&x.meaning!==w.meaning)).slice(0,3);opts=wdShuf([w,...pool]).map(x=>({id:x.id,text:x.meaning,emoji:x.emoji}))}
+  return {w,type,opts,passed:false}}
+function wdStart(kind,ids,round){
+  const ws0=wdActive();let cards=[],ws=[],testKey='';
+  if(ids)ws=ids.map(id=>ws0.find(w=>w.id===id)).filter(Boolean);
+  else if(kind==='daily'){const p=wdPlan();cards=p.nw;ws=wdShuf([...p.nw,...p.rv])}
+  else if(kind==='repeat'){const sv=ws0.filter(w=>w.box>0);ws=wdShuf(wdShuf(sv.filter(w=>w.note)).concat(wdShuf(sv.filter(w=>!w.note))).slice(0,10))}
+  else if(kind==='wrong'){ws=wdShuf(ws0.filter(w=>w.note&&!w.writeNeeded)).slice(0,15);if(!ws.length){toast2('✏️ 쓰기를 먼저 끝낸 오답 단어만 복습할 수 있어');return}}
+  else if(kind==='test'){const dd=wdLatestDeck();if(!dd){toast2('시험 볼 단어장이 없어');return}ws=wdShuf(ws0.filter(w=>w.deckId===dd.id)).slice(0,20)}
+  if(kind==='test'){const dd=wdLatestDeck();testKey=(WD.ses&&WD.ses.testKey)||`${dd?dd.id:'x'}|${WD.d.today}`}
+  if(!ws.length){toast2('지금은 풀 단어가 없어');return}
+  WD.ses={id:wdId(),kind,round:round||0,testKey,cards,ci:0,flip:false,phase:cards.length?'cards':'quiz',qs:ws.map(w=>wdQ(w,kind)),qi:0,ans:null,hints:0,log:[],o:{right:0,hint:0,wrong:0,unknown:0,pass:0},spent:0,passUsed:0,at:Date.now(),res:null};
+  S.scr='wdq';render();window.scrollTo(0,0);
+  const q=WD.ses.qs[0];if(WD.ses.phase==='quiz'&&q.type==='listen')setTimeout(()=>speak(q.w.word),300);
+}
+function wdAnswer(out,extra){const s=WD.ses;if(!s||s.ans)return;const q=s.qs[s.qi];
+  if(q.passed&&(out==='right'||out==='hint'))out='passRight';
+  s.ans=Object.assign({out},extra);s.log.push({wordId:q.w.id,result:out,hints:s.hints,given:(extra&&extra.given)||''});
+  const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
+  if(out==='pass'){s.passUsed++;s.qs.push(Object.assign({},q,{passed:true}))}
+  sfx({right:'first',hint:'ok',passRight:'ok',wrong:'no',unknown:'no',pass:'hint'}[out]||'tap');
+  if(out==='right'||out==='hint'||out==='passRight')speak(q.w.word);
+  render();
+}
+async function wdFinish(complete){const s=WD.ses;if(!s.log.length){WD.ses=null;S.scr='wd';render();return}
+  s.phase='send';render();
+  const payload={sessionId:s.id,kind:s.kind,round:s.round,testKey:s.testKey,complete:!!complete,minutes:Math.round((Date.now()-s.at)/60000),answers:s.log};
+  try{const r=await famApi('eSubmit',payload);['words','coins','today_','sessions'].forEach(k=>{if(r[k]!==undefined)WD.d[k]=r[k]});s.res=r;s.spent=0;s.passUsed=0;
+    let xp=0;s.log.forEach(x=>{if(x.result==='right')xp+=XP_ENG.right;else if(x.result==='hint'||x.result==='passRight')xp+=XP_ENG.hint});
+    xp+=((r.overs&&r.overs.length)||0)*XP_ENG.over;if(complete)xp+=XP_ENG.done;s.xp=xp;
+    if(xp>0)gainXP(S.kid,xp,complete&&s.kind==='daily'?COIN_ENG_DONE:0,'영단어','ew');
+    famApi('eBoot').then(d=>{WD.d=d;rvCache.eng={at:Date.now(),d};if(S.scr==='wd')render()}).catch(()=>{});
+  }catch(e){if(e&&e.code==='AUTH'){doorErr(e);return}s.res={err:e.message||'보내지 못했어요',o:s.o}}
+  s.phase='done';render();window.scrollTo(0,0);
+  if(s.res&&!s.res.err){sfx('end');if(s.res.overs&&s.res.overs.length)setTimeout(()=>sfx('badge'),650);else if(s.log.length>=5&&!s.o.wrong&&!s.o.unknown)setTimeout(()=>sfx('combo'),650)}
+}
+const WD_KIND={daily:'오늘 저금',repeat:'반복 연습',wrong:'오답 복습',test:'모의 시험'};
+function wdQView(){const s=WD.ses;if(!s||!WD.d){S.scr='wd';return wdView()}
+  const top=`<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdquit">← 그만하기</button><h2>🐷 ${WD_KIND[s.kind]}${s.round?` · 재시험 ${s.round}차`:''}</h2>${sndBtn()}<span class="pill">🪙${wdCoin()}</span></div>`;
+  if(s.phase==='send')return top+`<section class="card qbox"><p>저금통에 넣는 중…</p></section>`;
+  if(s.phase==='done'){const r=s.res||{},o=r.o||s.o,miss=s.log.filter(x=>x.result==='wrong'||x.result==='unknown').length;
+    return top+`<div class="card res" style="--sc:${WD_COLOR}">${r.err?`<h2>😢 ${esc(r.err)}</h2><p>인터넷을 확인하고 다시 보내 줘.</p><div class="acts"><button class="main" data-act="wdresend">다시 보내기</button></div>`:`
+      <div class="gs">🪙<span>+${r.earned||0}</span></div><h2>${!o.wrong&&!o.unknown?'모두 맞혔어!':'끝까지 했어, 멋져!'}</h2>
+      <p>⭕ ${o.right} · 💡 ${o.hint} · ❌ ${o.wrong+o.unknown}${o.pass?` · ⏭ ${o.pass}`:''}</p>
+      ${s.xp?`<p class="wdxp">정원 친구 경험치 +${s.xp}</p>`:''}
+      ${(r.overs||[]).length?`<div class="newb"><span class="em">🏅</span><p>오답 극복 ${r.overs.length}개! 이제 오답 노트에서 빠져.</p></div>`:''}
+      ${(r.got||[]).length?`<ul class="wdgot">${r.got.map(g=>`<li>${esc(g.memo)} <b>${g.amount>0?'+':''}${g.amount}</b></li>`).join('')}</ul>`:''}
+      ${r.chaenggim?'<p>✔ 챙김이 「영어 단어」 할 일도 끝났어!</p>':''}
+      <div class="acts">${s.kind==='test'&&miss&&s.round<WD.d.rule.retestMax?`<button data-act="wdretest">틀린 것 재시험 (${miss})</button>`:''}<button class="main" data-act="wdend">다 했어 ▶</button></div>`}</div>`}
+  if(s.phase==='cards'){const w=s.cards[s.ci];
+    return top+`<div class="prog">${s.cards.map((_,j)=>`<i class="${j<s.ci?'on':j===s.ci?'now':''}"></i>`).join('')}</div>
+    <section class="card qbox wdcard"><div class="qk">새 단어 ${s.ci+1} / ${s.cards.length} · 먼저 눈으로 익혀요</div>
+      <button class="wdflip" data-act="wdflip">${s.flip?`<span class="wdemo">${esc(w.emoji||'')}</span><b class="wdword">${esc(w.word)}</b><span class="wdmean">${esc(w.meaning)}</span>${w.ex?`<span class="wdexm">${esc(w.ex)}</span>`:''}`:`<span class="wdemo">${esc(w.emoji||'🃏')}</span><b class="wdword">${esc(w.word)}</b><small>눌러서 뜻 보기</small>`}</button>
+      <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button>${s.ci?'<button data-act="wdprev">◀ 앞</button>':''}<button class="main" data-act="wdnextc">${s.ci+1<s.cards.length?'다음 ▶':'문제 풀기 ▶'}</button></div></section>`}
+  const q=s.qs[s.qi],w=q.w,A=s.ans,ok=A&&(A.out==='right'||A.out==='hint'||A.out==='passRight');
+  let area='';
+  if(q.type==='choice'||q.type==='listen'){area=`<div class="opts">${q.opts.map((o,i)=>{const cls=A?(o.id===w.id?' ok':A.pick===i?' x':' x'):'';return `<button class="opt${cls}" data-act="wdpick" data-v="${i}"${A?' disabled':''}><span class="n">${i+1}</span>${o.emoji?`<span class="emo">${esc(o.emoji)}</span> `:''}${esc(o.text)}</button>`}).join('')}</div>`}
+  else{const L=w.word.replace(/ /g,''),hn=Math.max(0,Math.min(3,L.length-(q.type==='hint'?1:0)-1)),show=q.type==='hint'?1+s.hints:s.hints,mask=w.word.split('').map((c,i)=>c===' '?' ':i<show?c:'_').join('');
+    const cost=WD.d.rule.hintCost[s.hints+1]||0;
+    area=A?'':`<div class="wdspell"><p class="wdmask" aria-label="힌트">${esc(mask)}</p><input id="wdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써 봐" aria-label="영어 단어 쓰기"><div class="acts"><button class="main" data-act="wdspell">확인</button></div>
+      <div class="tools">${s.hints<hn?`<button data-act="wdhint">💡 한 글자 보기${cost?` 🪙${cost}`:' (무료)'}</button>`:''}<button data-act="wdunk">모르겠어</button>${wdPassLeft()>0&&!q.passed?`<button data-act="wdpass">⏭ 패스 (${wdPassLeft()})</button>`:''}</div></div>`}
+  const fb=A?`<div class="${ok?'good':'fb'}">${ok?`<div class="gs">🪙</div><div class="j">${A.out==='right'?'딩동댕! 한 번에!':'맞았어!'}</div>`:A.out==='pass'?'<b class="t">⏭ 나중에 다시 나와</b>':`<b class="t">${A.out==='unknown'?'괜찮아, 이번에 외우자':'아쉬워!'}</b>`}
+    <div class="ex"><b>${esc(w.word)}</b> = ${esc(w.meaning)}${A.given&&!ok?` · 내가 쓴 답: ${esc(A.given)}`:''}</div>
+    <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button><button class="main" data-act="wdnextq">${s.qi+1<s.qs.length?'다음 ▶':'다 풀었어! ▶'}</button></div></div>`:'';
+  return top+`<div style="--sc:${WD_COLOR}"><div class="prog">${s.qs.map((_,j)=>`<i class="${j<s.qi?'on':j===s.qi?'now':''}"></i>`).join('')}</div>
+  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.passed?' · ⏭ 패스했던 단어':''}${w.note?' · 📕 오답 노트':''}</div>
+    ${q.type==='listen'?`<button class="wdbig" data-say="${esc(w.word)}">🔊 듣고 뜻 고르기</button>`:q.type==='choice'?`<div class="wdq"><b class="wdword">${esc(w.word)}</b><button data-say="${esc(w.word)}" aria-label="듣기">🔊</button></div><p>뜻을 골라 봐</p>`:`<div class="wdq"><span class="wdemo">${esc(w.emoji||'')}</span><b class="wdmean">${esc(w.meaning)}</b></div><p>영어로 써 봐${q.type==='hint'?' (첫 글자를 보여 줄게)':''}</p>`}
+    ${fb}</section><section>${area}</section></div></div>`;
+}
+/* ---------- 쓰기 연습 (줄마다 손가락으로 쓰고 마지막에 쳐 보기) ---------- */
+function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;const S2=WD.d.settings,n=Math.max(1,S2.traceLines)+Math.max(0,S2.writeLines);
+  WD.pad={w,trace:Math.max(1,S2.traceLines),inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0)}
+function wdPadView(){const P=WD.pad;if(!P){S.scr='wd';return wdView()}
+  const top=`<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdpadx">← 단어 저금</button><h2>✏️ 써 보기</h2>${sndBtn()}</div>`;
+  if(P.step==='check')return top+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
+    <input id="wdPadIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="영어 단어 치기">${P.err?`<p class="wderr">${esc(P.err)}</p>`:''}
+    <div class="acts"><button data-act="wdpadback">다시 쓰기</button><button class="main" data-act="wdpadok">확인</button></div></section>`;
+  const all=P.inked.every(Boolean);
+  return top+`<section class="card"><div class="wdq"><b class="wdword">${esc(P.w.word)}</b><button data-say="${esc(P.w.word)}" aria-label="듣기">🔊</button><span class="wdmean">${esc(P.w.meaning)}</span></div>
+    <p class="wdsm">위 ${P.trace}줄은 보고 따라 쓰고, 아래 줄은 안 보고 써 봐. 다 쓰면 확인!</p>
+    <div class="wdlines">${P.inked.map((d,i)=>`<div class="wdline${i<P.trace?' tr':''}"><canvas data-line="${i}" aria-label="${i+1}번째 줄"></canvas>${i<P.trace?`<span class="ghost">${esc(P.w.word)}</span>`:''}<button data-act="wdpadclr" data-v="${i}" aria-label="${i+1}번째 줄 지우기">↺</button></div>`).join('')}</div>
+    <div class="acts"><button class="main" data-act="wdpadnext"${all?'':' disabled'}>다 썼어 ▶</button></div></section>`;
+}
+function wdInitPad(){const P=WD.pad;if(!P||P.step!=='lines')return;
+  app.querySelectorAll('.wdline canvas').forEach(cv=>{const i=+cv.dataset.line,r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);const g=cv.getContext&&cv.getContext('2d');if(!g)return;g.scale(dpr,dpr);g.lineWidth=4;g.lineCap='round';g.strokeStyle='#173049';
+    let on=false;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+    const down=e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const [x,y]=pt(e);g.beginPath();g.moveTo(x,y)};
+    const move=e=>{if(!on)return;e.preventDefault&&e.preventDefault();const [x,y]=pt(e);g.lineTo(x,y);g.stroke();if(!P.inked[i]){P.inked[i]=true;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=!P.inked.every(Boolean)}};
+    const up=()=>{on=false};
+    cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    cv._clear=()=>{g.clearRect(0,0,cv.width,cv.height);P.inked[i]=false;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=true}})}
+/* ---------- 단어 창고 ---------- */
+function wdStoreView(){const T=WD.st||{};
+  const top=`<div class="bar" style="--sc:#e0a100"><button class="back" data-act="${T.level?'wdstlv':'wdhome'}">${T.level?'← 학년 고르기':'← 단어 저금'}</button><h2>📚 단어 창고</h2>${sndBtn()}</div>`;
+  if(T.busy||!T.levels)return top+`<section class="card"><p>${T.err?`😢 ${esc(T.err)}`:'창고 문을 여는 중…'}</p></section>`;
+  if(!T.level)return top+`<div class="subs">${T.levels.map(L=>`<button class="subc" data-act="wdstlv" data-v="${L.lv}" style="--sc:#e0a100"><span class="badge">${esc(L.icon)}</span><b>${esc(L.name)}</b><small>${esc(L.grade)} · 단어 ${L.count}개</small></button>`).join('')}</div>`;
+  const tps=[...new Set(T.words.map(w=>w.topic))],sel=T.sel||{},n=Object.keys(sel).length;
+  return top+`<section class="card"><p class="wdsm">저금하고 싶은 단어를 눌러 담아 봐 (한 번에 ${T.max||30}개까지). 이미 있는 단어는 ✔로 보여.</p>
+    ${tps.map(t=>`<h3>${esc(t)}</h3><div class="wdchips">${T.words.filter(w=>w.topic===t).map(w=>w.have?`<span class="wdhave">✔ ${esc(w.word)}</span>`:`<button data-act="wdstsel" data-v="${esc(w.id)}" aria-pressed="${!!sel[w.id]}">${esc(w.word)} <small>${esc(w.meaning)}</small></button>`).join('')}</div>`).join('')}
+    <div class="acts"><button class="main" data-act="wdstgo"${n?'':' disabled'}>🐷 ${n}개 저금 시작</button></div></section>`;
+}
+/* ---------- 단어 넣기 (부모님 확인 뒤 저금) ---------- */
+function wdAddView(){const A=WD.add||{title:'',text:''};
+  return `<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdhome">← 단어 저금</button><h2>✍️ 단어 넣기</h2>${sndBtn()}</div>
+  <section class="card"><label class="wdlab">단어장 이름<input id="wdAddT" maxlength="40" placeholder="예: 학원 3과" value="${esc(A.title)}"></label>
+    <label class="wdlab">한 줄에 하나씩: 영어 뜻<textarea id="wdAddX" rows="8" placeholder="ancient 고대의&#10;borrow - 빌리다">${esc(A.text)}</textarea></label>
+    <p class="wdsm">부모님이 확인하면 오늘 저금에 들어가.</p><div class="acts"><button class="main" data-act="wdaddgo">부모님께 보내기</button></div></section>`;
+}
+function wdParse(txt){return String(txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^([A-Za-z][A-Za-z '’.-]*?)\s*(?:[-:\t,]|\s)\s*(.+)$/);return m?{word:m[1].trim(),meaning:m[2].trim()}:null}).filter(Boolean)}
+/* ---------- 버튼 ---------- */
+const WD_ACT={
+  wd:()=>{S.scr='wd';render();window.scrollTo(0,0);wdLoad()},
+  wdhome:()=>{S.scr='wd';WD.st=null;render();window.scrollTo(0,0);wdLoad()},
+  wdreload:()=>wdLoad(true),
+  wdgo:v=>{sfx('tap');wdStart(v)},
+  wdquit:()=>{const s=WD.ses;if(s&&s.phase==='quiz'&&s.log.length){wdFinish(false);return}WD.ses=null;S.scr='wd';render()},
+  wdflip:()=>{const s=WD.ses;s.flip=!s.flip;if(s.flip)speak(s.cards[s.ci].word);sfx('tap');render()},
+  wdprev:()=>{const s=WD.ses;s.ci--;s.flip=false;render()},
+  wdnextc:()=>{const s=WD.ses;if(s.ci+1<s.cards.length){s.ci++;s.flip=false}else{s.phase='quiz';const q=s.qs[0];if(q.type==='listen')setTimeout(()=>speak(q.w.word),300)}sfx('tap');render()},
+  wdpick:v=>{const s=WD.ses,q=s.qs[s.qi],i=+v;wdAnswer(q.opts[i].id===q.w.id?'right':'wrong',{pick:i})},
+  wdspell:()=>{const s=WD.ses,el=document.getElementById('wdIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 써 줘');return}
+    const ok=wdNorm(v)===wdNorm(s.qs[s.qi].w.word);if(!ok&&el){el.classList.add('shake')}wdAnswer(ok?(s.hints?'hint':'right'):'wrong',{given:v})},
+  wdhint:()=>{const s=WD.ses,cost=WD.d.rule.hintCost[s.hints+1]||0;if(cost>wdCoin()){toast2(`코인이 모자라 (🪙${cost} 필요). 「모르겠어」를 눌러도 괜찮아`);return}
+    const el=document.getElementById('wdIn'),v=el?el.value:'';s.spent+=cost;s.hints++;sfx('hint');render();const e2=document.getElementById('wdIn');if(e2){e2.value=v;e2.focus()}},
+  wdunk:()=>wdAnswer('unknown',{given:''}),
+  wdpass:()=>{if(wdPassLeft()<=0){toast2('오늘 패스를 다 썼어');return}wdAnswer('pass',{given:''})},
+  wdnextq:()=>{const s=WD.ses;if(s.qi+1<s.qs.length){s.qi++;s.ans=null;s.hints=0;sfx('tap');render();window.scrollTo(0,0);const q=s.qs[s.qi];if(q.type==='listen')setTimeout(()=>speak(q.w.word),250);const el=document.getElementById('wdIn');if(el)el.focus()}else wdFinish(true)},
+  wdretest:()=>{const s=WD.ses,miss=[...new Set(s.log.filter(x=>x.result==='wrong'||x.result==='unknown').map(x=>x.wordId))];wdStart('test',miss,s.round+1)},
+  wdresend:()=>{const s=WD.ses;s.phase='quiz';wdFinish(true)},
+  wdend:()=>{WD.ses=null;S.scr='wd';render();window.scrollTo(0,0)},
+  wdexs:v=>{const X=WD.d.exchange;WD.ex=Math.max(1,Math.min(X.maxUnits,(WD.ex||1)+Number(v)));sfx('key');render()},
+  wdexgo:()=>{const X=WD.d.exchange,n=Math.min(WD.ex||1,X.maxUnits),b=app.querySelector('[data-act="wdexgo"]');
+    if(b&&b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent=`🪙${n*X.unit} → ⭐${n*X.stars} 정말?`;setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='바꾸기'}},3000);return}
+    famApi('eExchange',{units:n}).then(r=>{WD.d.coins.balance=r.balance;WD.d.exchange=r.exchange;GATE.stars=r.myStars;WD.ex=1;sfx('badge');toast2(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어! 우리집 별 상점에서 써`);render()})
+    .catch(e=>{sfx('no');toast2(e.message||'바꾸지 못했어')})},
+  wdwrite:v=>{sfx('tap');wdOpenPad(v)},
+  wdpadx:()=>{WD.pad=null;S.scr='wd';render()},
+  wdpadclr:v=>{const cv=app.querySelector(`canvas[data-line="${v}"]`);if(cv&&cv._clear)cv._clear()},
+  wdpadnext:()=>{WD.pad.step='check';WD.pad.err='';render();const el=document.getElementById('wdPadIn');if(el)el.focus()},
+  wdpadback:()=>{const P=WD.pad;P.step='lines';P.inked=P.inked.map(()=>false);render()},
+  wdpadok:()=>{const P=WD.pad,el=document.getElementById('wdPadIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 쳐 줘');return}
+    if(wdNorm(v)!==wdNorm(P.w.word)){sfx('no');P.err='조금 달라. 다시 보고 써 볼까?';render();return}
+    famApi('eWriteDone',{wordId:P.w.id,lines:P.inked.length,typed:v}).then(r=>{const w=WD.d.words.find(x=>x.id===P.w.id);if(w)w.writeNeeded=false;
+      WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
+      toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');render()})
+    .catch(e=>{sfx('no');P.err=e.message||'보내지 못했어';render()})},
+  wdstore:()=>{WD.st={busy:true};S.scr='wdst';render();famApi('eBankList',{}).then(d=>{WD.st={levels:d.levels||[]};render()}).catch(e=>{WD.st={err:e.message||'창고를 못 열었어',levels:null};render()})},
+  wdstlv:v=>{const T=WD.st;if(!v){T.level=0;T.words=null;T.sel={};render();return}T.busy=true;render();
+    famApi('eBankList',{level:+v}).then(d=>{T.busy=false;T.levels=d.levels;T.level=d.level;T.words=d.words||[];T.sel={};render();window.scrollTo(0,0)}).catch(e=>{T.busy=false;T.err=e.message;render()})},
+  wdstsel:v=>{const T=WD.st;T.sel=T.sel||{};if(T.sel[v])delete T.sel[v];else{if(Object.keys(T.sel).length>=(T.max||30)){toast2('한 번에 30개까지 담을 수 있어');return}T.sel[v]=1}sfx('key');const y=window.scrollY;render();window.scrollTo(0,y)},
+  wdstgo:()=>{const T=WD.st,ids=Object.keys(T.sel||{});if(!ids.length)return;
+    famApi('eBankStart',{ids}).then(r=>{sfx('badge');toast2(`📚 단어 ${r.added!=null?r.added:ids.length}개를 저금통에 넣었어! 오늘 저금에서 만나`);WD.st=null;S.scr='wd';wdLoad(true)})
+    .catch(e=>{sfx('no');toast2(e.message||'넣지 못했어')})},
+  wdadd:()=>{WD.add={title:'',text:''};S.scr='wdadd';render()},
+  wdaddgo:()=>{const t=(document.getElementById('wdAddT')||{}).value||'',x=(document.getElementById('wdAddX')||{}).value||'',rows=wdParse(x);WD.add={title:t,text:x};
+    if(!t.trim()){toast2('단어장 이름을 써 줘');return}if(!rows.length){toast2('영어와 뜻을 한 줄에 하나씩 써 줘');return}
+    famApi('eAddDeck',{title:t.trim(),source:'school',method:'paste',words:rows}).then(r=>{sfx('badge');toast2(`✍️ ${r.added}개를 보냈어. 부모님이 확인하면 저금 시작!`);WD.add=null;S.scr='wd';wdLoad(true)})
+    .catch(e=>{sfx('no');toast2(e.message||'보내지 못했어')})},
+};
+/* 엔터로 확인 */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;
+  if(id==='wdIn'){e.preventDefault();WD_ACT.wdspell()}else if(id==='wdPadIn'){e.preventDefault();WD_ACT.wdpadok()}});
+/* 과목 고르기: 국어·수학·영어 다음에 논술·영단어 카드 (같은 모양) */
+function subjCards(){const kr=kd(S.kid),c=kr.cal[dk()]||{};
+  const N=NW.d&&thMe()&&thMe().id===S.kid?thMe():null,E=WD.d&&WD.d.me&&WD.d.me.id===S.kid?WD.d:null,P=E?wdPlan():null;
+  return `<button class="subc" data-act="th" style="--sc:${NW_COLOR}"><span class="badge">✏️</span><b>논술</b><small>생각 정원${N?` · ${thLv(N.writingLevel).icon} Lv.${N.writingLevel} ${thLv(N.writingLevel).name}`:''}</small>
+    <span class="meta"><span>${c.nw?`오늘 ${c.nw}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>주제를 골라 쓰고, 코치 힌트로 고쳐 써</span></span></button>
+  <button class="subc" data-act="wd" style="--sc:${WD_COLOR}"><span class="badge">🐷</span><b>영단어</b><small>단어 저금${E?` · 🪙${E.coins.balance}`:''}</small>
+    <span class="meta"><span>${c.ew?`오늘 ${c.ew}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>${P?`오늘 저금 ${P.nw.length+P.rv.length}개${E.today_.daily?' · 끝냈어':''}`:'새 단어 + 복습을 저금통에 쏙'}</span></span></button>`}
+
+/* =====================================================================
    11) 오늘의 복습 — 세 가지 복습을 한 화면에 모아요
       · 국어·수학·영어: 별 정원 '다시 볼 문제'(오늘 → 다음 날 → 사흘 뒤, 세 번 맞히면 익힘) 그대로
       · 영단어: 영단어 저금통 서버의 오늘 복습·오답 노트(1·2·4·7·14일, 5단계 뒤 졸업) 그대로
@@ -2788,8 +3233,8 @@ function rvView(){const k=kidOf(S.kid),kr=kd(k.id);
     return `<div class="rvrow"><span class="badge" style="--sc:${D.color}">${D.badge}</span><span class="rvt"><b>${D.name} · ${D.game}</b><small>${n?`다시 볼 문제 ${n}개`:'지금은 다시 볼 문제가 없어'}</small></span>${n?`<button class="main" data-act="rvgo" data-v="${s}">복습하기</button>`:''}</div>`}).join('');
   const E=rvCache.eng,P=E&&E.d?engPlanOf(E.d):null;
   const eng=!E?'<p class="tip">불러오는 중…</p>':E.err?`<p class="tip">불러오지 못했어: ${esc(E.err)}</p>`:!P.on?'<p class="tip">부모님이 영단어 저금통을 켜면 시작해요.</p>':
-    `<div class="rvrow"><span class="badge">🐷</span><span class="rvt"><b>오늘 저금</b><small>새 단어 ${P.nw}개 + 복습 ${P.rv}개</small></span>${P.nw+P.rv?'<button class="main" data-act="isl" data-v="eng">하러 가기</button>':''}</div>
-     <div class="rvrow"><span class="badge">🔁</span><span class="rvt"><b>오답 노트</b><small>${P.write?`✏️ 쓰기 먼저 ${P.write}개 · `:''}오답 복습 ${P.wrong}개</small></span>${P.write+P.wrong?'<button data-act="isl" data-v="eng">하러 가기</button>':''}</div>`;
+    `<div class="rvrow"><span class="badge">🐷</span><span class="rvt"><b>오늘 저금</b><small>새 단어 ${P.nw}개 + 복습 ${P.rv}개</small></span>${P.nw+P.rv?'<button class="main" data-act="wd">하러 가기</button>':''}</div>
+     <div class="rvrow"><span class="badge">🔁</span><span class="rvt"><b>오답 노트</b><small>${P.write?`✏️ 쓰기 먼저 ${P.write}개 · `:''}오답 복습 ${P.wrong}개</small></span>${P.write+P.wrong?'<button data-act="wd">하러 가기</button>':''}</div>`;
   const N=rvCache.non,C=N&&N.d?fixCards(k.id,N.d):null;
   const non=!N?'<p class="tip">불러오는 중…</p>':N.err?`<p class="tip">불러오지 못했어: ${esc(N.err)}</p>`:!C.length?'<p class="tip">다시 쓸 글이 없어. 새 글을 써 볼까?</p>':
     C.map(c=>`<div class="rvrow fix"><span class="badge">✏️</span><span class="rvt"><b>${esc(c.q)}</b><small>${esc(c.date.slice(5).replace('-','/'))}에 쓴 글 · 다시 볼 칸: ${esc(c.miss.join(', '))}${c.hint?`<br>💡 ${esc(c.hint)}`:''}</small></span><button class="main" data-act="nwfix" data-v="${esc(c.id)}">다시 쓰기</button></div>`).join('');
@@ -2800,8 +3245,8 @@ function rvView(){const k=kidOf(S.kid),kr=kd(k.id);
   <div style="text-align:center"><button data-act="rvre">🔄 새로 불러오기</button></div>`}
 function startFix(id){const N=rvCache.non,C=N&&N.d?fixCards(S.kid,N.d):[],c=(C||[]).find(x=>x.id===id);if(!c)return;
   const kr=kd(S.kid);(kr.nwFix||(kr.nwFix={}))[id]=dk();save();
-  openIsland('nonsul',c.canWrite?`startWrite(${JSON.stringify(c.topicId)})`:'');
-  const note=document.getElementById('islnote');if(note)note.textContent=`다시 볼 칸: ${c.miss.join(', ')}${c.hint?` · 💡 ${c.hint}`:''}`}
+  if(!c.canWrite){toast2('오늘은 글을 다 썼어. 내일 다시 써 보자');return}
+  const go=()=>{thStart(c.topicId,{miss:c.miss,hint:c.hint})};if(NW.d&&thMe()&&thMe().id===S.kid)go();else{NW.after=go;S.scr='th';render();thLoad(true)}}
 
 /* =====================================================================
    10) 단어 저금 섬(영단어) · 생각 정원(논술) — 원래 앱을 공부방 안에서 그대로 열어요
@@ -2894,8 +3339,9 @@ function render(){
   if(['sub','quiz','result'].includes(S.scr)&&!SUBS[S.sub])S.scr='kid';
   if(['quiz','result'].includes(S.scr)&&!(S.R&&S.R.qs&&S.R.qs[S.R.i]&&S.R.P))S.scr='sub';
   if(['kid','dress'].includes(S.scr)&&!kd(S.kid).ch)S.scr='pick';
-  const V={home,imp:impView,rv:rvView,kid:kidView,sub:subView,quiz,result,box:boxView,cal:calView,admin:adminView,pick:pickView,dress:dressView}[S.scr]||home;
+  const V={home,imp:impView,rv:rvView,wd:wdView,wdq:wdQView,wdpad:wdPadView,wdst:wdStoreView,wdadd:wdAddView,th:thView,thw:thWriteView,sh:shView,kid:kidView,sub:subView,quiz,result,box:boxView,cal:calView,admin:adminView,pick:pickView,dress:dressView}[S.scr]||home;
   app.innerHTML=V()+(S.scr==='result'?celOverlay():'');
+  if(S.scr==='wdpad')wdInitPad();
   if(S.scr==='quiz'){const R=S.R,q=R.qs[R.i];if(S.sub==='eng'&&q.auto&&R.spoken!==R.i){R.spoken=R.i;speak(q.auto)}if(R.P.last>=0)R.P.last=-1}
 }
 function go(scr,x){Object.assign(S,{scr},x||{});render();window.scrollTo(0,0)}
@@ -3013,11 +3459,11 @@ function next(){
   R.i++;R.P=fresh();R.P.t0=Date.now();go('quiz');
 }
 
+const ACT_EXTRA=Object.assign({},WD_ACT,NW_ACT,SH_ACT);   // 영단어·논술·상점 버튼
 const TAP=new Set(['home','kid','sub','lvl','again','box','quit','cal','calm','tab','admin','clear','put','back1','next','copy','dress','slot','chpick','pksp','pkfur']);
 const ACT={
   home:()=>{hush();if(GATE.view!=='in'){S={scr:'home'};render();return}go(kd(S.kid).ch?'kid':'pick',{impSel:null,impAsk2:false})},
   leave:()=>{hush();toProfiles()},
-  shop:()=>openShop(),
   isl:v=>openIsland(v),
   rv:()=>{go('rv');loadRv(false)},
   rvre:()=>{rvCache.eng=null;rvCache.non=null;render();loadRv(true)},
@@ -3083,7 +3529,7 @@ app.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act;if(a!=='reset')S.resetAsk=false;if(a!=='imp')S.impAsk=false;if(a!=='wear')S.buyAsk=null;
   if(TAP.has(a))sfx('tap');
-  const f=ACT[a];if(f)f(b.dataset.v);
+  const f=ACT[a]||ACT_EXTRA[a];if(f)f(b.dataset.v);
 });
 app.addEventListener('input',e=>{if(e.target&&e.target.id==='imp'){S.impText=e.target.value;S.impAsk=false}if(e.target&&e.target.id==='oldimp')S.oldText=e.target.value});
 /* 키보드로도 풀기: 보기는 1~4, 숫자판은 숫자·점·지우기·엔터, 정답 뒤 엔터는 다음 문제 */
