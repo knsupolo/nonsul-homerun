@@ -1935,7 +1935,7 @@ const stCount=st=>TH.filter(t=>st>=t).length;
 const KEY='starStudyRoom.v1';   // 원본(hahaStarGarden.v1)과 따로 저장해요
 let canSave=true;
 function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){d={}}return (d&&typeof d==='object')?d:{}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){canSave=false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){canSave=false}if(typeof srvBackupSoon==='function')srvBackupSoon()}
 let DB=load();
 function fixDB(){
   DB.kids=DB.kids&&typeof DB.kids==='object'?DB.kids:{};
@@ -2508,7 +2508,7 @@ function result(){
     :`<p>${c<TH.length?`다음 스티커까지 별 ${TH[c]-r.stars}개 남았어.`:'스티커를 모두 모았어! 대단해!'}</p>`}
   <div class="xpbox"><p class="j">경험치 +${E.total}</p><ul>${E.xp.map(([n,v])=>`<li><span>${esc(n)}</span><b>+${v}</b></li>`).join('')}</ul>
     <span class="xpbar big" aria-hidden="true"><i style="width:${lvPct(L)}%"></i></span><p>Lv.${L.lv} ${L.stage} · 다음 레벨까지 ${L.need-L.into}</p>
-    ${E.coin?`<p class="coinl">${COIN} 씨앗 코인 +${E.coin} <small>(모두 ${kr.coin}개)</small></p>`:''}</div>
+    ${E.coin?`<p class="coinl">${COIN} 씨앗 코인 +${E.coin} <small>(모두 ${kr.coin}개)</small></p>`:''}${E.star?(E.star.got?`<p class="coinl">⭐ 우리집 별 +${E.star.got}${E.star.capped?' <small>(오늘 받을 별을 다 모았어)</small>':''}</p>`:E.star.capped?'<p class="coinl"><small>오늘 받을 수 있는 우리집 별은 다 모았어. 내일 또 받자!</small></p>':''):''}</div>
   ${R.rvN?`<p class="sline">🔁 다시 만난 문제 ${R.rvN}개 중 ${R.rvOk||0}개를 한 번에 맞혔어.${R.mast?` 🧠 새로 익힌 문제 ${R.mast}개!`:''}</p>`:''}
   ${E.newDay&&E.streak?`<p class="sline">🔥 ${E.streak}일 연속! 오늘도 정원에 왔어.</p>`:''}
   ${(()=>{const tp=difTip(r);return tp?`<div class="diftip"><p>${esc(tp.t)}</p><button data-act="tip" data-v="${tp.v}">${esc(tp.b)}</button></div>`:''})()}
@@ -2724,7 +2724,7 @@ function toProfiles(){if(typeof closeIsland==='function')closeIsland(true);GATE.
 function enterKid(pid,token){
   GATE.kid=token;GATE.pid=pid;GATE.view='in';GATE.err='';
   const kr=kd(pid);S={scr:kr.ch?'kid':'pick',kid:pid};if(!kr.ch&&showImport(pid))S.scr='imp';save();
-  render();window.scrollTo(0,0);resetIdle();refreshStars();
+  render();window.scrollTo(0,0);resetIdle();refreshStars();srvRestore(pid);
 }
 function refreshStars(){if(!GATE.kid)return;famApi('fShop').then(d=>{if(d&&typeof d.stars==='number'){GATE.stars=d.stars;if(GATE.view==='in')render()}}).catch(e=>{if(e&&e.code==='AUTH')doorErr(e)})}
 function openShop(){
@@ -2820,6 +2820,37 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
   DB.claimed[key]=S.kid;DB.claimedBy[S.kid]=key;
   Object.keys(o.fam||{}).forEach(w=>{if(o.fam[w])DB.fam[w]=DB.fam[w]||o.fam[w]});
   kd(S.kid);save();return true}
+
+/* ===== 별정원 공부방 서버 연결 (가족앱 서버 v22) =====
+   - 문제 별: 한 판 끝 ⭐2, 모두 첫 번에 ⭐1, 무지개 도장 ⭐5 → 우리집 별(공용 지갑). 하루 상한은 서버가 계산
+   - 정원 기록 백업: 저장할 때마다 20초 뒤 서버(S_Garden)에 아이 기록을 올림
+   - 새 기기: 정원 친구를 아직 안 골랐으면 서버에 있는 기록을 먼저 불러옴 */
+const SRV={timer:null,busy:false};
+function studyStars(R){
+  if(!GATE.kid||!S.kid||!R||!R.rep)return;
+  const pid=S.kid,sub=S.sub,t=dk(),n=sd(pid,sub).rounds,stamp=Date.now().toString(36);
+  const jobs=[['round',`${t}-${sub}-${n}-${stamp}`]];
+  if(R.first===R.qs.length)jobs.push(['perfect',`${t}-${sub}-${n}-${stamp}`]);
+  if(R.rep.xp.some(x=>x[0]==='무지개 도장'))jobs.push(['rainbow',t]);
+  let got=0,capped=false;
+  const next=i=>{if(i>=jobs.length){done();return}
+    famApi('sStar',{kind:jobs[i][0],ref:jobs[i][1],subject:sub}).then(d=>{got+=(d&&d.got)||0;if(d&&d.capped)capped=true;if(d&&typeof d.stars==='number')GATE.stars=d.stars;next(i+1)})
+    .catch(e=>{if(e&&e.code==='AUTH'){doorErr(e);return}done()})};
+  const done=()=>{if(S.kid!==pid)return;R.rep.star={got,capped};
+    if(got)toast2(`우리집 별 ⭐${got} 받았어!`);else if(capped)toast2('오늘 받을 수 있는 별은 다 모았어. 내일 또 받자!');
+    if(S.scr==='result')render()};
+  next(0);
+}
+function srvBackupSoon(){
+  if(!GATE.kid||!S.kid)return;const pid=S.kid;clearTimeout(SRV.timer);
+  SRV.timer=setTimeout(()=>{if(!GATE.kid||S.kid!==pid||!DB.kids[pid])return;const data=JSON.stringify(DB.kids[pid]);if(data.length>45000)return;
+    famApi('sSave',{data,ver:'1.0'}).catch(()=>{})},20000);
+}
+function srvRestore(pid){
+  if(kd(pid).ch)return;
+  famApi('sLoad').then(d=>{if(!d||!d.data||GATE.pid!==pid||kd(pid).ch)return;let r;try{r=JSON.parse(d.data)}catch(e){return}
+    if(!r||typeof r!=='object'||!r.ch)return;DB.kids[pid]=r;save();if(S.kid===pid&&(S.scr==='pick'||S.scr==='imp')){S.scr='kid';render();toast2('다른 기기에 있던 정원 기록을 불러왔어!')}}).catch(()=>{});
+}
 
 /* =====================================================================
    13) 우리집 상점 · 쿠폰함 · 별 은행 — 별정원 화면 안에서 바로 (공용 팝업 대신)
@@ -3418,7 +3449,7 @@ function finishRound(){
   if(nu.length)cel.push({emo:'👗',wear:nu[0].id,title:`새 꾸미기: ${nu.map(x=>x.name).join(', ')}`,sub:'꾸미기 화면에서 친구에게 입혀 봐!',snd:'badge'});
   if(L1.lv>L0.lv)cel.unshift({emo:'🌟',kind:'lvup',ch:true,title:`레벨 업! Lv.${L1.lv}`,sub:L1.stage!==L0.stage?`${L0.stage}에서 ${L1.stage}(으)로 자랐어!`:`${k.name}의 정원이 쑥쑥 자라고 있어!`,snd:'lvl'});
   R.rep={xp,total:kr.xp-R.xp0,streak:si.n,newDay:!wasOn,coin};
-  save();S.cel=cel;go('result');
+  save();S.cel=cel;go('result');studyStars(R);
   sfx('end');const s0=cel.length?cel[0].snd:'';if(s0)setTimeout(()=>sfx(s0),650);
 }
 function pick(j){
