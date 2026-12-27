@@ -2255,7 +2255,7 @@ const famStars=wk=>famStarsBy(wk).reduce((a,b)=>a+b,0);
    6) 소리 — 파일 없이 브라우저가 직접 만드는 짧은 효과음
    ===================================================================== */
 let AC=null;
-function actx(){if(!DB.snd)return null;try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state!=='running')AC.resume();return AC}catch(e){return null}}
+function actx(){if(!DB.snd)return null;try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state!=='running')AC.resume();clearTimeout(actx.t);actx.t=setTimeout(()=>{try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}},10000);return AC}catch(e){return null}}
 /* 아이패드·아이폰 소리 깨우기 (12/26)
    · iOS는 화면을 처음 누를 때 소리 장치를 깨워야 해요. 그래서 처음 누를 때 소리 없는 아주 짧은 소리를 한 번 틀어요.
    · 무음 모드에서도 효과음이 나도록, 이 앱의 소리를 '미디어 소리'로 다뤄 달라고 알려요(iOS 17 이상).
@@ -2263,7 +2263,7 @@ function actx(){if(!DB.snd)return null;try{if(!AC){const C=window.AudioContext||
 const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 let unlockEl=null;
 function unlockAudio(){
-  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient'}catch(e){}
   if(!DB.snd)return;const c=actx();if(!c)return;
   try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch(e){}
   noPlayer();
@@ -2271,7 +2271,7 @@ function unlockAudio(){
 /* 아이폰·아이패드가 이 앱을 '음악 재생'으로 보지 않게 재생 정보를 비워요 */
 function noPlayer(){try{const m=navigator.mediaSession;if(!m)return;m.metadata=null;m.playbackState='none';['play','pause','stop','seekbackward','seekforward','seekto','previoustrack','nexttrack'].forEach(a=>{try{m.setActionHandler(a,null)}catch(e){}})}catch(e){}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')try{AC.resume()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&AC)try{AC.suspend()}catch(e){}});
 function note(c,f,at,dur,o){o=o||{};const os=c.createOscillator(),g=c.createGain(),t=c.currentTime+at,v=o.vol||.16;
   os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);if(o.slide)os.frequency.exponentialRampToValueAtTime(f*o.slide,t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
