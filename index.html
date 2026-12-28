@@ -2,12 +2,13 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style id="zg-inline">/* 확대 막기 (2026-12-29): 1배 고정·두 번 톡톡 확대 막기·가로 넘침 잘라 냄 */html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}body,a,button,input,select,textarea,label,summary,[role="button"]{touch-action:manipulation}@supports (overflow-x:clip){html,body{overflow-x:clip}}@supports not (overflow-x:clip){body{overflow-x:hidden}}</style>
+<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
   <title>논술홈런</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- Tailwind v4 브라우저 CDN (표준 골격. 이 앱은 주로 아래 자체 CSS를 씀) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
   <style>
     /* VOICE 초등 아이용, 다정하고 차분하게 (글 쓰는 화면은 조용히)
        IDEA 공책 + 야구 기록지: 매일 한 타석, 단계는 베이스를 도는 주자
@@ -277,6 +278,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="theme-color" content="#ff9628">
+<!-- 12/29 빠르게 열기: Tailwind 브라우저 변환기 대신 미리 만든 tw.css -->
+<link rel="stylesheet" href="tw.css?v=20261229">
 </head>
 <body>
   <div id="app"><p style="padding:24px">불러오는 중…</p></div>

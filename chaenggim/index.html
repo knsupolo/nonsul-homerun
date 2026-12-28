@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style id="zg-inline">/* 확대 막기 (2026-12-29): 1배 고정·두 번 톡톡 확대 막기·가로 넘침 잘라 냄 */html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}body,a,button,input,select,textarea,label,summary,[role="button"]{touch-action:manipulation}@supports (overflow-x:clip){html,body{overflow-x:clip}}@supports not (overflow-x:clip){body{overflow-x:hidden}}</style>
+<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
   <title>챙김이</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <!-- 홈 화면에 추가했을 때 앱처럼 보이게 -->
@@ -13,7 +15,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- Tailwind v4 브라우저 CDN (버전 고정) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
   <style>
     /* VOICE 다정한 비서: 짧고 따뜻한 말, 재촉보다 응원
        IDEA 공부 책상 위 "오늘 카드" 한 장 — 지금 할 일 하나만 크게
@@ -309,6 +310,8 @@
     }, { passive: true });
   })();
   </script>
+<!-- 12/29 빠르게 열기: Tailwind 브라우저 변환기 대신 미리 만든 tw.css -->
+<link rel="stylesheet" href="tw.css?v=20261229">
 </head>
 <body>
   <!-- 1) 잠금 화면 (가족 비밀번호) -->
