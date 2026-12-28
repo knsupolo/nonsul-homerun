@@ -666,6 +666,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .pinwait{margin:6px 0 0;font-weight:800;color:var(--ink2,#5b6b7b);text-align:center;animation:pw 1.2s ease-in-out infinite}
 @keyframes pw{50%{opacity:.45}}
 .nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
+
+.hsave{border:0;cursor:pointer;font-weight:800}.hsave.on{background:#fff3c4;color:#8a5a00}
 </style>
 </head>
 <body>
@@ -2508,7 +2510,7 @@ function home(){
 function kidView(){
   const k=kidOf(S.kid),kr=kd(k.id),L=levelOf(kr.xp),si=streakInfo(kr),c=kr.cal[dk()],rb=isRainbow(c);
   const tickets=Array.from({length:REST_PER_WEEK},(_,i)=>`<span class="tk${i<si.left?'':' used'}" aria-hidden="true">🎫</span>`).join('');
-  return `<div class="bar"><button class="back" data-act="leave">👋 나가기</button><h2>${avatar(k,kr,'sm')}${esc(k.name)}, 뭐부터 할까?</h2>${sndBtn()}<span class="pill" aria-label="과목 별 ${total(k.id)}개">${STAR}${total(k.id)}</span>${homeStarBtn()}${themeMini(k,kr)}</div>
+  return `<div class="bar"><button class="back" data-act="leave">👋 나가기</button><h2>${avatar(k,kr,'sm')}${esc(k.name)}, 뭐부터 할까?</h2>${sndBtn()}<span class="pill" aria-label="과목 별 ${total(k.id)}개">${STAR}${total(k.id)}</span>${homeStarBtn()}${hSaveBtn()}${themeMini(k,kr)}</div>
   ${importCard()}
   <div class="dash">
     <section class="card lvcard"><button class="chbig" data-act="dress" aria-label="${esc(k.name)}의 정원 친구 꾸미기">${kr.ch?charSVG(kr.ch,stageIdx(L.lv),{bg:true}):''}</button>
@@ -2769,7 +2771,7 @@ function doImport(){
       · 우리집 별(가족 ⭐)과 상점·쿠폰·적금은 세 앱이 같이 쓰는 공용 상점(common/shop-kit.js)을 그대로 열어요.
       · 서버는 바꾸지 않아요. 지금 있는 서버 기능(login·profiles·enterProfile·fShop…)만 불러요.
    ===================================================================== */
-const GAS_URL='https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec';   // 가족앱 서버 주소 (비밀값 아님, 보안은 비밀번호·입장권이 지켜요)
+const GAS_URL='https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec';   // 12-28 저장 버튼판 (서버 버전 24)   // 가족앱 서버 주소 (비밀값 아님, 보안은 비밀번호·입장권이 지켜요)
 const TOKEN_KEY='study_family';                                       // 이 앱의 가족 입장권 보관 이름
 const SHARED_KEYS=['nonsul_token','eng_family','chaenggim_family'];   // 같은 집 다른 앱에서 로그인했으면 그 입장권을 같이 써요
 const IDLE_MS=10*60*1000;                                             // 10분 동안 안 누르면 아이 고르기로 (형제끼리 섞이지 않게)
@@ -2780,7 +2782,7 @@ const ls={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)|
   del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 
 /* 서버 부르기: 모든 서버 통신은 이 함수 하나로만 */
-async function famApi(action,payload,tok){   // tok: 부모 입장권 등 다른 입장권으로 부를 때만
+async function famApiNet(action,payload,tok){   // tok: 부모 입장권 등 다른 입장권으로 부를 때만
   if(typeof navigator!=='undefined'&&navigator.onLine===false){const e=new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');e.offline=true;throw e}
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),30000);
   try{
@@ -3933,6 +3935,3169 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- 시작: 들어가는 문부터 ---------- */
+const LSRV=(function(){
+/* =====================================================================
+   기기 저장판 "서버": 가족앱 서버(구글 앱스 스크립트) 코드를 그대로 이 기기 안에서 돌려요.
+   · 구글 시트 대신 이 기기의 저장소(localStorage)에 표를 저장해요. 인터넷·서버·비밀번호 없이 동작.
+   · 아래는 앱스 스크립트 전용 도구(시트·속성·잠금…)를 흉내 내는 작은 대역들이에요.
+   · AI 코치(구글 Gemini)는 쓰지 않아요. 논술은 기본 코치로 동작해요.
+   ===================================================================== */
+const LKEY = 'starHome.srv1';
+const L = { t: {}, p: {} };
+function lLoad() { try { const d = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (d && typeof d === 'object') { L.t = d.t || {}; L.p = d.p || {}; } } catch (e) { /* 처음 */ } }
+function lSave() { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { throw new Error('이 기기 저장 공간이 꽉 찼어요. 어른 메뉴에서 백업 코드를 저장해 두세요.'); } }
+const PropertiesService = { getScriptProperties: () => ({
+  getProperty: k => (Object.prototype.hasOwnProperty.call(L.p, k) ? L.p[k] : null),
+  setProperty: (k, v) => { L.p[k] = String(v); lSave(); },
+  deleteProperty: k => { delete L.p[k]; lSave(); } }) };
+const LockService = { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) };
+const CacheService = { getScriptCache: () => ({ get: () => null, put: () => {}, remove: () => {} }) };
+const UrlFetchApp = { fetch: () => { throw new Error('기기 저장판은 AI 코치를 쓰지 않아요'); } };
+const SpreadsheetApp = { openById: () => { throw new Error('기기 저장판에는 구글 시트가 없어요'); }, getActiveSpreadsheet: () => null };
+const ScriptApp = { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ onWeekDay: () => ({ atHour: () => ({ create: () => {} }) }) }) }), WeekDay: {} };
+const ContentService = { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } };
+const Utilities = {
+  getUuid: () => (crypto && crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12)),
+  sleep: () => {},
+  Charset: { UTF_8: 'utf8' }, DigestAlgorithm: { SHA_256: 'sha256' },
+  computeDigest: (alg, s) => { let h = 2166136261; const out = []; s = String(s); for (let r = 0; r < 32; r++) { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i) + r; h = Math.imul(h, 16777619); } out.push(((h >>> 0) % 256) - 128); } return out; },
+  // 한국 시각으로 날짜 글자 만들기 (yyyy MM dd HH mm ss, 'T' 같은 따옴표 글자)
+  formatDate: (d, tz, fmt) => {
+    const k = new Date(new Date(d).getTime() + 9 * 3600000), p = n => String(n).padStart(2, '0');
+    const v = { yyyy: k.getUTCFullYear(), MM: p(k.getUTCMonth() + 1), dd: p(k.getUTCDate()), HH: p(k.getUTCHours()), mm: p(k.getUTCMinutes()), ss: p(k.getUTCSeconds()) };
+    return String(fmt).replace(/'([^']*)'|yyyy|MM|dd|HH|mm|ss/g, (m, lit) => (lit !== undefined ? lit : v[m]));
+  },
+};
+
+/**
+ * 논술홈런 서버 (Google Apps Script) — 가족 공용 서버 v1.8 (⚡ 빠르게: 스프레드시트 한 번만 열기, 저장하면서 새 화면 데이터 같이 받기) · v1.7 (👨👩 부모 계정 엄마·아빠, 누가 했는지 기록, 설정 처음 값)
+ * - 챙김이와 "같은 집"을 쓰기 위한 서버. 가족 비밀번호·프로필·포인트·뱃지는 공용,
+ *   논술홈런 전용 시트는 이름 앞에 W_ 를 붙임. 챙김이는 나중에 이 스크립트에 시트·action을 더한다.
+ *
+ * ▶ 설치 순서 (자세한 그림 안내는 논술홈런_설치안내.md)
+ *   1) 구글 시트를 새로 만들고 [확장 프로그램 → Apps Script]를 연다.
+ *   2) 이 코드를 Code.gs에 붙여 넣고 저장 → 함수 선택에서 setup 실행 → 권한 허용.
+ *   3) 스크립트 속성에 GEMINI_API_KEY, GEMINI_MODEL을 넣는다. (없어도 앱은 기본 코치로 동작)
+ *   4) [배포 → 새 배포 → 웹 앱] 실행: 나 / 액세스: 모든 사용자 → 배포.
+ *   5) 웹앱 주소를 app.js의 CONFIG.GAS_URL에 넣고, 앱을 열어 가족 비밀번호·부모 비밀번호를 만든다.
+ *
+ * ▶ 입장권(세션) 3종류
+ *   family : 가족 비밀번호로 받음. 프로필 목록만 볼 수 있음 (기기에 기억)
+ *   child  : 아이 숫자 비밀번호(PIN)로 받음. 자기 글만 보고 쓸 수 있음 (12시간)
+ *   parent : 부모 비밀번호로 받음. 모든 아이 글·쿠폰·단계 관리 (2시간)
+ *            v1.7: 부모 계정 2개(아빠·엄마). 입장권에 누가 들어왔는지(dad/mom) 저장 →
+ *            댓글·인정·상점 승인·독서 확인·점수 조정에 by(누가 했는지)를 남김
+ *
+ * ▶ 업데이트(v1.1~) 후에는 setup을 한 번 더 실행 (새 칸 추가·기본 보상 채우기. 기존 글·기록은 그대로)
+ *
+ * ▶ 비밀번호를 잊었을 때: 편집기에서 resetPasswords 실행 → 앱을 열어 새로 만들기 (글·기록은 그대로)
+ */
+
+/** ===== 시트 정의 (헤더 이름 기준으로 읽고 씀) ===== */
+const SCHEMA = {
+  // 공용 (챙김이와 함께 씀)
+  Profiles: ['id', 'nickname', 'emoji', 'color', 'role', 'grade', 'pinHash', 'pinSalt', 'sortOrder',
+    'writingLevel', 'writingGoalPerWeek', 'restPassPerWeek', 'writingInterests', 'writingWide', 'writingCoupons', 'writingStatus', 'writingRewards', 'writingRestWeeks', 'pointMultiplier',
+    'active', 'createdAt', 'updatedAt'],
+  PointLog: ['id', 'profileId', 'delta', 'reason', 'refId', 'memo', 'createdAt', 'updatedAt', 'by'],
+  BadgeLog: ['id', 'profileId', 'badgeId', 'level', 'seen', 'createdAt', 'updatedAt'],
+  // 논술홈런 전용
+  W_Topics: ['id', 'category', 'question', 'minLevel', 'maxLevel', 'forProfiles', 'source', 'usedCount', 'active', 'createdAt', 'updatedAt'],
+  W_Writings: ['id', 'profileId', 'date', 'topicId', 'topicText', 'mode', 'level', 'finalDraftNo', 'revised', 'improved',
+    'charCount', 'connectors', 'status', 'taskId', 'confirmedAt', 'rejectReason', 'createdAt', 'updatedAt', 'confirmedBy'],
+  W_Drafts: ['id', 'writingId', 'profileId', 'draftNo', 'parts', 'aiChecks', 'aiHints', 'aiPraise', 'aiStatus', 'createdAt', 'updatedAt'],
+  W_Comments: ['id', 'writingId', 'profileId', 'praise', 'question', 'childReply', 'seenByChild', 'createdAt', 'updatedAt', 'by'],
+  W_Coupons: ['id', 'profileId', 'title', 'fromBadgeId', 'status', 'expiresAt', 'requestedAt', 'usedAt', 'kind', 'step', 'season', 'choices', 'createdAt', 'updatedAt'],
+  W_LevelLog: ['id', 'profileId', 'fromLevel', 'toLevel', 'reason', 'createdAt', 'updatedAt', 'by'],
+  // v1.3 공용: 우리집 상점·쿠폰(주문)·별 은행 (챙김이와 함께 씀)
+  Shop: ['id', 'emoji', 'title', 'cost', 'category', 'qty', 'forProfiles', 'unlockTheme', 'sortOrder', 'active', 'createdAt', 'updatedAt'],
+  Orders: ['id', 'profileId', 'shopId', 'emoji', 'title', 'cost', 'category', 'kind', 'status', 'note', 'decidedAt', 'usedAt', 'createdAt', 'updatedAt', 'decidedBy', 'usedBy'],
+  Savings: ['id', 'profileId', 'plan', 'amount', 'rate', 'startDate', 'endDate', 'status', 'paid', 'createdAt', 'updatedAt'],
+  // v1.3 논술홈런 독서
+  W_Books: ['id', 'emoji', 'title', 'author', 'pages', 'grade', 'by', 'status', 'forProfiles', 'createdAt', 'updatedAt', 'decidedBy'],
+  W_Reading: ['id', 'profileId', 'bookId', 'page', 'startDate', 'endDate', 'status', 'feeling', 'createdAt', 'updatedAt', 'confirmedBy'],
+  W_ReadingLog: ['id', 'profileId', 'readingId', 'date', 'page', 'createdAt', 'updatedAt'],
+};
+
+/** ===== 고정 규칙 (화면 constants.js와 같은 규칙. 바꾸면 두 곳 모두) ===== */
+const TZ = 'Asia/Seoul';
+const LEVEL_PARTS = { // 단계별 쓰는 칸
+  1: ['feel'], 2: ['claim', 'because'], 3: ['claim', 'reason', 'example'],
+  4: ['claim', 'reason', 'reason2', 'example', 'wrap'], 5: ['claim', 'reason', 'example', 'counter', 'wrap'], 6: ['intro', 'body', 'conclusion'],
+};
+const PART_NAMES = { feel: '내 생각', claim: '주장', because: '왜냐하면', reason: '이유', reason2: '이유 2', example: '예시', wrap: '마무리', counter: '반론 막기', intro: '서론', body: '본론', conclusion: '결론' };
+const LEVEL_MIN = { 1: 10, 2: 30, 3: 60, 4: 150, 5: 250, 6: 400 };
+const BADGES = [
+  {id: "firstPen", points: 5, metric: "count", need: [1, 1, 1]},
+  {id: "firstFix", points: 5, metric: "revised", need: [1, 1, 1]},
+  {id: "three", points: 10, metric: "count", need: [3, 3, 3]},
+  {id: "firstLike", points: 5, metric: "comments", need: [1, 1, 1]},
+  {id: "firstReply", points: 5, metric: "replies", need: [1, 1, 1]},
+  {id: "ten", points: 15, metric: "count", need: [10, 10, 10]},
+  {id: "thirty", points: 25, metric: "count", need: [20, 30, 30]},
+  {id: "fifty", points: 40, metric: "count", need: [40, 50, 60]},
+  {id: "hundred", points: 75, metric: "count", need: [80, 100, 120]},
+  {id: "days7", points: 10, metric: "days", need: [5, 7, 7]},
+  {id: "days30", points: 30, metric: "days", need: [20, 30, 30]},
+  {id: "streak3", points: 10, metric: "dayStreak", need: [2, 3, 3]},
+  {id: "streak7", points: 25, metric: "dayStreak", need: [5, 7, 7]},
+  {id: "streak14", points: 50, metric: "dayStreak", need: [10, 14, 14]},
+  {id: "bronze", points: 15, metric: "weeks", need: [1, 1, 1]},
+  {id: "silver", points: 40, metric: "weeks", need: [4, 4, 4]},
+  {id: "gold", points: 75, metric: "weeks", need: [8, 8, 8], needLevelUp: 1},
+  {id: "dia", points: 150, metric: "weeks", need: [16, 16, 16], needLevelUp: 2},
+  {id: "fix5", points: 10, metric: "revised", need: [3, 5, 5]},
+  {id: "fixer", points: 25, metric: "improved", need: [8, 15, 15]},
+  {id: "bone", points: 15, metric: "skeleton", need: [3, 5, 5]},
+  {id: "bone20", points: 40, metric: "skeleton", need: [10, 20, 20]},
+  {id: "words", points: 15, metric: "connectors", need: [2, 5, 8]},
+  {id: "words12", points: 40, metric: "connectors", need: [5, 10, 13]},
+  {id: "explorer", points: 10, metric: "cats", need: [3, 4, 5]},
+  {id: "rainbow", points: 30, metric: "cats", need: [5, 7, 9]},
+  {id: "long", points: 15, metric: "long", need: [40, 120, 300]},
+  {id: "chars1k", points: 15, metric: "chars", need: [300, 1000, 3000]},
+  {id: "chars5k", points: 50, metric: "chars", need: [1500, 5000, 10000]},
+  {id: "talk", points: 15, metric: "replies", need: [3, 5, 8]},
+  {id: "likes", points: 20, metric: "comments", need: [5, 10, 15]},
+  {id: "level1", points: 25, metric: "levelUps", need: [1, 1, 1]},
+  {id: "level2", points: 50, metric: "levelUps", need: [2, 2, 2]},
+  {id: "secret", points: 15, metric: "full3", need: [1, 1, 1]},
+  {id: "weekend", points: 10, metric: "weekend", need: [2, 3, 4]},
+  {id: "night", points: 15, metric: "overWeeks", need: [1, 1, 1]},
+];
+const CONNECTORS = ['왜냐하면', '그래서', '하지만', '그런데', '예를 들어', '그러므로', '따라서', '게다가', '또한', '물론', '반면에', '결국', '만약'];
+// v1.3 점수 (별포인트_상점_초안 v0.3): 그날 첫 편 20, 2·3번째 8, 고쳐 쓰기 3, 체크 통과 2, 답장 2, 주 목표 달성 40
+const POINTS = { first: 20, more: 8, rewrite: 3, pass: 2, reply: 2, weekGoal: 40 };
+// 시즌 보너스 (칸마다 시즌에 한 번): 누적 10편마다 50, 연속 2·3·4·8주, MVP, 12주 연속
+const BONUS = { count: 50, streak: { 2: 40, 3: 60, 4: 100, 8: 200 }, mvp: 300, up: 300 };
+const MULT_DEFAULT = { 1: 1, 2: 1.2, 3: 1.5 };   // 프로필 순서별 기본 배율 (첫째 1, 둘째 1.2, 셋째 1.5)
+const NO_MULT = ['manual', 'shop', 'bank'];       // 배율을 곱하지 않는 이유(부모 조정·상점·은행)
+// 별 은행: 적금 상품과 학기 끝 이자
+const BANK_PLANS = { w2: { weeks: 2, rate: 0.03, min: 100, name: '🐣 2주 적금' }, w4: { weeks: 4, rate: 0.08, min: 100, name: '🐥 4주 적금' }, w8: { weeks: 8, rate: 0.20, min: 200, name: '🐓 8주 적금' } };
+const MAX_SAVINGS = 2, SEASON_INTEREST = 0.05, SEASON_INTEREST_MAX = 200;
+/** v1.7 부모 계정: 이름·이모지는 스크립트 속성 PARENTS, 비밀번호는 PARENT_DAD_HASH / PARENT_MOM_HASH
+ *  아직 자기 비밀번호를 안 만든 부모는 예전 부모 비밀번호(PARENT_HASH)로 들어감 */
+const DEFAULT_PARENTS = [{ id: 'dad', name: '아빠', emoji: '👨' }, { id: 'mom', name: '엄마', emoji: '👩' }];
+const SCHEMA_VERSION = '1.7';   // 이 값이 바뀌면 부모가 처음 들어올 때 새 칸(by 등)을 시트에 자동으로 더함
+let ACTOR_ = '';                // 지금 요청한 부모 id (dad/mom). 아이·가족 요청이면 ''
+const BREAK_RATE = 0.3;   // v1.5 중도해지: 그 적금 이율 × (유지한 날 ÷ 전체 날) × 30% (2026-12-08 사용자 결정)
+// 독서
+const BOOK_COUPON = { emoji: '🍪', title: '간식 5,000원 (책 다 읽음)' };
+const MAX_READING = 3, DAILY_PAGES = 150;
+// 우리집 상점 기본 상품 [이모지, 이름, 점수, 종류, 개수, 테마]
+const DEFAULT_SHOP = [
+  ['🍭', '막대사탕', 30, 'snack'], ['🍬', '젤리', 40, 'snack'], ['🍪', '칸쵸', 60, 'snack'], ['🦐', '새우깡', 60, 'snack'], ['🥔', '포카칩', 70, 'snack'],
+  ['🍫', '초콜릿 과자', 70, 'snack'], ['🧃', '음료수', 70, 'snack'], ['🍦', '아이스크림', 80, 'snack'], ['🍞', '빵', 80, 'snack'],
+  ['🎮', '게임 30분', 150, 'game'], ['🎮', '게임 1시간', 270, 'game'], ['🎮', '게임 1시간 2장 묶음', 480, 'game', 2],
+  ['🍽️', '주말 메뉴 고르기', 200, 'family'], ['⚾', '아빠랑 캐치볼', 200, 'family'], ['🎬', '가족 영화 고르기', 250, 'family'],
+  ['🌙', '30분 늦게 자기', 300, 'family'], ['🍗', '치킨 데이', 600, 'family'], ['📚', '갖고 싶은 책', 1500, 'family'],
+  ['📖', '만화방', 2500, 'big'], ['🐱', '고양이 카페', 3000, 'big'], ['🐶', '동물 카페', 3000, 'big'], ['⚾', '야구 배팅장', 3500, 'big'], ['🏟️', '스크린 야구장', 4000, 'big'],
+  ['⚾', '야구 테마', 800, 'theme', 1, 'baseball'], ['⚽', '축구 테마', 800, 'theme', 1, 'soccer'], ['🏀', '농구 테마', 800, 'theme', 1, 'basketball'],
+];
+const MAX_DRAFTS = 3;            // 처음 글 + 고쳐 쓰기 2번
+const COUPON_DAYS = 30;          // 쿠폰 유효기간
+const FINAL_DAYS_AFTER = 70;     // 최종 보상 쿠폰은 시즌 끝 + 70일(방학 동안)까지
+
+/** ===== 시즌 보상제 v1.1 (화면 calc.js의 Season과 같은 규칙. 바꾸면 두 곳 모두) =====
+ * - 하루 3편까지 쓸 수 있고, 부모가 "인정"한 글만 점수·누적·연속에 들어감
+ * - 누적: 인정 10편마다 쿠폰 (10 간식 → 20 게임 → 30 간식 …, 게임이 없으면 간식)
+ * - 연속: 주 목표를 연속으로 채운 주 2·3·4·8주 → 쿠폰 (시즌마다 한 번씩)
+ * - 최종: 누적 finalCount편 + 목표 달성 finalWeeks주 → 최종 보상, upStreak주 연속이면 업그레이드
+ * - 시즌(학기)이 바뀌면 누적·연속·사다리 리셋. 시즌 id = 시작 날짜
+ */
+const DAILY_MAX = 3;
+const COUNT_EVERY = 10;
+// 연속 보상 (2026-12-07 사용자 변경): 2주·3주·1달 = 게임 1시간(big), 2달 = 치킨 데이(chicken). 게임이 없는 아이는 big 칸 이름(예: 간식 2,000원)
+const STREAK_STEPS = [{ at: 2, key: 'big' }, { at: 3, key: 'big' }, { at: 4, key: 'big' }, { at: 8, key: 'chicken' }];
+const DEFAULT_SEASON = { name: '프리시즌', start: '2026-12-07', end: '2027-02-28', finalCount: 40, finalWeeks: 8, upStreak: 12, rest: 2 };
+const REWARD_SETS = {
+  baseball: { snack: '🍪 간식 1,000원', game: '🎮 게임 30분', chicken: '🍗 치킨 데이', big: '🎮 게임 1시간', final: ['⚾ 야구 배팅장'], upgrade: ['🏟️ 야구 경기 직관'] },
+  animal: { snack: '🍪 간식 1,000원', game: '', chicken: '🍗 치킨 데이', big: '🍦 간식 2,000원',
+    final: ['🐱 고양이 카페', '🐶 강아지 카페', '🦜 다른 동물 카페'], upgrade: ['🐱 고양이 카페 + 🍦 아이스크림', '🐶 강아지 카페 + 🍦 아이스크림', '🦜 다른 동물 카페 + 🍦 아이스크림'] },
+};
+
+/** ===== 잠금 설정 ===== */
+const MIN_PASSWORD = 6, MAX_FAILS = 5, LOCK_MINUTES = 10, HASH_ROUNDS = 1000, MAX_SESSIONS = 40;
+const SESSION_HOURS = { family: 24 * 30, child: 12, parent: 2 };
+
+/** ===== 요청 목록: [실행 함수, 필요한 입장권 종류] ===== */
+const ROUTES = {
+  // 공개 (입장권 없이)
+  authStatus: [() => ({ hasPassword: !!getProp_('PASSWORD_HASH') }), null],
+  setupPassword: [p => withLock_(() => setupPasswords_(p.familyPassword, p.parentPassword)), null],
+  login: [p => login_(p.password), null],
+  // 가족 입장권
+  profiles: [() => ({ profiles: readProfiles_().filter(isOn_).map(publicProfile_), parents: parentsPublic_() }), 'family'],
+  enterProfile: [p => enterProfile_(p.profileId, p.pin, p.newPin), 'family'],
+  enterParent: [p => enterParent_(p.parentPassword, p.parentId), 'family'],
+  logout: [(p, s) => withLock_(() => { removeSession_(s.raw); return { done: true }; }), 'family'],
+  // 아이 입장권 (자기 것만)
+  wBoot: [(p, s) => bootFor_([s.profileId]), 'child'],
+  wSubmitDraft: [(p, s) => submitDraft_(s.profileId, p), 'child'],
+  wFinish: [(p, s) => withLock_(() => finishWriting_(s.profileId, p.writingId)), 'child'],
+  wReply: [(p, s) => withLock_(() => replyComment_(s.profileId, p.writingId, p.text)), 'child'],
+  wSeen: [(p, s) => withLock_(() => markSeen_(s.profileId, p.writingId)), 'child'],
+  wCouponRequest: [(p, s) => withLock_(() => requestCoupon_(s.profileId, p.couponId)), 'child'],
+  wCouponChoose: [(p, s) => withLock_(() => chooseCoupon_(s.profileId, p.couponId, p.index)), 'child'],
+  // v1.3 상점·은행 (공용, 아이)
+  shopBuy: [(p, s) => withLock_(() => shopBuy_(s.profileId, p.shopId)), 'child'],
+  couponUse: [(p, s) => withLock_(() => couponUse_(s.profileId, p.orderId)), 'child'],
+  orderCancel: [(p, s) => withLock_(() => orderCancel_(s.profileId, p.orderId)), 'child'],
+  bankOpen: [(p, s) => withLock_(() => bankOpen_(s.profileId, p.plan, p.amount)), 'child'],
+  bankBreak: [(p, s) => withLock_(() => bankBreak_(s.profileId, p.savingId)), 'child'],
+  // v1.3 독서 (아이)
+  wBookRequest: [(p, s) => withLock_(() => bookRequest_(s.profileId, p)), 'child'],
+  wReadStart: [(p, s) => withLock_(() => readStart_(s.profileId, p.bookId)), 'child'],
+  wReadLog: [(p, s) => withLock_(() => readLog_(s.profileId, p.readingId, p.page)), 'child'],
+  wReadFinish: [(p, s) => withLock_(() => readFinish_(s.profileId, p.readingId, p.feeling)), 'child'],
+  wReadDrop: [(p, s) => withLock_(() => readDrop_(s.profileId, p.readingId)), 'child'],
+  wHistory: [(p, s) => history_(s.profileId, p.start, p.end), 'child'],   // v1.4 시즌 기록실 (자기 것만)
+  // 부모 입장권
+  wParentBoot: [() => Object.assign(bootFor_(readProfiles_().filter(isOn_).map(x => x.id)), { shopAll: readRows_('Shop').map(shopOut_).sort((a, b) => a.sortOrder - b.sortOrder),
+    defaults: withLock_(() => ensureDefaults_(false)), me: ACTOR_ }), 'parent'],
+  wParentSave: [p => withLock_(() => parentSave_(p)), 'parent'],                  // v1.7 부모 이름·이모지
+  wDefaultsSave: [() => withLock_(() => ensureDefaults_(true)), 'parent'],         // v1.7 지금 값을 "처음 값"으로
+  wComment: [p => withLock_(() => addComment_(p.writingId, p.praise, p.question)), 'parent'],
+  wCouponDecide: [p => withLock_(() => decideCoupon_(p.couponId, p.ok)), 'parent'],
+  wConfirm: [p => withLock_(() => confirmWriting_(p.writingId)), 'parent'],
+  wReject: [p => withLock_(() => rejectWriting_(p.writingId, p.reason)), 'parent'],
+  wRest: [p => withLock_(() => setRest_(p.profileId, p.monday, p.on)), 'parent'],
+  wSetSeason: [p => withLock_(() => setSeason_(p)), 'parent'],
+  wHistoryAll: [p => history_(p.profileId, p.start, p.end), 'parent'],
+  // v1.3 상점 (공용, 부모)
+  orderDecide: [p => withLock_(() => orderDecide_(p.orderId, p.ok, p.force)), 'parent'],
+  shopSave: [p => withLock_(() => shopSave_(p)), 'parent'],
+  // v1.3 독서 (부모)
+  wBookSave: [p => withLock_(() => bookSave_(p)), 'parent'],
+  wBookDecide: [p => withLock_(() => bookDecide_(p.bookId, p.ok)), 'parent'],
+  wReadConfirm: [p => withLock_(() => readConfirm_(p.readingId, p.ok)), 'parent'],
+  wSetLevel: [p => withLock_(() => setLevel_(p.profileId, p.toLevel)), 'parent'],
+  wUpdateProfile: [p => withLock_(() => updateProfile_(p.profileId, p.fields || {})), 'parent'],
+  wResetPin: [p => withLock_(() => updateRow_('Profiles', p.profileId, { pinHash: '', pinSalt: '' })), 'parent'],
+  wAddTopic: [p => withLock_(() => addTopic_(p)), 'parent'],
+  wAdjustPoints: [p => withLock_(() => addPoints_(p.profileId, Number(p.delta) || 0, 'manual', '', String(p.memo || '부모 조정'))), 'parent'],
+  changePassword: [p => withLock_(() => changePassword_(p.which, p.currentPassword, p.newPassword)), 'parent'],   // parent = 지금 들어온 부모 자기 비밀번호
+};
+
+/** ===== 라우터 ===== */
+function doGet() { return json_({ ok: true, data: { status: 'alive', app: '논술홈런' } }); }
+
+function doPost(e) {
+  ACTOR_ = '';   // v1.7 요청마다 처음부터 (아이 요청에 부모 이름이 남지 않게)
+  try {
+    let req;
+    try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
+    catch (err) { return json_({ ok: false, error: '요청 형식이 올바르지 않아요.' }); }
+    const route = ROUTES[String(req.action || '')];
+    if (!route) return json_({ ok: false, error: '알 수 없는 요청이에요: ' + req.action });
+    let session = null;
+    if (route[1]) {
+      session = checkSession_(String(req.token || ''));
+      if (!session) return json_({ ok: false, code: 'AUTH', error: '다시 들어와 주세요. (입장 시간이 끝났어요)' });
+      // 부모 입장권은 가족·아이 기능도 쓸 수 있고, 아이 입장권은 아이 기능만
+      const rank = { family: 1, child: 2, parent: 3 };
+      const ok = route[1] === 'family' ? true : route[1] === session.role;
+      if (!ok || !rank[session.role]) return json_({ ok: false, code: 'ROLE', error: '이 기능을 쓸 권한이 없어요.' });
+      if (session.role === 'parent') { ACTOR_ = String(session.profileId || ''); ensureSchema_(); }   // v1.7 누가 했는지
+    }
+    const data = route[0](req.payload || {}, session);
+    // v1.8 저장 + 새로 받기를 한 번에: 화면이 thenBoot(예: 'cBoot')를 같이 보내면 저장 직후 그 데이터를 같이 돌려줌 → 왕복 2번이 1번으로
+    const nb = req.thenBoot ? ROUTES[String(req.thenBoot)] : null;
+    if (nb && session && BOOT_ACTIONS_.indexOf(String(req.thenBoot)) > -1 && (nb[1] === 'family' || nb[1] === session.role)) {
+      Object.keys(cache_).forEach(k => { delete cache_[k]; });   // 방금 저장한 내용이 보이게 시트를 새로 읽음
+      try { return json_({ ok: true, data, boot: nb[0]({}, session) }); }
+      catch (e) { console.error(e && e.stack ? e.stack : e); }   // 새로 받기만 실패하면 저장 결과는 그대로 보내고, 화면이 따로 다시 받음
+    }
+    return json_({ ok: true, data });
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : err);
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+/** ===== 최초 1회: 시트·헤더 만들기 + 기본 프로필·주제 넣기 ===== */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('구글 시트의 [확장 프로그램 → Apps Script]에서 연 스크립트에서 실행해 주세요.');
+  setProp_('SHEET_ID', ss.getId());
+  Object.keys(SCHEMA).forEach(name => {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    const headers = SCHEMA[name];
+    const lastCol = sh.getLastColumn();
+    const cur = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].filter(String) : [];
+    // 이미 있는 헤더는 두고, 없는 헤더만 오른쪽에 추가 (챙김이가 컬럼을 더해도 안전)
+    const add = headers.filter(h => cur.indexOf(h) === -1);
+    if (add.length) sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  const blank = ss.getSheetByName('시트1') || ss.getSheetByName('Sheet1');
+  if (blank && ss.getSheets().length > 1 && blank.getLastRow() === 0) ss.deleteSheet(blank);
+  if (!readRows_('Profiles').length) seedProfiles_();
+  if (!readRows_('W_Topics').length) seedTopics_();
+  // v1.1: 보상 설정이 빈 프로필에 기본값 채우기 (셋째는 동물카페 세트)
+  readProfiles_().forEach(p => { if (!p.writingRewards) updateRow_('Profiles', p.id, { writingRewards: JSON.stringify(defaultRewards_(p)) }); });
+  // v1.3: 배율 기본값, 상점 기본 상품
+  readProfiles_().forEach(p => { if (p.pointMultiplier === '' || p.pointMultiplier === undefined) updateRow_('Profiles', p.id, { pointMultiplier: MULT_DEFAULT[Number(p.sortOrder)] || 1 }); });
+  migrateCoupons_();
+  if (!readRows_('Shop').length) DEFAULT_SHOP.forEach((r, i) => insertRow_('Shop', { emoji: r[0], title: r[1], cost: r[2], category: r[3], qty: r[4] || 1, forProfiles: '', unlockTheme: r[5] || '', sortOrder: i + 1, active: true }));
+  console.log('setup 완료. 다음: 스크립트 속성에 Gemini 키 넣기 → [배포 → 새 배포 → 웹 앱].');
+}
+
+function seedProfiles_() {
+  const base = { role: 'child', restPassPerWeek: 1, writingWide: '', active: true, pinHash: '', pinSalt: '' };
+  [
+    { nickname: '첫째', emoji: '🦁', color: '#2348c9', grade: '초6', sortOrder: 1, writingLevel: 3, writingGoalPerWeek: 4, writingStatus: 'active',
+      writingInterests: 'baseball,movie,food,badminton', writingWide: 'school,society',
+      writingRewards: JSON.stringify(REWARD_SETS.baseball) },
+    { nickname: '둘째', emoji: '⚽', color: '#e07b00', grade: '초4', sortOrder: 2, writingLevel: 2, writingGoalPerWeek: 3, writingStatus: 'paused',
+      writingInterests: 'soccer,jumprope,food,song', writingWide: 'school',
+      writingRewards: JSON.stringify(REWARD_SETS.baseball) },
+    { nickname: '셋째', emoji: '🐰', color: '#d63384', grade: '초1', sortOrder: 3, writingLevel: 1, writingGoalPerWeek: 2, writingStatus: 'paused',
+      writingInterests: 'swimming,badminton,song,icecream,chocolate', writingWide: '',
+      writingRewards: JSON.stringify(REWARD_SETS.animal) },
+  ].forEach(p => insertRow_('Profiles', Object.assign({}, base, p)));
+}
+
+// 기본 주제 은행: [분류, 질문, 최소 단계, 최대 단계]
+function seedTopics_() {
+  const T = [
+    ['baseball', '야구에서 번트는 비겁한 작전일까?', 2, 6], ['baseball', '프로야구 경기에 로봇 심판이 필요할까?', 3, 6],
+    ['baseball', '응원하는 팀이 지고 있을 때 끝까지 봐야 할까?', 2, 6], ['baseball', '야구 선수에게 가장 중요한 능력은 뭘까?', 2, 6],
+    ['baseball', '어린이 야구에서 승패보다 중요한 건 뭘까?', 3, 6], ['baseball', '경기 중 감독이 선수를 자주 바꾸는 건 좋은 작전일까?', 4, 6],
+    ['movie', '재미있는 영화는 속편을 꼭 만들어야 할까?', 2, 6], ['movie', '영화는 극장에서 봐야 더 재미있을까, 집에서가 좋을까?', 2, 6],
+    ['movie', '원작 책이 있는 영화는 책을 먼저 읽어야 할까?', 3, 6], ['movie', '영화 관람 나이 제한은 꼭 지켜야 할까?', 3, 6],
+    ['food', '학교 급식에 매주 한 번 "아이들이 고른 메뉴"가 있어야 할까?', 2, 6], ['food', '라면은 끓여 먹는 게 맛있을까, 컵라면이 맛있을까?', 2, 4],
+    ['food', '간식은 저녁 먹기 전에 먹어도 될까?', 1, 4], ['food', '편식은 꼭 고쳐야 할까?', 2, 6],
+    ['food', '배달 음식을 자주 먹는 건 괜찮을까?', 3, 6], ['food', '내가 제일 좋아하는 음식은 뭘까?', 1, 2],
+    ['badminton', '배드민턴은 혼자 연습해도 실력이 늘까?', 1, 6], ['badminton', '배드민턴은 단식이 재밌을까, 복식이 재밌을까?', 1, 5],
+    ['soccer', '축구에서 가장 중요한 선수는 골키퍼일까?', 1, 5], ['soccer', '축구는 이기는 것보다 즐기는 게 중요할까?', 2, 5],
+    ['jumprope', '줄넘기 대회는 개인전이 좋을까, 단체전이 좋을까?', 2, 5], ['jumprope', '줄넘기를 매일 하면 좋은 점은 뭘까?', 1, 4],
+    ['song', '노래는 혼자 부를 때가 좋을까, 같이 부를 때가 좋을까?', 1, 5], ['song', '학교에서 매일 아침 노래를 틀어 주면 좋을까?', 2, 5],
+    ['swimming', '수영장에서 가장 좋은 건 뭘까?', 1, 2], ['swimming', '수영은 모든 사람이 배워야 할까?', 2, 4],
+    ['icecream', '아이스크림은 겨울에 먹어도 맛있을까?', 1, 3], ['icecream', '가장 좋아하는 아이스크림 맛은 뭘까?', 1, 2],
+    ['chocolate', '초콜릿은 하루에 하나만 먹어야 할까?', 1, 3], ['chocolate', '초콜릿을 선물하면 왜 기분이 좋을까?', 1, 2],
+    ['school', '초등학생에게 숙제는 꼭 필요할까?', 2, 6], ['school', '쉬는 시간이 10분보다 길어야 할까?', 1, 6],
+    ['school', '학교에서 휴대폰을 걷는 건 필요할까?', 3, 6], ['school', '시험 점수를 친구에게 보여 줘야 할까?', 3, 6],
+    ['school', '반장은 선생님이 정할까, 투표로 정할까?', 2, 6], ['school', '중학교에 가면 가장 기대되는 건 뭘까?', 3, 6],
+    ['society', '초등학생도 스마트폰을 자유롭게 써도 될까?', 3, 6], ['society', '동물원은 계속 있어야 할까?', 3, 6],
+    ['society', '게임 시간을 법으로 정해야 할까?', 4, 6], ['society', '일회용품 사용을 금지해야 할까?', 3, 6],
+    ['society', '어린이도 투표할 수 있어야 할까?', 4, 6], ['society', 'AI가 숙제를 도와주는 건 괜찮을까?', 4, 6],
+  ];
+  T.forEach(t => insertRow_('W_Topics', { category: t[0], question: t[1], minLevel: t[2], maxLevel: t[3], forProfiles: '', source: 'default', usedCount: 0, active: true }));
+}
+
+/** 비밀번호를 잊었을 때 편집기에서 직접 실행: 가족·부모 비밀번호와 로그인 기기 모두 지움 */
+function resetPasswords() {
+  const props = PropertiesService.getScriptProperties();
+  ['PASSWORD_HASH', 'PASSWORD_SALT', 'PARENT_HASH', 'PARENT_SALT', 'PARENT_DAD_HASH', 'PARENT_DAD_SALT', 'PARENT_MOM_HASH', 'PARENT_MOM_SALT', 'SESSIONS', 'FAIL_COUNT', 'LOCK_UNTIL'].forEach(k => props.deleteProperty(k));
+  console.log('비밀번호를 지웠어요. 바로 앱을 열어 새로 만드세요. (글·기록은 그대로)');
+}
+
+/** ===== 공통 도구 ===== */
+var SHEET_ID_ = null;   // v1.8 시트 주소는 바뀌지 않으니 요청마다 한 번만 읽음
+function getProp_(k) {
+  if (k === 'SHEET_ID') return SHEET_ID_ || (SHEET_ID_ = PropertiesService.getScriptProperties().getProperty(k));
+  return PropertiesService.getScriptProperties().getProperty(k);
+}
+// v1.8 저장한 뒤 같이 돌려줄 수 있는 "화면 데이터" 요청 (읽기 전용 목록)
+const BOOT_ACTIONS_ = ['wBoot', 'wParentBoot', 'cBoot', 'cParentBoot', 'cKiosk', 'eBoot', 'eParentBoot', 'profiles'];
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('다른 저장이 진행 중이에요. 잠시 후 다시 눌러 주세요.');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss") + '+09:00'; } // 한국 시각으로 기록
+// 시트에 넣을 값: 글이 =, +, -, @ 로 시작하면 수식으로 바뀌지 않게 앞에 ' 를 붙임
+function cell_(v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v; }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function addDays_(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function mondayOf_(s) { const d = new Date(s + 'T00:00:00Z'); return addDays_(s, -((d.getUTCDay() + 6) % 7)); }
+function bool_(v) { return v === true || v === 'TRUE' || v === 'true' || v === 1; }
+function parseJson_(v, dflt) { try { return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
+function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max); }
+
+/** ===== 시트 읽기·쓰기 (헤더 이름 기준, 한 번에 읽기) ===== */
+const cache_ = {};
+var SS_ = null; var SH_ = {};   // v1.8 한 요청 안에서는 스프레드시트·시트를 한 번만 엶 (전에는 시트 읽을 때마다 새로 열었음)
+function ss_() { return SS_ || (SS_ = SpreadsheetApp.openById(getProp_('SHEET_ID'))); }
+function sheet_(name) {
+  if (!SCHEMA[name]) throw new Error('정의되지 않은 시트예요: ' + name);
+  if (SH_[name]) return SH_[name];
+  const sh = ss_().getSheetByName(name);
+  if (!sh) throw new Error(name + ' 시트가 없어요. setup()을 실행해 주세요.');
+  return (SH_[name] = sh);
+}
+function readRows_(name) {
+  if (cache_[name]) return cache_[name];
+  const values = sheet_(name).getDataRange().getValues();
+  const headers = values.shift().map(String);
+  const rows = values.filter(r => r.join('') !== '').map(r => {
+    const o = {}; headers.forEach((h, i) => { if (h) o[h] = r[i] instanceof Date ? Utilities.formatDate(r[i], TZ, "yyyy-MM-dd'T'HH:mm:ss") : r[i]; });
+    return o;
+  });
+  cache_[name] = rows; return rows;
+}
+function headers_(name) { const sh = sheet_(name); return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); }
+function insertRow_(name, row) {
+  const now = now_();
+  const full = Object.assign({}, row, { id: row.id || Utilities.getUuid(), createdAt: now, updatedAt: now });
+  const hs = headers_(name);
+  sheet_(name).appendRow(hs.map(h => (full[h] === undefined || full[h] === null) ? '' : cell_(full[h])));
+  delete cache_[name];
+  return full;
+}
+function updateRow_(name, id, patch) {
+  const sh = sheet_(name); const values = sh.getDataRange().getValues(); const hs = values[0].map(String);
+  const idCol = hs.indexOf('id');
+  for (let i = 1; i < values.length; i++) {
+    if (values[i][idCol] !== id) continue;
+    const row = values[i].map(cell_); // 다시 쓸 때도 수식으로 안 바뀌게
+    Object.keys(patch).forEach(k => { const c = hs.indexOf(k); if (c > -1) row[c] = cell_(patch[k]); });
+    row[hs.indexOf('updatedAt')] = now_();
+    sh.getRange(i + 1, 1, 1, hs.length).setValues([row]);
+    delete cache_[name];
+    return { id };
+  }
+  throw new Error('찾는 기록이 없어요.');
+}
+
+/** ===== 비밀번호·입장권 ===== */
+function setupPasswords_(familyPw, parentPw) {
+  if (getProp_('PASSWORD_HASH')) throw new Error('비밀번호가 이미 있어요. 가족 비밀번호를 입력해 주세요.');
+  checkRule_(familyPw); checkRule_(parentPw);
+  if (familyPw === parentPw) throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요. (아이들이 부모 모드에 못 들어가게)');
+  savePw_('PASSWORD', familyPw); savePw_('PARENT', parentPw);
+  return { token: createSession_('family', '') };
+}
+function login_(pw) {
+  if (!getProp_('PASSWORD_HASH')) throw new Error('아직 비밀번호가 없어요. 먼저 만들어 주세요.');
+  return withLock_(() => {
+    guardFails_();
+    if (!checkPw_('PASSWORD', pw)) failOnce_('가족 비밀번호가 맞지 않아요.');
+    setProp_('FAIL_COUNT', '0');
+    return { token: createSession_('family', '') };
+  });
+}
+// v1.7: parentId(dad/mom)를 고르고 그 부모 비밀번호로 입장. parentId가 없으면(예전 화면·챙김이) 비밀번호로 누구인지 찾음
+function enterParent_(pw, parentId) {
+  return withLock_(() => {
+    guardFails_();
+    const list = parents_(); let who = null;
+    if (parentId) { who = list.find(x => x.id === parentId); if (!who) throw new Error('부모 계정을 다시 골라 주세요.'); if (!checkParentPw_(who.id, pw)) who = null; }
+    else {
+      who = list.find(x => hasOwnPw_(x.id) && checkPw_(pwKey_(x.id), pw)) || null;
+      if (!who && checkPw_('PARENT', pw)) who = { id: '' };   // 예전 공용 부모 비밀번호: 누구인지 모름
+    }
+    if (!who) failOnce_('부모 비밀번호가 맞지 않아요.');
+    setProp_('FAIL_COUNT', '0');
+    return { token: createSession_('parent', who.id), parentId: who.id };
+  });
+}
+/** ===== v1.7 부모 계정 (아빠·엄마) ===== */
+function pwKey_(id) { return 'PARENT_' + String(id).toUpperCase(); }
+function hasOwnPw_(id) { return !!getProp_(pwKey_(id) + '_HASH'); }
+// 자기 비밀번호가 있으면 그것만, 없으면 예전 공용 부모 비밀번호
+function checkParentPw_(id, pw) { return hasOwnPw_(id) ? checkPw_(pwKey_(id), pw) : checkPw_('PARENT', pw); }
+function parents_() {
+  const saved = parseJson_(getProp_('PARENTS'), []) || [];
+  return DEFAULT_PARENTS.map(d => Object.assign({}, d, saved.find(x => x && x.id === d.id) || {}));
+}
+function parentsPublic_() { return parents_().map(x => ({ id: x.id, name: x.name, emoji: x.emoji, ownPw: hasOwnPw_(x.id) })); }
+function parentSave_(p) {
+  const list = parents_(); const x = list.find(y => y.id === p.id); if (!x) throw new Error('부모 계정을 찾을 수 없어요.');
+  if (p.name !== undefined) x.name = clean_(p.name, 10) || (DEFAULT_PARENTS.find(d => d.id === x.id) || {}).name;
+  if (p.emoji !== undefined) x.emoji = clean_(p.emoji, 8) || '🙂';
+  setProp_('PARENTS', JSON.stringify(list.map(y => ({ id: y.id, name: y.name, emoji: y.emoji }))));
+  return parentsPublic_();
+}
+// 새 칸(by 등)을 시트에 한 번만 자동 추가 (setup을 다시 안 돌려도 되게)
+function ensureSchema_() {
+  if (getProp_('SCHEMA_VERSION') === SCHEMA_VERSION) return;
+  const ss = SpreadsheetApp.openById(getProp_('SHEET_ID'));
+  Object.keys(SCHEMA).forEach(name => {
+    const sh = ss.getSheetByName(name); if (!sh) return;
+    const lastCol = sh.getLastColumn();
+    const cur = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].filter(String) : [];
+    const add = SCHEMA[name].filter(h => cur.indexOf(h) === -1);
+    if (add.length) sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+  });
+  setProp_('SCHEMA_VERSION', SCHEMA_VERSION);
+}
+/** v1.7 설정 "처음 값": 처음 부모 화면을 열 때 그때 값을 W_DEFAULTS에 저장해 둠
+ *  (새로 생긴 아이·상품은 빈 칸만 채움). force = 지금 값으로 모두 다시 저장 */
+function ensureDefaults_(force) {
+  const old = force ? {} : (parseJson_(getProp_('W_DEFAULTS'), {}) || {});
+  const d = { kids: old.kids || {}, season: old.season || null, shop: old.shop || {}, savedAt: old.savedAt || '' };
+  let changed = force;
+  readProfiles_().forEach(p => {
+    if (d.kids[p.id]) return;
+    d.kids[p.id] = { nickname: p.nickname, emoji: p.emoji, grade: p.grade, goal: Number(p.writingGoalPerWeek) || 4, multiplier: multOf_(p) }; changed = true;
+  });
+  if (!d.season) { const s = season_(); d.season = { name: s.name, finalWeeks: s.finalWeeks, upStreak: s.upStreak, rest: s.rest }; changed = true; }
+  readRows_('Shop').forEach(r => { if (d.shop[r.id] === undefined) { d.shop[r.id] = Number(r.cost) || 0; changed = true; } });
+  if (changed) { d.savedAt = d.savedAt && !force ? d.savedAt : today_(); setProp_('W_DEFAULTS', JSON.stringify(d)); }
+  return d;
+}
+// 아이 프로필 입장: PIN이 없으면 newPin으로 처음 만들기
+function enterProfile_(profileId, pin, newPin) {
+  return withLock_(() => {
+    const p = readProfiles_().find(x => x.id === profileId && isOn_(x));
+    if (!p) throw new Error('프로필을 찾을 수 없어요.');
+    if (!p.pinHash) {
+      if (!/^\d{4}$/.test(String(newPin || ''))) return { needPin: true };
+      const salt = Utilities.getUuid();
+      updateRow_('Profiles', p.id, { pinSalt: salt, pinHash: hash_(String(newPin), salt) });
+      return { token: createSession_('child', p.id) };
+    }
+    const cache = CacheService.getScriptCache(); const key = 'pinfail_' + p.id;
+    const fails = Number(cache.get(key) || 0);
+    if (fails >= MAX_FAILS) throw new Error('숫자를 여러 번 틀려서 ' + LOCK_MINUTES + '분 동안 쉬어요. 부모님께 말해 주세요.');
+    if (!safeEqual_(hash_(String(pin || ''), p.pinSalt), p.pinHash)) {
+      cache.put(key, String(fails + 1), LOCK_MINUTES * 60);
+      throw new Error('숫자가 달라요. (' + (fails + 1) + '/' + MAX_FAILS + ')');
+    }
+    cache.remove(key);
+    return { token: createSession_('child', p.id) };
+  });
+}
+function changePassword_(which, cur, next) {
+  const isParent = which === 'parent';
+  // v1.7: 부모는 지금 들어온 사람(ACTOR_) 자기 비밀번호를 바꿈. 누군지 모르는 예전 입장권이면 공용 부모 비밀번호
+  const key = isParent ? (ACTOR_ ? pwKey_(ACTOR_) : 'PARENT') : 'PASSWORD';
+  const curOk = isParent ? (ACTOR_ ? checkParentPw_(ACTOR_, cur) : checkPw_('PARENT', cur)) : checkPw_('PASSWORD', cur);
+  if (!curOk) throw new Error('지금 비밀번호가 맞지 않아요.');
+  checkRule_(next);
+  if (isParent ? checkPw_('PASSWORD', next) : (checkPw_('PARENT', next) || parents_().some(x => hasOwnPw_(x.id) && checkPw_(pwKey_(x.id), next))))
+    throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
+  savePw_(key, next);
+  if (key === 'PASSWORD') setProp_('SESSIONS', '{}'); // 가족 비밀번호를 바꾸면 모든 기기 다시 로그인
+  return { done: true, relogin: key === 'PASSWORD' };
+}
+function guardFails_() {
+  const until = Number(getProp_('LOCK_UNTIL') || 0);
+  if (until > Date.now()) throw new Error('비밀번호를 여러 번 틀려 잠겼어요. ' + Math.ceil((until - Date.now()) / 60000) + '분 뒤에 다시 해 주세요.');
+}
+function failOnce_(msg) {
+  const fails = Number(getProp_('FAIL_COUNT') || 0) + 1;
+  if (fails >= MAX_FAILS) {
+    setProp_('LOCK_UNTIL', String(Date.now() + LOCK_MINUTES * 60000)); setProp_('FAIL_COUNT', '0');
+    throw new Error(MAX_FAILS + '번 틀려서 ' + LOCK_MINUTES + '분 동안 잠겼어요.');
+  }
+  setProp_('FAIL_COUNT', String(fails));
+  throw new Error(msg + ' (' + fails + '/' + MAX_FAILS + ')');
+}
+function checkRule_(pw) {
+  if (typeof pw !== 'string' || pw.length < MIN_PASSWORD) throw new Error('비밀번호는 ' + MIN_PASSWORD + '자 이상이어야 해요.');
+  if (pw.length > 100) throw new Error('비밀번호가 너무 길어요.');
+}
+function savePw_(key, pw) { const salt = Utilities.getUuid(); setProp_(key + '_SALT', salt); setProp_(key + '_HASH', hash_(pw, salt)); }
+function checkPw_(key, pw) { return typeof pw === 'string' && pw.length > 0 && !!getProp_(key + '_HASH') && safeEqual_(hash_(pw, getProp_(key + '_SALT')), getProp_(key + '_HASH')); }
+function hash_(pw, salt) { let h = salt + ':' + pw; for (let i = 0; i < HASH_ROUNDS; i++) h = sha_(h + salt); return h; }
+function sha_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8).map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join(''); }
+function safeEqual_(a, b) { a = String(a || ''); b = String(b || ''); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+// 입장권: 서버에는 암호화 값 + {만료, 종류, 프로필}만 저장
+function createSession_(role, profileId) {
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  const s = getSessions_();
+  s[sha_(token)] = { e: Date.now() + SESSION_HOURS[role] * 3600000, r: role, p: profileId };
+  const kept = {};
+  Object.keys(s).sort((a, b) => s[b].e - s[a].e).slice(0, MAX_SESSIONS).forEach(k => { kept[k] = s[k]; });
+  setProp_('SESSIONS', JSON.stringify(kept));
+  return token;
+}
+function checkSession_(token) {
+  if (!token || token.length < 40) return null;
+  const s = getSessions_(); const v = s[sha_(token)];
+  if (!v || v.e <= Date.now()) return null;
+  if (v.r === 'family' && v.e - Date.now() < 7 * 86400000) { // 자주 쓰는 기기는 가족 입장 연장
+    v.e = Date.now() + SESSION_HOURS.family * 3600000; setProp_('SESSIONS', JSON.stringify(s));
+  }
+  return { role: v.r, profileId: v.p, raw: token };
+}
+function removeSession_(token) { const s = getSessions_(); delete s[sha_(token)]; setProp_('SESSIONS', JSON.stringify(s)); }
+function getSessions_() {
+  const s = parseJson_(getProp_('SESSIONS'), {}) || {}; const now = Date.now();
+  Object.keys(s).forEach(k => { if (!s[k] || !(s[k].e > now)) delete s[k]; });
+  return s;
+}
+
+/** ===== 프로필 ===== */
+function readProfiles_() { return readRows_('Profiles').filter(p => String(p.role) === 'child').sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)); }
+function isOn_(p) { return bool_(p.active) && p.writingStatus !== 'off'; }
+function publicProfile_(p) { // 프로필 고르기 화면용: 비밀번호 값은 절대 보내지 않음
+  return { id: p.id, nickname: p.nickname, emoji: p.emoji, color: p.color, grade: p.grade, writingLevel: Number(p.writingLevel) || 1,
+    status: p.writingStatus || 'active', hasPin: !!p.pinHash };
+}
+function fullProfile_(p, points) {
+  return Object.assign(publicProfile_(p), {
+    goal: Number(p.writingGoalPerWeek) || 4, restPass: Number(p.restPassPerWeek) || 1,
+    interests: String(p.writingInterests || '').split(',').filter(String), wide: String(p.writingWide || '').split(',').filter(String),
+    multiplier: multOf_(p), rewards: rewards_(p), restWeeks: String(p.writingRestWeeks || '').split(',').filter(String), points: points || 0,
+  });
+}
+function defaultRewards_(p) { return JSON.parse(JSON.stringify(Number(p.sortOrder) === 3 ? REWARD_SETS.animal : REWARD_SETS.baseball)); }
+function rewards_(p) { return Object.assign(defaultRewards_(p), parseJson_(p.writingRewards, {}) || {}); }
+function updateProfile_(id, f) {
+  const patch = {};
+  if (f.nickname !== undefined) patch.nickname = clean_(f.nickname, 12) || '아이';
+  if (f.emoji !== undefined) patch.emoji = clean_(f.emoji, 8) || '🙂';
+  if (f.grade !== undefined) patch.grade = clean_(f.grade, 10);
+  if (f.goal !== undefined) patch.writingGoalPerWeek = Math.min(7, Math.max(1, Number(f.goal) || 3));
+  if (f.status !== undefined) patch.writingStatus = f.status === 'paused' ? 'paused' : 'active';
+  if (f.multiplier !== undefined) patch.pointMultiplier = Math.min(3, Math.max(0.5, Math.round((Number(f.multiplier) || 1) * 10) / 10));
+  if (f.rewards) { // 보상 이름들: 간식은 꼭 있어야 하고, 게임을 비우면 간식으로 대신
+    const r = f.rewards; const list = a => (Array.isArray(a) ? a : []).map(x => clean_(x, 30)).filter(String).slice(0, 4);
+    const out = { snack: clean_(r.snack, 30), game: clean_(r.game, 30), chicken: clean_(r.chicken, 30), big: clean_(r.big, 30), final: list(r.final), upgrade: list(r.upgrade) };
+    if (!out.snack) throw new Error('간식 쿠폰 이름은 꼭 있어야 해요.');
+    if (!out.final.length) throw new Error('최종 보상을 하나 이상 적어 주세요.');
+    if (!out.upgrade.length) out.upgrade = out.final.slice();
+    patch.writingRewards = JSON.stringify(out);
+  }
+  if (Array.isArray(f.interests)) patch.writingInterests = f.interests.map(c => clean_(c, 20)).join(',');
+  return updateRow_('Profiles', id, patch);
+}
+
+/** ===== 데이터 보내기: 아이는 자기 것만, 부모는 모두 ===== */
+function bootFor_(ids) {
+  // 은행 만기·학기 끝 이자는 데이터를 보낼 때 정산 (따로 시계 필요 없음)
+  withLock_(() => ids.forEach(id => { bankSettle_(id); seasonInterest_(id); }));
+  const pts = {}; readRows_('PointLog').forEach(r => { pts[r.profileId] = (pts[r.profileId] || 0) + (Number(r.delta) || 0); });
+  const profiles = readProfiles_().filter(p => ids.indexOf(p.id) > -1).map(p => fullProfile_(p, pts[p.id]));
+  const writings = readRows_('W_Writings').filter(w => ids.indexOf(w.profileId) > -1 && w.status !== 'writing');
+  const wIds = {}; writings.forEach(w => { wIds[w.id] = true; });
+  const drafts = {}; readRows_('W_Drafts').filter(d => wIds[d.writingId]).sort((a, b) => a.draftNo - b.draftNo)
+    .forEach(d => { (drafts[d.writingId] = drafts[d.writingId] || []).push(draftOut_(d)); });
+  const comments = {}; readRows_('W_Comments').filter(c => wIds[c.writingId]).forEach(c => {
+    comments[c.writingId] = { praise: c.praise, question: c.question, reply: c.childReply, seen: bool_(c.seenByChild), by: c.by || '' };
+  });
+  return {
+    profiles,
+    writings: writings.map(w => ({ id: w.id, profileId: w.profileId, date: String(w.date).slice(0, 10), topicId: w.topicId, topicText: w.topicText,
+      level: Number(w.level), drafts: drafts[w.id] || [], revised: bool_(w.revised), improved: bool_(w.improved), charCount: Number(w.charCount) || 0,
+      connectors: String(w.connectors || '').split(',').filter(String), state: writingState_(w.status), rejectReason: w.rejectReason || '', confirmedBy: w.confirmedBy || '', comment: comments[w.id] || null })),
+    badgeLog: readRows_('BadgeLog').filter(b => ids.indexOf(b.profileId) > -1).map(b => ({ profileId: b.profileId, badgeId: b.badgeId, date: String(b.createdAt).slice(0, 10) })),
+    coupons: readRows_('W_Coupons').filter(c => ids.indexOf(c.profileId) > -1).map(couponOut_),
+    levelLog: readRows_('W_LevelLog').filter(l => ids.indexOf(l.profileId) > -1).map(l => ({ profileId: l.profileId, from: Number(l.fromLevel), to: Number(l.toLevel), date: String(l.createdAt).slice(0, 10), by: l.by || '' })),
+    topics: readRows_('W_Topics').filter(t => bool_(t.active)).map(t => ({ id: t.id, cat: t.category, q: t.question, minLv: Number(t.minLevel) || 1, maxLv: Number(t.maxLevel) || 6, forProfiles: String(t.forProfiles || '') })),
+    season: season_(),
+    pastSeasons: pastSeasons_(),
+    shop: readRows_('Shop').filter(r => bool_(r.active)).map(shopOut_).filter(r => !r.forProfiles.length || r.forProfiles.some(x => ids.indexOf(x) > -1))
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+    orders: readRows_('Orders').filter(o => ids.indexOf(o.profileId) > -1).map(orderOut_),
+    savings: readRows_('Savings').filter(v => ids.indexOf(v.profileId) > -1).map(savingOut_),
+    books: readRows_('W_Books').filter(b => b.status !== 'rejected' && b.status !== 'hidden' && (!b.forProfiles || String(b.forProfiles).split(',').some(x => ids.indexOf(x) > -1))).map(b => ({
+      id: b.id, emoji: b.emoji || '📘', title: b.title, author: b.author, pages: Number(b.pages) || 0, grade: b.grade, by: b.by, status: b.status, forProfiles: String(b.forProfiles || ''), decidedBy: b.decidedBy || '' })),
+    reading: readRows_('W_Reading').filter(r => ids.indexOf(r.profileId) > -1).map(r => ({ id: r.id, profileId: r.profileId, bookId: r.bookId, page: Number(r.page) || 0,
+      start: String(r.startDate).slice(0, 10), end: String(r.endDate || '').slice(0, 10), status: r.status, feeling: r.feeling || '', confirmedBy: r.confirmedBy || '' })),
+    readingLog: readRows_('W_ReadingLog').filter(r => ids.indexOf(r.profileId) > -1).map(r => ({ profileId: r.profileId, readingId: r.readingId, date: String(r.date).slice(0, 10), page: Number(r.page) || 0 })),
+    pointWeeks: pointWeeks_(ids),
+    bankPlans: BANK_PLANS, breakRate: BREAK_RATE,
+    parents: parentsPublic_(),   // v1.7 누가 했는지 보여 줄 때 이름·이모지
+    today: today_(),
+  };
+}
+// 시트의 글 상태 → 화면용: pending(부모 확인 대기) / done(인정) / rejected(다시 써 보자) / practice(v1.0 연습 글)
+function writingState_(st) { return st === 'extra' ? 'practice' : (st === 'pending' || st === 'rejected') ? st : 'done'; }
+function draftOut_(d) { return { parts: parseJson_(d.parts, {}), checks: parseJson_(d.aiChecks, {}), hints: parseJson_(d.aiHints, []), praise: d.aiPraise, aiStatus: d.aiStatus }; }
+function couponOut_(c) {
+  const st = (c.status === 'owned' || c.status === 'choose') && String(c.expiresAt).slice(0, 10) < today_() ? 'expired' : c.status;
+  return { id: c.id, profileId: c.profileId, title: c.title, from: c.fromBadgeId, status: st, date: String(c.createdAt).slice(0, 10), expires: String(c.expiresAt).slice(0, 10),
+    kind: c.kind || 'badge', step: String(c.step || ''), season: String(c.season || ''), choices: parseJson_(c.choices, []) };
+}
+
+/** ===== 글 쓰기 → AI 코치 ===== */
+function submitDraft_(pid, p) {
+  const prof = readProfiles_().find(x => x.id === pid); if (!prof) throw new Error('프로필을 찾을 수 없어요.');
+  const level = Number(prof.writingLevel) || 1; const keys = LEVEL_PARTS[level];
+  const parts = {}; keys.forEach(k => { parts[k] = clean_((p.parts || {})[k], level === 6 ? 1200 : 400); });
+  const total = Object.keys(parts).map(k => parts[k]).join('').replace(/\s/g, '').length;
+  if (total < Math.ceil(LEVEL_MIN[level] / 2)) throw new Error('조금만 더 써 볼까요? 최소 ' + Math.ceil(LEVEL_MIN[level] / 2) + '자는 있어야 코치가 읽을 수 있어요.');
+  const topic = readRows_('W_Topics').find(t => t.id === p.topicId);
+  if (!topic) throw new Error('주제를 찾을 수 없어요. 주제를 다시 골라 주세요.');
+
+  // 1) 글 행 찾기/만들기 (잠금 안에서)
+  const w = withLock_(() => {
+    let row = p.writingId ? readRows_('W_Writings').find(x => x.id === p.writingId && x.profileId === pid && x.status === 'writing') : null;
+    if (!row && finishedToday_(pid) >= DAILY_MAX) throw new Error('오늘은 ' + DAILY_MAX + '편을 다 썼어요. 내일 또 만나요! ⚾');
+    if (!row) row = insertRow_('W_Writings', { profileId: pid, date: today_(), topicId: topic.id, topicText: topic.question, mode: 'daily', level, finalDraftNo: 0,
+      revised: false, improved: false, charCount: 0, connectors: '', status: 'writing', taskId: '' });
+    return row;
+  });
+  const n = readRows_('W_Drafts').filter(d => d.writingId === w.id).length;
+  if (n >= MAX_DRAFTS) throw new Error('고쳐 쓰기는 2번까지예요. "이대로 끝내기"를 눌러 주세요.');
+
+  // 2) 하루 AI 사용 한도 확인 → 넘으면 기본 코치
+  const limit = Number(getProp_('W_DAILY_AI_LIMIT') || 6);
+  const usedToday = readRows_('W_Drafts').filter(d => d.profileId === pid && String(d.createdAt).slice(0, 10) === today_() && d.aiStatus === 'ok').length;
+  let r, status = 'ok';
+  try {
+    if (usedToday >= limit) throw new Error('오늘 AI 한도');
+    r = coachGemini_(level, parts, topic.question, prof.grade);
+  } catch (err) {
+    console.warn('기본 코치로 대신: ' + err.message);
+    r = coachBasic_(level, parts); status = 'fallback';
+  }
+  const d = withLock_(() => insertRow_('W_Drafts', { writingId: w.id, profileId: pid, draftNo: n + 1, parts: JSON.stringify(parts),
+    aiChecks: JSON.stringify(r.checks), aiHints: JSON.stringify(r.hints), aiPraise: r.praise, aiStatus: status }));
+  return { writingId: w.id, draft: draftOut_(d) };
+}
+
+/** Gemini 코치: 고친 문장 없이 체크·힌트·칭찬만 JSON으로 받음 */
+function coachGemini_(level, parts, question, grade) {
+  const keys = LEVEL_PARTS[level];
+  const text = keys.map(k => '[' + PART_NAMES[k] + '] ' + (parts[k] || '(비어 있음)')).join('\n');
+  const prompt = [
+    '너는 ' + (grade || '초등학생') + ' 아이의 글쓰기 코치야. 아이가 스스로 고치도록 돕는 게 목표야.',
+    '절대 규칙: 고친 문장, 모범 답안, 바꿔 쓴 예시 문장을 주지 마. 점수도 매기지 마. 힌트는 질문 형태로만.',
+    '말투: 다정한 반말 존중체("~해 볼까?"), 한 문장 40자 이내, 쉬운 말.',
+    level === 1 ? '이 아이는 1단계(한 문장)야. checks는 빈 객체 {}로 두고, hints에는 생각을 넓혀 주는 질문 1개만, praise는 구체적인 칭찬 1개.'
+      : '각 칸(' + keys.join(', ') + ')이 제 역할을 하는지 true/false로 체크해. 부족한 칸이 있으면 그 칸에 대한 힌트 질문을 최대 2개. 모두 좋으면 더 발전할 힌트 1개.',
+    'praise는 아이 글에서 좋은 표현 하나를 짚어서 칭찬해.',
+    'onTopic: 글이 주제와 관련 있으면 true.',
+    '반드시 이 JSON 형식으로만 답해: {"checks":{' + keys.map(k => '"' + k + '":true').join(',') + '},"hints":["..."],"praise":"...","onTopic":true}',
+    '', '주제: ' + question, '아이의 글:', text,
+  ].join('\n');
+  const raw = callGemini_(prompt, { json: true });
+  let o; try { o = JSON.parse(raw.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('AI 응답 해석 실패'); }
+  const checks = {};
+  if (level > 1) keys.forEach(k => { checks[k] = !!(o.checks && o.checks[k]); });
+  let hints = (Array.isArray(o.hints) ? o.hints : []).map(h => clean_(h, 80)).filter(h => h && !/→|=>|이렇게 바꿔|고쳐 보면/.test(h)).slice(0, level === 1 ? 1 : 2);
+  if (o.onTopic === false) { hints = ['주제와 조금 멀어진 것 같아. 주제 질문을 다시 읽고 써 볼까?']; keys.forEach(k => { checks[k] = false; }); }
+  if (!hints.length) hints = coachBasic_(level, parts).hints;
+  return { checks, hints, praise: clean_(o.praise, 80) || '끝까지 써 낸 게 멋져!' };
+}
+
+/** 기본 코치 (AI가 안 될 때): 칸별 길이·연결어로 간단히 체크 */
+const RULES = {
+  claim: [/생각|좋|싫|해야|필요|아니|다\.?$/, 6, '내 생각이 어느 쪽인지 한 번에 알 수 있게 써 볼까?'],
+  because: [/왜냐하면|때문|니까|서/, 6, '"왜냐하면"으로 시작해서 이유를 하나 붙여 볼까?'],
+  reason: [/왜냐하면|때문|니까|첫째|서/, 8, '왜 그렇게 생각하는지 "~하기 때문이다"로 써 볼까?'],
+  reason2: [/둘째|또한|게다가|그리고|때문/, 8, '첫 번째와 다른 이유를 하나 더 찾아볼까?'],
+  example: [/예를 들어|예로|때|처럼|적이|봤|했|있었/, 10, '실제로 보거나 겪은 장면을 하나 떠올려 볼까?'],
+  wrap: [/그러므로|따라서|그래서|결국|이처럼/, 6, '"그러므로"로 시작해서 내 주장을 한 번 더 말해 볼까?'],
+  counter: [/물론|지만|반면|하지만|그런데/, 10, '반대쪽 사람은 뭐라고 할지 "물론 ~지만"으로 써 볼까?'],
+  intro: [/./, 60, '서론에서 내 주장을 한 문장으로 분명히 밝혀 볼까?'],
+  body: [/왜냐하면|때문|예를 들어/, 150, '본론에 이유와 예시가 둘 다 들어 있는지 볼까?'],
+  conclusion: [/./, 50, '결론에서 처음 주장을 다시 정리해 볼까?'],
+};
+function coachBasic_(level, parts) {
+  const checks = {}, hints = [];
+  const longest = Object.keys(parts).map(k => parts[k]).sort((a, b) => b.length - a.length)[0] || '';
+  const quote = longest.split(/[.!?]/)[0].trim().slice(0, 16);
+  const praise = quote ? "'" + quote + (quote.length >= 16 ? '…' : '') + "' 이 부분이 좋아!" : '끝까지 써 낸 게 멋져!';
+  if (level === 1) return { checks, hints: ['왜 그게 좋은지(싫은지) 한 가지만 더 말해 줄래?'], praise };
+  LEVEL_PARTS[level].forEach(k => {
+    const v = String(parts[k] || '').trim(); const r = RULES[k];
+    checks[k] = v.length >= r[1] && r[0].test(v);
+    if (!checks[k] && hints.length < 2) hints.push(r[2]);
+  });
+  if (!hints.length) hints.push('뼈대가 완벽해! 다음엔 아직 안 써 본 연결어를 하나 넣어 볼까?');
+  return { checks, hints, praise };
+}
+
+/** ===== 끝내기: 부모 확인 대기로 (점수·쿠폰은 부모가 인정할 때) ===== */
+function finishedToday_(pid) {
+  return readRows_('W_Writings').filter(x => x.profileId === pid && String(x.date).slice(0, 10) === today_() && x.status && x.status !== 'writing').length;
+}
+function finishWriting_(pid, writingId) {
+  const w = readRows_('W_Writings').find(x => x.id === writingId && x.profileId === pid);
+  if (!w) throw new Error('글을 찾을 수 없어요.');
+  if (w.status !== 'writing') throw new Error('이미 끝낸 글이에요.');
+  if (finishedToday_(pid) >= DAILY_MAX) throw new Error('오늘은 ' + DAILY_MAX + '편을 다 썼어요. 이 글은 저장해 두고 내일 끝내요.');
+  const ds = readRows_('W_Drafts').filter(d => d.writingId === writingId).sort((a, b) => a.draftNo - b.draftNo).map(draftOut_);
+  if (!ds.length) throw new Error('코치에게 한 번은 보내야 끝낼 수 있어요.');
+  const first = ds[0], fin = ds[ds.length - 1];
+  const revised = ds.length > 1;
+  const count = o => Object.keys(o).filter(k => o[k]).length;
+  const allText = Object.keys(fin.parts).map(k => fin.parts[k]).join(' ');
+  updateRow_('W_Writings', writingId, { status: 'pending', finalDraftNo: ds.length, revised, improved: revised && count(fin.checks) > count(first.checks),
+    charCount: allText.replace(/\s/g, '').length, connectors: CONNECTORS.filter(c => allText.indexOf(c) > -1).join(',') });
+  return { pending: true, revised, todayCount: finishedToday_(pid), max: DAILY_MAX };
+}
+
+/** 부모 인정: 점수 + 뱃지 + 시즌 쿠폰 */
+function confirmWriting_(writingId) {
+  const w = readRows_('W_Writings').find(x => x.id === writingId); if (!w) throw new Error('글을 찾을 수 없어요.');
+  if (w.status !== 'pending' && w.status !== 'rejected') throw new Error('확인을 기다리는 글이 아니에요.');
+  const pid = w.profileId; const date = String(w.date).slice(0, 10);
+  // 같은 날 이미 인정받은 글이 있으면 2·3번째 편 점수
+  const sameDay = readRows_('W_Writings').filter(x => x.profileId === pid && x.id !== writingId && x.status === 'done' && String(x.date).slice(0, 10) === date).length;
+  updateRow_('W_Writings', writingId, { status: 'done', confirmedAt: now_(), rejectReason: '', confirmedBy: ACTOR_ });
+  let pts = 0;
+  pts += addPoints_(pid, sameDay ? POINTS.more : POINTS.first, 'writing', writingId, sameDay ? '글쓰기 (그날 ' + (sameDay + 1) + '번째)' : '글쓰기 (그날 첫 편)').delta;
+  if (bool_(w.revised)) pts += addPoints_(pid, POINTS.rewrite, 'rewrite', writingId, '스스로 고쳐 쓰기').delta;
+  const last = readRows_('W_Drafts').filter(d => d.writingId === writingId).sort((a, b) => b.draftNo - a.draftNo)[0];
+  const ck = last ? parseJson_(last.aiChecks, {}) : {}; const ks = Object.keys(ck);
+  if (ks.length && ks.every(k => ck[k])) pts += addPoints_(pid, POINTS.pass, 'writing', 'PASS_' + writingId, '체크 모두 통과').delta;
+  // 주 목표 달성 보너스 (그 주에 한 번)
+  const prof = readProfiles_().find(x => x.id === pid); const goal = Number(prof.writingGoalPerWeek) || 4;
+  const mon = mondayOf_(date); const ref = 'GOAL_' + mon;
+  const weekDone = readRows_('W_Writings').filter(x => x.profileId === pid && x.status === 'done' && mondayOf_(String(x.date).slice(0, 10)) === mon).length;
+  const bonus = [];
+  if (weekDone >= goal && !hasRef_(pid, ref)) { pts += addPoints_(pid, POINTS.weekGoal, 'bonus', ref, '주 목표 달성 (' + mon + ' 주)').delta; bonus.push('🎯 주 목표 달성'); }
+  const b = awardBadges_(pid);
+  const sb = seasonAward_(pid);
+  return { points: pts, badges: b.badges, bonus: bonus.concat(sb) };
+}
+function rejectWriting_(writingId, reason) {
+  const w = readRows_('W_Writings').find(x => x.id === writingId); if (!w) throw new Error('글을 찾을 수 없어요.');
+  if (w.status !== 'pending') throw new Error('확인을 기다리는 글만 돌려보낼 수 있어요.');
+  reason = clean_(reason, 60); if (!reason) throw new Error('아이에게 보여 줄 이유를 한 줄 써 주세요.');
+  updateRow_('W_Writings', writingId, { status: 'rejected', rejectReason: reason, confirmedBy: ACTOR_ });
+  return { done: true };
+}
+
+/** ===== 시즌 ===== */
+function season_() {
+  const s = Object.assign({}, DEFAULT_SEASON, parseJson_(getProp_('W_SEASON'), {}) || {});
+  s.id = s.start; return s;
+}
+function setSeason_(p) {
+  const d = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const n = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v) || lo)));
+  const s = { name: clean_(p.name, 20) || '시즌', start: d(p.start), end: d(p.end), finalCount: n(p.finalCount, 10, 300), finalWeeks: n(p.finalWeeks, 1, 30), upStreak: n(p.upStreak, 2, 30), rest: n(p.rest, 0, 10) };
+  if (!s.start || !s.end || s.start >= s.end) throw new Error('시작·끝 날짜를 확인해 주세요.');
+  const old = season_();
+  if (old.start !== s.start) {
+    readProfiles_().forEach(p => seasonInterest_(p.id, true)); // 시즌을 바꾸기 전, 지난 시즌 이자 먼저
+    archiveSeason_(old);                                       // v1.4: 지난 시즌을 기록실에 보관
+  }
+  setProp_('W_SEASON', JSON.stringify(s));
+  return season_();
+}
+// 휴식권: 목표를 못 채운 주에 쓰면 연속이 끊기지 않음 (부모가 켜고 끔)
+function setRest_(pid, monday, on) {
+  const p = readProfiles_().find(x => x.id === pid); if (!p) throw new Error('프로필을 찾을 수 없어요.');
+  monday = String(monday || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || mondayOf_(monday) !== monday) throw new Error('주를 다시 골라 주세요.');
+  const s = season_(); let list = String(p.writingRestWeeks || '').split(',').filter(String);
+  if (on) {
+    const used = list.filter(m => m >= mondayOf_(s.start) && m <= s.end).length;
+    if (list.indexOf(monday) === -1 && used >= s.rest) throw new Error('이번 시즌 휴식권(' + s.rest + '장)을 다 썼어요. 시즌 설정에서 늘릴 수 있어요.');
+    if (list.indexOf(monday) === -1) list.push(monday);
+  } else list = list.filter(m => m !== monday);
+  updateRow_('Profiles', pid, { writingRestWeeks: list.sort().join(',') });
+  return { bonus: seasonAward_(pid) };
+}
+// 시즌 현황 계산 (화면 Season.status와 같은 규칙)
+function seasonStatus_(pid) {
+  const s = season_(); const prof = readProfiles_().find(x => x.id === pid);
+  const goal = Number(prof.writingGoalPerWeek) || 4;
+  const rest = String(prof.writingRestWeeks || '').split(',').filter(String);
+  const today = today_();
+  const done = readRows_('W_Writings').filter(w => w.profileId === pid && w.status === 'done').map(w => String(w.date).slice(0, 10)).filter(d => d >= s.start && d <= s.end);
+  const last = today < s.end ? today : s.end;
+  let cur = 0, best = 0, goalWeeks = 0;
+  if (today >= s.start) {
+    for (let m = mondayOf_(s.start); m <= mondayOf_(last); m = addDays_(m, 7)) {
+      const e = addDays_(m, 7); const n = done.filter(d => d >= m && d < e).length;
+      if (n >= goal) { cur++; goalWeeks++; best = Math.max(best, cur); }
+      else if (rest.indexOf(m) > -1 || m === mondayOf_(today)) { /* 휴식권 주·이번 주(아직 진행 중)는 끊지 않음 */ }
+      else cur = 0;
+    }
+  }
+  const need = goal * s.finalWeeks;   // 최종 조건: 누적 = 주 목표 × 목표 주 수 (아이마다 다름)
+  return { season: s, count: done.length, cur, best, goalWeeks, need, finalOk: done.length >= need && goalWeeks >= s.finalWeeks, up: best >= s.upStreak };
+}
+function rewardTitle_(rw, key) { return key === 'game' ? (rw.game || rw.snack) : key === 'big' ? (rw.big || rw.snack) : (rw[key] || rw.snack); }
+function countKey_(at) { return (at / COUNT_EVERY) % 2 === 1 ? 'snack' : 'game'; }
+// 시즌 보너스 포인트: 아직 안 받은 칸만 (같은 칸은 시즌에 한 번, PointLog refId로 확인)
+function seasonAward_(pid) {
+  const st = seasonStatus_(pid); const s = st.season; const out = [];
+  const give = (key, pts, label) => { const ref = 'S|' + s.id + '|' + key; if (hasRef_(pid, ref)) return; addPoints_(pid, pts, 'bonus', ref, label); out.push(label + ' +' + pts); };
+  for (let at = COUNT_EVERY; at <= st.count; at += COUNT_EVERY) give('count|' + at, BONUS.count, '📚 누적 ' + at + '편');
+  STREAK_STEPS.forEach(x => { if (st.best >= x.at) give('streak|' + x.at, BONUS.streak[x.at], '🔥 ' + (x.at === 4 ? '1달' : x.at === 8 ? '2달' : x.at + '주') + ' 연속'); });
+  if (st.finalOk) give('mvp', BONUS.mvp, '🏆 시즌 MVP');
+  if (st.finalOk && st.up) give('up', BONUS.up, '⬆️ ' + s.upStreak + '주 연속');
+  return out;
+}
+function hasRef_(pid, ref) { return readRows_('PointLog').some(r => r.profileId === pid && String(r.refId) === ref); }
+function balance_(pid) { return readRows_('PointLog').filter(r => r.profileId === pid).reduce((n, r) => n + (Number(r.delta) || 0), 0); }
+function multOf_(p) { const m = Number(p.pointMultiplier); return m > 0 ? m : (MULT_DEFAULT[Number(p.sortOrder)] || 1); }
+// 포인트 넣기/빼기 (챙김이도 이 함수를 씀). 적립(양수)에는 아이 배율을 곱함 — 부모 조정·상점·은행·벌점(음수)은 그대로
+function addPointsRaw_(pid, delta, reason, refId, memo) {
+  if (!delta) return { done: true, delta: 0 };
+  let d = Number(delta);
+  if (d > 0 && NO_MULT.indexOf(reason) === -1) {
+    const p = readProfiles_().find(x => x.id === pid); const m = p ? multOf_(p) : 1;
+    if (m !== 1) { d = Math.round(d * m); memo = (memo || '') + ' (×' + m + ')'; }
+  }
+  insertRow_('PointLog', { profileId: pid, delta: d, reason, refId: refId || '', memo: memo || '', by: ACTOR_ });   // by: 부모가 한 일이면 dad/mom
+  return { done: true, delta: d };
+}
+
+// 학년 구간: 0 = 초1~2, 1 = 초3~4, 2 = 초5~6·중학생 (화면 Calc.band와 같음)
+function gradeBand_(g) { g = String(g || ''); const n = parseInt(g.replace(/\D/g, ''), 10) || 6; return g.indexOf('중') > -1 ? 2 : n <= 2 ? 0 : n <= 4 ? 1 : 2; }
+// 뱃지 계산 (화면 constants.js의 BADGES와 같은 기준, need는 [초1~2, 초3~4, 초5~6·중])
+function awardBadges_(pid) {
+  const prof = readProfiles_().find(x => x.id === pid);
+  const goal = Number(prof.writingGoalPerWeek) || 4;
+  const ws = readRows_('W_Writings').filter(w => w.profileId === pid && w.status === 'done');
+  const drafts = readRows_('W_Drafts');
+  const passed = w => {
+    const ds = drafts.filter(d => d.writingId === w.id).sort((a, b) => b.draftNo - a.draftNo);
+    const c = ds.length ? parseJson_(ds[0].aiChecks, {}) : {}; const ks = Object.keys(c);
+    return ks.length === 0 || ks.every(k => c[k]);
+  };
+  const perWeek = {}; ws.forEach(w => { const m = mondayOf_(String(w.date).slice(0, 10)); perWeek[m] = (perWeek[m] || 0) + 1; });
+  const conns = {}; ws.forEach(w => String(w.connectors || '').split(',').filter(String).forEach(c => { conns[c] = true; }));
+  const perDay = {}; ws.forEach(w => { const d = String(w.date).slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; });
+  const dates = Object.keys(perDay).sort();
+  let dayStreak = 0, cur = 0, prev = '';
+  dates.forEach(d => { cur = prev && addDays_(prev, 1) === d ? cur + 1 : 1; dayStreak = Math.max(dayStreak, cur); prev = d; });
+  const catOf = {}; readRows_('W_Topics').forEach(t => { catOf[t.id] = t.category; });
+  const cats = {}; ws.forEach(w => { if (catOf[w.topicId]) cats[catOf[w.topicId]] = true; });
+  const chars = ws.map(w => Number(w.charCount) || 0);
+  const val = {
+    count: ws.length, revised: ws.filter(w => bool_(w.revised)).length, improved: ws.filter(w => bool_(w.improved)).length,
+    skeleton: ws.filter(passed).length, connectors: Object.keys(conns).length,
+    weeks: Object.keys(perWeek).filter(k => perWeek[k] >= goal).length,
+    overWeeks: Object.keys(perWeek).filter(k => perWeek[k] > goal).length,
+    replies: readRows_('W_Comments').filter(c => c.profileId === pid && c.childReply).length,
+    comments: readRows_('W_Comments').filter(c => c.profileId === pid && c.praise).length,
+    days: dates.length, dayStreak, cats: Object.keys(cats).length,
+    long: chars.reduce((a, b) => Math.max(a, b), 0), chars: chars.reduce((a, b) => a + b, 0),
+    full3: dates.filter(d => perDay[d] >= 3).length,
+    weekend: ws.filter(w => { const d = new Date(String(w.date).slice(0, 10) + 'T00:00:00Z').getUTCDay(); return d === 0 || d === 6; }).length,
+  };
+  const band = gradeBand_(prof.grade);
+  const ups = readRows_('W_LevelLog').filter(l => l.profileId === pid && Number(l.toLevel) > Number(l.fromLevel)).length;
+  const have = {}; readRows_('BadgeLog').filter(b => b.profileId === pid).forEach(b => { have[b.badgeId] = true; });
+  const out = { badges: [], coupons: [] };
+  BADGES.forEach(b => {
+    val.levelUps = ups;
+    if (have[b.id] || (val[b.metric] || 0) < b.need[band] || (b.needLevelUp && ups < b.needLevelUp)) return;
+    insertRow_('BadgeLog', { profileId: pid, badgeId: b.id, level: 1, seen: false });
+    addPoints_(pid, b.points, 'badge', b.id, b.name + ' 뱃지');
+    out.badges.push(b.id);
+  });
+  return out;
+}
+
+/** ===== 댓글·쿠폰·단계·주제 ===== */
+function addComment_(writingId, praise, question) {
+  const w = readRows_('W_Writings').find(x => x.id === writingId); if (!w) throw new Error('글을 찾을 수 없어요.');
+  praise = clean_(praise, 80); if (!praise) throw new Error('칭찬 한 줄을 써 주세요.');
+  const old = readRows_('W_Comments').find(c => c.writingId === writingId);
+  const row = { praise, question: clean_(question, 80), seenByChild: false, by: ACTOR_ };
+  if (old) return updateRow_('W_Comments', old.id, row);
+  return insertRow_('W_Comments', Object.assign({ writingId, profileId: w.profileId, childReply: '' }, row));
+}
+function replyComment_(pid, writingId, text) {
+  const c = readRows_('W_Comments').find(x => x.writingId === writingId && x.profileId === pid); if (!c) throw new Error('댓글을 찾을 수 없어요.');
+  if (c.childReply) throw new Error('이미 답했어요.');
+  text = clean_(text, 100); if (!text) throw new Error('한 줄을 써 주세요.');
+  updateRow_('W_Comments', c.id, { childReply: text, seenByChild: true });
+  const who = parents_().find(x => x.id === c.by);
+  const d = addPoints_(pid, POINTS.reply, 'reply', writingId, (who ? who.name : '부모님') + ' 질문에 답하기').delta;
+  return Object.assign({ points: d }, awardBadges_(pid));
+}
+function markSeen_(pid, writingId) {
+  const c = readRows_('W_Comments').find(x => x.writingId === writingId && x.profileId === pid);
+  if (c && !bool_(c.seenByChild)) updateRow_('W_Comments', c.id, { seenByChild: true });
+  return { done: true };
+}
+function requestCoupon_(pid, couponId) {
+  const c = readRows_('W_Coupons').find(x => x.id === couponId && x.profileId === pid); if (!c) throw new Error('쿠폰을 찾을 수 없어요.');
+  if (couponOut_(c).status !== 'owned') throw new Error('지금은 쓸 수 없는 쿠폰이에요.');
+  return updateRow_('W_Coupons', couponId, { status: 'requested', requestedAt: now_() });
+}
+function chooseCoupon_(pid, couponId, index) {
+  const c = readRows_('W_Coupons').find(x => x.id === couponId && x.profileId === pid); if (!c) throw new Error('쿠폰을 찾을 수 없어요.');
+  if (couponOut_(c).status !== 'choose') throw new Error('이미 고른 쿠폰이에요.');
+  const list = parseJson_(c.choices, []); const t = list[Number(index)];
+  if (!t) throw new Error('보기에서 하나를 골라 주세요.');
+  return updateRow_('W_Coupons', couponId, { title: t, status: 'owned' });
+}
+function decideCoupon_(couponId, ok) {
+  const c = readRows_('W_Coupons').find(x => x.id === couponId); if (!c) throw new Error('쿠폰을 찾을 수 없어요.');
+  return updateRow_('W_Coupons', couponId, ok ? { status: 'used', usedAt: now_() } : { status: 'owned', requestedAt: '' });
+}
+function setLevel_(pid, to) {
+  const p = readProfiles_().find(x => x.id === pid); if (!p) throw new Error('프로필을 찾을 수 없어요.');
+  to = Math.min(6, Math.max(1, Number(to) || 1)); const from = Number(p.writingLevel) || 1;
+  if (to === from) return { level: to };
+  updateRow_('Profiles', pid, { writingLevel: to });
+  insertRow_('W_LevelLog', { profileId: pid, fromLevel: from, toLevel: to, reason: to > from ? '부모 승급' : '다시 연습', by: ACTOR_ });
+  return { level: to };
+}
+function addTopic_(p) {
+  const q = clean_(p.question, 80); if (q.length < 5) throw new Error('주제 질문을 5자 이상 써 주세요.');
+  const min = Math.min(6, Math.max(1, Number(p.minLevel) || 1)), max = Math.min(6, Math.max(min, Number(p.maxLevel) || 6));
+  return insertRow_('W_Topics', { category: clean_(p.category, 20) || 'school', question: q, minLevel: min, maxLevel: max, forProfiles: clean_(p.forProfiles, 200), source: 'parent', usedCount: 0, active: true });
+}
+
+/** ===== v1.4 🏆 시즌 기록실 =====
+ * 시즌을 바꿀 때 지난 시즌(이름·기간·그때 학년·단계)을 스크립트 속성 W_SEASONS에 보관
+ * 화면은 기간을 골라 history_로 그 기간의 점수 내역을 받아 옴 (글·뱃지·주문·독서는 boot에 이미 있음)
+ */
+function pastSeasons_() { return parseJson_(getProp_('W_SEASONS'), []) || []; }
+function archiveSeason_(old) {
+  const list = pastSeasons_();
+  if (!old || !old.start || list.some(x => x.id === old.start)) return;
+  const kids = {}; readProfiles_().forEach(p => { kids[p.id] = { grade: p.grade, level: Number(p.writingLevel) || 1, goal: Number(p.writingGoalPerWeek) || 4 }; });
+  list.push({ id: old.start, name: old.name, start: old.start, end: old.end, finalWeeks: old.finalWeeks, upStreak: old.upStreak, kids });
+  setProp_('W_SEASONS', JSON.stringify(list.slice(-40)));   // 스크립트 속성 크기 제한 때문에 최근 40시즌(약 20년)까지
+}
+// 기간 안의 점수 내역 (날짜·점수·이유·메모)
+function history_(pid, start, end) {
+  const d = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  start = d(start); end = d(end); if (!start || !end) throw new Error('기간을 다시 골라 주세요.');
+  if (!readProfiles_().some(p => p.id === pid)) throw new Error('프로필을 찾을 수 없어요.');
+  const rows = readRows_('PointLog').filter(r => r.profileId === pid).map(r => ({ date: String(r.createdAt).slice(0, 10), delta: Number(r.delta) || 0, reason: String(r.reason), memo: String(r.memo || ''), by: String(r.by || '') }))
+    .filter(r => r.date >= start && r.date <= end && r.delta !== 0).sort((a, b) => a.date < b.date ? 1 : -1);
+  return { profileId: pid, start, end, points: rows };
+}
+
+/** ===== v1.3 우리집 상점·쿠폰 (공용: 논술홈런·챙김이) =====
+ * 주문(Orders) 상태: requested(사 달라고 함) → owned(부모 승인, 점수 빠짐) / declined
+ *                   owned → useRequested(쓰고 싶어요, 주말만) → used(부모 확인) / 다시 owned
+ * 점수는 부모가 "사기"를 승인할 때 빠짐. 살 때는 (잔액 − 승인 대기 중인 주문) 안에서만.
+ */
+const SHOP_CATS = ['snack', 'game', 'family', 'big', 'theme', 'gift'];
+function shopOut_(r) {
+  return { id: r.id, emoji: r.emoji || '🎁', title: r.title, cost: Number(r.cost) || 0, category: r.category || 'snack', qty: Number(r.qty) || 1,
+    forProfiles: String(r.forProfiles || '').split(',').filter(String), theme: r.unlockTheme || '', sortOrder: Number(r.sortOrder) || 0, active: bool_(r.active) };
+}
+function orderOut_(o) {
+  return { id: o.id, profileId: o.profileId, shopId: o.shopId, emoji: o.emoji || '🎁', title: o.title, cost: Number(o.cost) || 0, category: o.category || 'snack',
+    kind: o.kind || 'shop', status: o.status, note: o.note || '', date: String(o.createdAt).slice(0, 10), decided: String(o.decidedAt || '').slice(0, 10), used: String(o.usedAt || '').slice(0, 10),
+    decidedBy: o.decidedBy || '', usedBy: o.usedBy || '' };
+}
+// 승인 대기 중인 주문 점수 합 (이만큼은 이미 "찜"한 점수)
+function heldPoints_(pid) { return readRows_('Orders').filter(o => o.profileId === pid && o.status === 'requested').reduce((n, o) => n + (Number(o.cost) || 0), 0); }
+function spendable_(pid) { return balance_(pid) - heldPoints_(pid); }
+function isWeekend_() { const d = new Date(today_() + 'T00:00:00Z').getUTCDay(); return d === 0 || d === 6; }
+
+function shopBuy_(pid, shopId) {
+  const item = readRows_('Shop').find(r => r.id === shopId); if (!item || !bool_(item.active)) throw new Error('지금은 살 수 없는 상품이에요.');
+  const it = shopOut_(item);
+  if (it.forProfiles.length && it.forProfiles.indexOf(pid) === -1) throw new Error('이 상품은 다른 친구용이에요.');
+  if (it.theme && readRows_('Orders').some(o => o.profileId === pid && o.shopId === shopId && ['requested', 'owned', 'useRequested', 'used'].indexOf(o.status) > -1))
+    throw new Error('이미 산 테마예요.');
+  const can = spendable_(pid);
+  if (can < it.cost) throw new Error('⭐ ' + (it.cost - can) + '점이 더 필요해요.');
+  const o = insertRow_('Orders', { profileId: pid, shopId, emoji: it.emoji, title: it.title, cost: it.cost, category: it.category, kind: 'shop', status: 'requested', note: it.qty > 1 ? it.qty + '장 묶음' : '' });
+  return { order: orderOut_(o), spendable: spendable_(pid) };
+}
+function couponUse_(pid, orderId) {
+  const o = readRows_('Orders').find(x => x.id === orderId && x.profileId === pid); if (!o) throw new Error('쿠폰을 찾을 수 없어요.');
+  if (o.status !== 'owned') throw new Error('지금은 쓸 수 없는 쿠폰이에요.');
+  if (!isWeekend_()) throw new Error('쿠폰은 토요일·일요일에 쓸 수 있어요. 주말까지 아껴 두자!');
+  updateRow_('Orders', orderId, { status: 'useRequested' });
+  return { order: orderOut_(Object.assign({}, o, { status: 'useRequested' })) };
+}
+function orderCancel_(pid, orderId) {
+  const o = readRows_('Orders').find(x => x.id === orderId && x.profileId === pid); if (!o) throw new Error('쿠폰을 찾을 수 없어요.');
+  if (o.status === 'requested') updateRow_('Orders', orderId, { status: 'cancelled', decidedAt: now_() });
+  else if (o.status === 'useRequested') updateRow_('Orders', orderId, { status: 'owned' });
+  else throw new Error('취소할 수 없는 쿠폰이에요.');
+  return { done: true };
+}
+// 부모: 사기 승인/거절, 쓰기 확인/돌려주기. force = 주말이 아니어도 owned 쿠폰을 바로 "썼음" 처리(특별 허락)
+function orderDecide_(orderId, ok, force) {
+  const o = readRows_('Orders').find(x => x.id === orderId); if (!o) throw new Error('주문을 찾을 수 없어요.');
+  const pid = o.profileId; const cost = Number(o.cost) || 0;
+  if (o.status === 'requested') {
+    if (!ok) { updateRow_('Orders', orderId, { status: 'declined', decidedAt: now_(), decidedBy: ACTOR_ }); return { status: 'declined' }; }
+    if (balance_(pid) < cost) throw new Error('아이 점수가 모자라요 (지금 ' + balance_(pid) + '점).');
+    if (!hasRef_(pid, 'ORDER_' + orderId)) addPoints_(pid, -cost, 'shop', 'ORDER_' + orderId, '상점: ' + o.title);
+    const item = readRows_('Shop').find(r => r.id === o.shopId); const qty = item ? Number(item.qty) || 1 : 1;
+    if (o.category === 'theme') {
+      updateRow_('Orders', orderId, { status: 'used', decidedAt: now_(), usedAt: now_(), decidedBy: ACTOR_, usedBy: ACTOR_ });
+      const theme = item ? item.unlockTheme : '';
+      if (theme && typeof cUnlockTheme_ === 'function') cUnlockTheme_(pid, theme); // 챙김이 테마 열기 (있을 때만)
+      return { status: 'used', theme };
+    }
+    const one = qty > 1 ? String(o.title).replace(/\s*\d+장\s*묶음/, '') : o.title; // 묶음은 낱장 쿠폰으로 나눔
+    updateRow_('Orders', orderId, qty > 1 ? { status: 'owned', decidedAt: now_(), title: one, note: '묶음 1/' + qty, decidedBy: ACTOR_ } : { status: 'owned', decidedAt: now_(), decidedBy: ACTOR_ });
+    for (let i = 1; i < qty; i++) insertRow_('Orders', { profileId: pid, shopId: o.shopId, emoji: o.emoji, title: one, cost: 0, category: o.category, kind: 'bundle', status: 'owned', note: '묶음 ' + (i + 1) + '/' + qty, decidedAt: now_(), decidedBy: ACTOR_ });
+    return { status: 'owned' };
+  }
+  if (o.status === 'useRequested' || (o.status === 'owned' && force)) {
+    if (!ok) { updateRow_('Orders', orderId, { status: 'owned' }); return { status: 'owned' }; }
+    updateRow_('Orders', orderId, { status: 'used', usedAt: now_(), usedBy: ACTOR_ }); return { status: 'used' };
+  }
+  throw new Error('이미 처리한 주문이에요.');
+}
+// 부모: 상품 추가·고치기·내리기
+function shopSave_(p) {
+  const patch = {};
+  if (p.emoji !== undefined) patch.emoji = clean_(p.emoji, 8) || '🎁';
+  if (p.title !== undefined) { patch.title = clean_(p.title, 30); if (!patch.title) throw new Error('상품 이름을 써 주세요.'); }
+  if (p.cost !== undefined) patch.cost = Math.min(100000, Math.max(1, Math.round(Number(p.cost) || 0)));
+  if (p.category !== undefined) { if (SHOP_CATS.indexOf(p.category) === -1) throw new Error('종류를 골라 주세요.'); patch.category = p.category; }
+  if (p.qty !== undefined) patch.qty = Math.min(10, Math.max(1, Math.round(Number(p.qty) || 1)));
+  if (p.forProfiles !== undefined) patch.forProfiles = (Array.isArray(p.forProfiles) ? p.forProfiles : String(p.forProfiles).split(',')).map(x => clean_(x, 60)).filter(String).join(',');
+  if (p.sortOrder !== undefined) patch.sortOrder = Number(p.sortOrder) || 0;
+  if (p.active !== undefined) patch.active = !!p.active;
+  if (p.id) { updateRow_('Shop', p.id, patch); return shopOut_(readRows_('Shop').find(r => r.id === p.id)); }
+  if (!patch.title || !patch.cost) throw new Error('이름과 점수를 써 주세요.');
+  const max = readRows_('Shop').reduce((n, r) => Math.max(n, Number(r.sortOrder) || 0), 0);
+  return shopOut_(insertRow_('Shop', Object.assign({ emoji: '🎁', category: 'snack', qty: 1, forProfiles: '', unlockTheme: '', sortOrder: max + 1, active: true }, patch)));
+}
+// v1.2 이전 쿠폰(W_Coupons) 중 아직 안 쓴 것 → Orders로 옮김 (setup 때 한 번)
+function migrateCoupons_() {
+  if (getProp_('W_COUPON_MIGRATED') === 'yes') return;
+  readRows_('W_Coupons').forEach(c => {
+    const st = couponOut_(c).status; if (['owned', 'requested', 'choose'].indexOf(st) === -1) return;
+    const t = st === 'choose' ? (parseJson_(c.choices, [])[0] || c.title) : c.title;
+    insertRow_('Orders', { profileId: c.profileId, shopId: '', emoji: String(t).split(' ')[0], title: t, cost: 0, category: 'gift', kind: 'legacy', status: 'owned', note: '예전 쿠폰' });
+    updateRow_('W_Coupons', c.id, { status: 'moved' });
+  });
+  setProp_('W_COUPON_MIGRATED', 'yes');
+}
+
+/** ===== v1.3 별 은행: 적금(넣으면 바로 빠지고 만기에 이자와 함께) + 시즌 끝 이자 ===== */
+function savingOut_(v) {
+  return { id: v.id, profileId: v.profileId, plan: v.plan, amount: Number(v.amount), rate: Number(v.rate), start: String(v.startDate).slice(0, 10), end: String(v.endDate).slice(0, 10), status: v.status, paid: Number(v.paid) || 0 };
+}
+function bankOpen_(pid, plan, amount) {
+  const pl = BANK_PLANS[plan]; if (!pl) throw new Error('적금 종류를 골라 주세요.');
+  amount = Math.round(Number(amount) || 0);
+  if (amount < pl.min) throw new Error(pl.name + '은 ' + pl.min + '점부터 넣을 수 있어요.');
+  if (readRows_('Savings').filter(v => v.profileId === pid && v.status === 'active').length >= MAX_SAVINGS) throw new Error('적금은 ' + MAX_SAVINGS + '개까지 할 수 있어요.');
+  if (spendable_(pid) < amount) throw new Error('⭐ 점수가 모자라요 (쓸 수 있는 점수 ' + spendable_(pid) + '점).');
+  const start = today_();
+  const v = insertRow_('Savings', { profileId: pid, plan, amount, rate: pl.rate, startDate: start, endDate: addDays_(start, pl.weeks * 7), status: 'active', paid: 0 });
+  addPoints_(pid, -amount, 'bank', 'SAVE_' + v.id, pl.name + ' 넣기');
+  return { saving: savingOut_(v) };
+}
+// 중도해지 이자 (화면 calc.js Bank.breakInterest와 같은 계산)
+function breakInterest_(v, today) {
+  const total = Math.max(1, Math.round((new Date(String(v.endDate).slice(0, 10)) - new Date(String(v.startDate).slice(0, 10))) / 864e5));
+  const held = Math.min(total, Math.max(0, Math.round((new Date(today) - new Date(String(v.startDate).slice(0, 10))) / 864e5)));
+  return Math.floor(Number(v.amount) * Number(v.rate) * held / total * BREAK_RATE);
+}
+function bankBreak_(pid, savingId) {
+  const v = readRows_('Savings').find(x => x.id === savingId && x.profileId === pid); if (!v || v.status !== 'active') throw new Error('깰 수 있는 적금이 아니에요.');
+  const amt = Number(v.amount); const bonus = breakInterest_(v, today_());
+  updateRow_('Savings', savingId, { status: 'broken', paid: amt + bonus });
+  if (!hasRef_(pid, 'BREAK_' + savingId)) addPoints_(pid, amt + bonus, 'bank', 'BREAK_' + savingId, '적금 깨기 (원금' + (bonus ? ' + 이자 ' + bonus : '') + ')');
+  return { paid: amt + bonus, interest: bonus };
+}
+// 만기 지난 적금 지급 (데이터 보낼 때마다 확인)
+function bankSettle_(pid) {
+  const today = today_(); const out = [];
+  readRows_('Savings').filter(v => v.profileId === pid && v.status === 'active' && String(v.endDate).slice(0, 10) <= today).forEach(v => {
+    const amt = Number(v.amount); const pay = amt + Math.round(amt * Number(v.rate));
+    updateRow_('Savings', v.id, { status: 'done', paid: pay });
+    if (!hasRef_(pid, 'MATURE_' + v.id)) addPoints_(pid, pay, 'bank', 'MATURE_' + v.id, (BANK_PLANS[v.plan] ? BANK_PLANS[v.plan].name : '적금') + ' 만기 (+' + (pay - amt) + ')');
+    out.push(pay);
+  });
+  return out;
+}
+// 시즌이 끝나면 남은 점수의 5% (최대 200점) 이자, 시즌마다 한 번. force = 부모가 시즌을 바꿀 때 지난 시즌 정산
+function seasonInterest_(pid, force) {
+  const s = season_(); const today = today_();
+  if (!(today > s.end || (force && today >= s.start))) return 0;
+  const ref = 'INT|' + s.id; if (hasRef_(pid, ref)) return 0;
+  const n = Math.min(SEASON_INTEREST_MAX, Math.round(Math.max(0, balance_(pid)) * SEASON_INTEREST));
+  if (n > 0) addPoints_(pid, n, 'bank', ref, '🏦 ' + s.name + ' 저축 이자');
+  else insertRow_('PointLog', { profileId: pid, delta: 0, reason: 'bank', refId: ref, memo: s.name + ' 저축 이자 없음' }); // 다시 계산 안 하게 표시
+  return n;
+}
+// 부모 리포트: 최근 8주, 주마다 번 점수(논술·챙김이·보너스)·쓴 점수
+function pointWeeks_(ids) {
+  const from = addDays_(mondayOf_(today_()), -7 * 7); const out = {};
+  readRows_('PointLog').filter(r => ids.indexOf(r.profileId) > -1).forEach(r => {
+    const d = String(r.createdAt).slice(0, 10); if (d < from) return;
+    const key = r.profileId + '|' + mondayOf_(d);
+    const w = out[key] = out[key] || { profileId: r.profileId, monday: mondayOf_(d), writing: 0, chaenggim: 0, bonus: 0, other: 0, spent: 0, bank: 0 };
+    const n = Number(r.delta) || 0; const why = String(r.reason);
+    if (why === 'shop') w.spent += -n;
+    else if (why === 'bank') w.bank += n;
+    else if (n > 0 && (why === 'writing' || why === 'rewrite' || why === 'reply' || why === 'badge')) w.writing += n;
+    else if (n > 0 && why === 'chaenggim') w.chaenggim += n;
+    else if (n > 0 && why === 'bonus') w.bonus += n;
+    else w.other += n;
+  });
+  return Object.keys(out).map(k => out[k]).sort((a, b) => a.monday < b.monday ? -1 : 1);
+}
+
+/** ===== v1.3 📚 독서 기록 =====
+ * 책장(W_Books): 부모가 넣은 책(ok) + 아이가 신청한 책(requested → 부모 ok/rejected)
+ * 읽기(W_Reading): reading → finishing(다 읽었어요, 느낀 점) → done(부모 확인 → 🍪 간식 5,000원 쿠폰) / dropped
+ * 기록(W_ReadingLog): 그날까지 읽은 쪽(현재 쪽). 하루에 늘 수 있는 쪽은 DAILY_PAGES까지
+ */
+function bookRow_(p, by) {
+  const title = clean_(p.title, 40); if (!title) throw new Error('책 제목을 써 주세요.');
+  const pages = Math.round(Number(p.pages) || 0); if (pages < 10 || pages > 2000) throw new Error('전체 쪽수를 확인해 주세요 (10~2000쪽).');
+  return { emoji: clean_(p.emoji, 8) || '📘', title, author: clean_(p.author, 30), pages, grade: clean_(p.grade, 10), by };
+}
+function bookRequest_(pid, p) {
+  if (readRows_('W_Books').filter(b => b.by === 'child:' + pid && b.status === 'requested').length >= 3) throw new Error('신청한 책이 3권 있어요. 부모님 확인을 기다려요.');
+  return insertRow_('W_Books', Object.assign(bookRow_(p, 'child:' + pid), { status: 'requested', forProfiles: pid }));
+}
+function bookSave_(p) {
+  const forProfiles = p.forProfiles === undefined ? undefined : (Array.isArray(p.forProfiles) ? p.forProfiles : String(p.forProfiles).split(',')).map(x => clean_(x, 60)).filter(String).join(',');
+  if (p.id) {
+    const b = readRows_('W_Books').find(x => x.id === p.id); if (!b) throw new Error('책을 찾을 수 없어요.');
+    const patch = p.hide ? { status: 'hidden' } : Object.assign(bookRow_(Object.assign({}, b, p), b.by), { status: 'ok' });
+    if (forProfiles !== undefined) patch.forProfiles = forProfiles;
+    return updateRow_('W_Books', p.id, patch);
+  }
+  return insertRow_('W_Books', Object.assign(bookRow_(p, 'parent'), { status: 'ok', forProfiles: forProfiles || '', decidedBy: ACTOR_ }));
+}
+function bookDecide_(bookId, ok) {
+  const b = readRows_('W_Books').find(x => x.id === bookId); if (!b || b.status !== 'requested') throw new Error('신청한 책이 아니에요.');
+  return updateRow_('W_Books', bookId, { status: ok ? 'ok' : 'rejected', decidedBy: ACTOR_ });
+}
+function readStart_(pid, bookId) {
+  const b = readRows_('W_Books').find(x => x.id === bookId); if (!b || b.status !== 'ok') throw new Error('부모님이 고른(승인한) 책만 읽기 시작할 수 있어요.');
+  if (b.forProfiles && String(b.forProfiles).split(',').indexOf(pid) === -1) throw new Error('다른 친구 책장에 있는 책이에요.');
+  const mine = readRows_('W_Reading').filter(r => r.profileId === pid && (r.status === 'reading' || r.status === 'finishing'));
+  if (mine.some(r => r.bookId === bookId)) throw new Error('이미 읽고 있는 책이에요.');
+  if (mine.length >= MAX_READING) throw new Error('한 번에 ' + MAX_READING + '권까지 읽을 수 있어요. 한 권을 먼저 끝내요.');
+  return insertRow_('W_Reading', { profileId: pid, bookId, page: 0, startDate: today_(), endDate: '', status: 'reading', feeling: '' });
+}
+function readLog_(pid, readingId, page) {
+  const r = readRows_('W_Reading').find(x => x.id === readingId && x.profileId === pid); if (!r || r.status !== 'reading') throw new Error('읽고 있는 책이 아니에요.');
+  const b = readRows_('W_Books').find(x => x.id === r.bookId); const total = b ? Number(b.pages) : 0;
+  page = Math.round(Number(page) || 0); const cur = Number(r.page) || 0; const today = today_();
+  if (page <= cur) throw new Error('지금 ' + cur + '쪽까지 읽었어요. 더 큰 쪽 번호를 써 주세요.');
+  if (total && page > total) throw new Error('이 책은 ' + total + '쪽까지 있어요.');
+  // 오늘 시작한 쪽 = 어제까지 마지막 기록 (없으면 0)
+  const before = readRows_('W_ReadingLog').filter(l => l.readingId === readingId && String(l.date).slice(0, 10) < today).reduce((n, l) => Math.max(n, Number(l.page) || 0), 0);
+  if (page - before > DAILY_PAGES) throw new Error('하루에 ' + DAILY_PAGES + '쪽까지 기록할 수 있어요. 쪽 번호를 다시 확인해 줘요.');
+  const old = readRows_('W_ReadingLog').find(l => l.readingId === readingId && String(l.date).slice(0, 10) === today);
+  if (old) updateRow_('W_ReadingLog', old.id, { page }); else insertRow_('W_ReadingLog', { profileId: pid, readingId, date: today, page });
+  updateRow_('W_Reading', readingId, { page });
+  return { page, total, today: page - before, canFinish: !!total && page >= total };
+}
+function readFinish_(pid, readingId, feeling) {
+  const r = readRows_('W_Reading').find(x => x.id === readingId && x.profileId === pid); if (!r || r.status !== 'reading') throw new Error('읽고 있는 책이 아니에요.');
+  const b = readRows_('W_Books').find(x => x.id === r.bookId);
+  if (b && Number(r.page) < Number(b.pages)) throw new Error('마지막 쪽(' + b.pages + '쪽)까지 기록하면 끝낼 수 있어요.');
+  feeling = clean_(feeling, 300); if (feeling.replace(/\s/g, '').length < 10) throw new Error('느낀 점을 10자 이상 써 주세요.');
+  updateRow_('W_Reading', readingId, { status: 'finishing', endDate: today_(), feeling });
+  return { done: true };
+}
+function readDrop_(pid, readingId) {
+  const r = readRows_('W_Reading').find(x => x.id === readingId && x.profileId === pid); if (!r || r.status !== 'reading') throw new Error('읽고 있는 책이 아니에요.');
+  updateRow_('W_Reading', readingId, { status: 'dropped', endDate: today_() });
+  return { done: true };
+}
+// 부모: 다 읽었는지 확인 → 🍪 간식 5,000원 쿠폰(점수 아님, 선물 쿠폰)
+function readConfirm_(readingId, ok) {
+  const r = readRows_('W_Reading').find(x => x.id === readingId); if (!r || r.status !== 'finishing') throw new Error('확인을 기다리는 책이 아니에요.');
+  if (!ok) { updateRow_('W_Reading', readingId, { status: 'reading', endDate: '', confirmedBy: ACTOR_ }); return { status: 'reading' }; }
+  const b = readRows_('W_Books').find(x => x.id === r.bookId);
+  updateRow_('W_Reading', readingId, { status: 'done', confirmedBy: ACTOR_ });
+  const o = insertRow_('Orders', { profileId: r.profileId, shopId: '', emoji: BOOK_COUPON.emoji, title: BOOK_COUPON.title, cost: 0, category: 'gift', kind: 'book', status: 'owned', note: b ? '《' + b.title + '》' : '', decidedAt: now_(), decidedBy: ACTOR_ });
+  return { status: 'done', order: orderOut_(o) };
+}
+
+/** ===== Gemini 호출 (여기서만) =====
+ * 503(사람 몰림)·500이면 1초 쉬고 한 번 더 → 그래도 안 되면 예비 모델(GEMINI_MODEL_FALLBACK, 기본 gemini-3.5-flash-lite)로 시도
+ */
+function callGemini_(prompt, opt) {
+  opt = opt || {};
+  const key = getProp_('GEMINI_API_KEY'), model = getProp_('GEMINI_MODEL');
+  if (!key || !model) throw new Error('GEMINI_API_KEY / GEMINI_MODEL 없음');
+  const fallback = getProp_('GEMINI_MODEL_FALLBACK') || 'gemini-3.5-flash-lite';
+  const models = fallback && fallback !== model ? [model, fallback] : [model];
+  const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6 } };
+  if (opt.json) body.generationConfig.responseMimeType = 'application/json';
+  const MSG = { 400: '요청 형식 오류', 403: 'API 키 오류', 404: '모델 이름 확인 필요(GEMINI_MODEL)', 429: '사용 한도 초과' };
+  let lastErr = null;
+  for (let m = 0; m < models.length; m++) {
+    for (let tryNo = 0; tryNo < 2; tryNo++) {
+      const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(models[m]) + ':generateContent', {
+        method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+      const code = res.getResponseCode();
+      if (code === 200) {
+        const data = JSON.parse(res.getContentText());
+        const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        if (!parts) throw new Error('AI 응답이 비어 있음');
+        if (m > 0) console.log('예비 모델 사용: ' + models[m]);
+        return parts.map(p => p.text || '').join('');
+      }
+      console.error(models[m] + ' → ' + res.getContentText());
+      lastErr = new Error('Gemini ' + code + ': ' + (MSG[code] || '일시적 서버 오류(사용자 몰림)'));
+      if (code === 400 || code === 403) throw lastErr;          // 키·형식 문제는 다시 해도 소용없음
+      if (code === 500 || code === 503) { if (tryNo === 0) { Utilities.sleep(1000); continue; } }
+      break;                                                    // 404·429·두 번째 503 → 다음(예비) 모델로
+    }
+  }
+  throw lastErr;
+}
+
+/** 편집기에서 실행해 Gemini 연결 확인 (실행 로그에 결과) */
+function testGemini() {
+  const r = coachGemini_(3, { claim: '나는 번트도 좋은 작전이라고 생각한다.', reason: '왜냐하면 주자를 보내는 것도 중요하기 때문이다.', example: '그냥 좋다.' }, '야구에서 번트는 비겁한 작전일까?', '초6');
+  console.log(JSON.stringify(r, null, 2));
+}
+
+/**
+ * 가족 공용 서버 (Google Apps Script) — Family.gs v1.2 (v1.1: 논술홈런 첫 화면 카드 숫자 fHomeCards · v1.2: 🛒 공용 상점 팝업 fShop·fShopPending)
+ * - "가족앱 서버" 프로젝트에 **새 파일**로 추가한다. (Code.gs·Chaenggim.gs는 고치지 않음)
+ * - 하는 일: 👤 아이 프로필을 한 곳에서 바꾸면 챙김이·논술홈런·영단어 저금통에 모두 반영
+ *   (세 앱이 같은 Profiles 시트 한 줄을 함께 읽기 때문)
+ * - 파일 순서: Apps Script 왼쪽 목록에서 Code.gs 아래 (새로 만들면 자동으로 아래에 생김)
+ *
+ * ▶ 설치
+ *   1) 파일 옆 ＋ → 스크립트 → 이름 Family → 이 코드를 붙여 넣고 저장
+ *   2) 배포 → 배포 관리 → ✏️ → 버전: 새 버전 → 배포 (주소는 그대로)
+ *   ※ setup을 따로 실행하지 않아도 돼요. 처음 쓸 때 Profiles 시트에 새 칸(realName·photo·birthday)을 저절로 더해요.
+ *
+ * ▶ 개인정보
+ *   - 사진은 구글 드라이브가 아니라 시트 칸에 작게(256px) 저장 → 공유 링크가 없고, 입장권이 있어야만 받을 수 있어요.
+ *   - 실제 이름(realName)은 부모 입장권일 때만 보내요. 아이 화면·알림엔 닉네임만.
+ */
+
+const F_COLS = ['realName', 'photo', 'birthday'];   // Profiles에 더하는 칸
+const F_PHOTO_MAX = 45000;                            // 사진 데이터 최대 글자 수 (시트 한 칸 한도 50,000자 안쪽)
+const F_SCHEMA_KEY = 'FAMILY_SCHEMA';                 // 새 칸을 더했는지 기억 (스크립트 속성)
+// Code.gs의 setup()을 다시 돌려도 새 칸이 만들어지게 목록에도 더해 둠
+F_COLS.forEach(c => { if (SCHEMA.Profiles.indexOf(c) === -1) SCHEMA.Profiles.push(c); });
+
+Object.assign(ROUTES, {
+  // 가족 입장권 이상: 프로필(사진 포함) 목록. 실명은 부모일 때만
+  fProfiles: [(p, s) => fProfiles_(s && s.role === 'parent'), 'family'],
+  // 부모: 아이 프로필 저장 · 숫자(PIN) 지우기
+  fProfileSave: [p => withLock_(() => fProfileSave_(p)), 'parent'],
+  fPinReset: [p => withLock_(() => fPinReset_(p.profileId)), 'parent'],
+  // 아이: 내 이모지만 바꾸기 (사진·이름은 부모만)
+  fMyEmoji: [(p, s) => withLock_(() => fMyEmoji_(s.profileId, p.emoji)), 'child'],
+  // v1.1 가족 입장권: 논술홈런 첫 화면 아이 카드 숫자 (누적 편수·이번 주·오늘·연속 날)
+  fHomeCards: [() => fHomeCards_(), 'family'],
+  // v1.2 🛒 공용 상점 팝업(common/shop-kit.js): 아이 = 내 상점·쿠폰·적금, 부모 = 세 아이 승인 대기
+  //   사기·쓰기·취소·적금·승인은 Code.gs의 shopBuy·couponUse·orderCancel·bankOpen·bankBreak·orderDecide 그대로
+  fShop: [(p, s) => fShop_(s.profileId), 'child'],
+  fShopPending: [() => fShopPending_(), 'parent'],
+});
+
+/** Profiles 시트에 새 칸이 없으면 한 번만 더함 */
+function fEnsure_() {
+  if (getProp_(F_SCHEMA_KEY) === '1') return;
+  const sh = sheet_('Profiles');
+  const cur = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String).filter(String);
+  const add = F_COLS.filter(c => cur.indexOf(c) === -1);
+  if (add.length) sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+  delete cache_.Profiles;
+  setProp_(F_SCHEMA_KEY, '1');
+}
+
+/** 화면에 보낼 프로필 (사진이 없으면 photo = '') */
+function fOut_(p, parent) {
+  const o = { id: p.id, nickname: p.nickname, emoji: p.emoji, color: p.color || '', grade: p.grade || '',
+    photo: String(p.photo || ''), birthday: String(p.birthday || ''), hasPin: !!p.pinHash, sortOrder: Number(p.sortOrder) || 0 };
+  if (parent) o.realName = String(p.realName || '');
+  return o;
+}
+function fProfiles_(parent) {
+  fEnsure_();
+  return { profiles: readProfiles_().map(p => fOut_(p, parent)), photoMax: F_PHOTO_MAX };
+}
+
+/** 사진 검사: 비우기('') 또는 화면에서 줄인 jpeg/png/webp 데이터만 */
+function fPhoto_(v) {
+  v = String(v == null ? '' : v);
+  if (!v) return '';
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) throw new Error('사진 형식이 올바르지 않아요. 다시 골라 주세요.');
+  if (v.length > F_PHOTO_MAX) throw new Error('사진이 너무 커요. 다시 골라 주세요.');
+  return v;
+}
+function fBirthday_(v) {
+  v = String(v == null ? '' : v).trim();
+  if (!v) return '';
+  const m = v.match(/^(\d{1,2})-(\d{1,2})$/);
+  if (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < 1 || +m[2] > 31) throw new Error('생일은 월-일(예: 03-15)로 넣어 주세요.');
+  return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+}
+function fKid_(pid) {
+  const k = readProfiles_().find(x => x.id === pid);
+  if (!k) throw new Error('아이를 찾을 수 없어요.');
+  return k;
+}
+
+function fProfileSave_(p) {
+  fEnsure_();
+  const k = fKid_(p.profileId); const patch = {};
+  if (p.nickname !== undefined) { const n = clean_(p.nickname, 10); if (!n) throw new Error('닉네임을 넣어 주세요.'); patch.nickname = n; }
+  if (p.emoji !== undefined) patch.emoji = clean_(p.emoji, 8) || '🙂';
+  if (p.color !== undefined) { const c = String(p.color || ''); if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) throw new Error('색을 다시 골라 주세요.'); patch.color = c; }
+  if (p.grade !== undefined) patch.grade = clean_(p.grade, 10);
+  if (p.realName !== undefined) patch.realName = clean_(p.realName, 20);
+  if (p.birthday !== undefined) patch.birthday = fBirthday_(p.birthday);
+  if (p.photo !== undefined) patch.photo = fPhoto_(p.photo);
+  if (!Object.keys(patch).length) throw new Error('바꿀 내용이 없어요.');
+  // 닉네임이 다른 아이와 같으면 헷갈리니 막음
+  if (patch.nickname && readProfiles_().some(x => x.id !== k.id && x.nickname === patch.nickname)) throw new Error('다른 아이와 닉네임이 같아요.');
+  updateRow_('Profiles', k.id, patch);
+  return { profile: fOut_(fKid_(k.id), true) };
+}
+
+function fPinReset_(pid) {
+  const k = fKid_(pid);
+  updateRow_('Profiles', k.id, { pinHash: '', pinSalt: '' });
+  return { done: true };
+}
+
+function fMyEmoji_(pid, emoji) {
+  const e = clean_(emoji, 8); if (!e) throw new Error('이모지를 골라 주세요.');
+  fKid_(pid); updateRow_('Profiles', pid, { emoji: e });
+  return { emoji: e };
+}
+
+/** ===== v1.1 논술홈런 첫 화면 카드: 인정받은 누적 편수 · 이번 주(보낸 것 포함) / 주 목표 · 오늘 썼는지 · 연속 날 ===== */
+function fHomeCards_() {
+  const today = today_(), mon = mondayOf_(today), out = {};
+  const ws = readRows_('W_Writings').filter(w => w.status === 'done' || w.status === 'pending');
+  readProfiles_().forEach(k => {
+    const mine = ws.filter(w => w.profileId === k.id), days = {};
+    mine.forEach(w => { days[String(w.date).slice(0, 10)] = true; });
+    let streak = 0, d = days[today] ? today : addDays_(today, -1);   // 오늘 아직 안 썼으면 어제부터 셈
+    while (days[d]) { streak++; d = addDays_(d, -1); }
+    out[k.id] = { total: mine.filter(w => w.status === 'done').length, week: mine.filter(w => String(w.date).slice(0, 10) >= mon).length,
+      goal: Number(k.writingGoalPerWeek) || 4, today: mine.filter(w => String(w.date).slice(0, 10) === today).length, streak };
+  });
+  return { w: out };
+}
+
+/** ===== v1.2 🛒 공용 상점 팝업 (세 앱 같은 Shop·Orders·Savings 시트, 같은 ⭐ 지갑) ===== */
+function fShop_(pid) {
+  withLock_(() => { bankSettle_(pid); seasonInterest_(pid); });   // 만기 적금·학기 이자 정산 (논술홈런과 같음)
+  const shop = readRows_('Shop').filter(r => bool_(r.active)).map(shopOut_).filter(r => !r.forProfiles.length || r.forProfiles.indexOf(pid) > -1).sort((a, b) => a.sortOrder - b.sortOrder);
+  const orders = readRows_('Orders').filter(o => o.profileId === pid).map(orderOut_).sort((a, b) => a.date < b.date ? 1 : -1);
+  const live = ['requested', 'owned', 'useRequested'];
+  return {
+    stars: balance_(pid), spendable: spendable_(pid), weekend: isWeekend_(), today: today_(),
+    shop, orders: orders.filter(o => live.indexOf(o.status) > -1).concat(orders.filter(o => live.indexOf(o.status) === -1 && o.status !== 'cancelled').slice(0, 12)),
+    savings: readRows_('Savings').filter(v => v.profileId === pid && v.status === 'active').map(savingOut_),
+    bankPlans: BANK_PLANS, breakRate: BREAK_RATE, maxSavings: MAX_SAVINGS, parents: parentsPublic_(),
+  };
+}
+function fShopPending_() {
+  const kids = {}; readProfiles_().forEach(k => { kids[k.id] = k; });
+  return { orders: readRows_('Orders').filter(o => (o.status === 'requested' || o.status === 'useRequested') && kids[o.profileId]).map(orderOut_)
+    .map(o => Object.assign(o, { kid: kids[o.profileId].nickname, kidEmoji: kids[o.profileId].emoji, stars: balance_(o.profileId) })), parents: parentsPublic_() };
+}
+
+
+/**
+ * 영단어 저금통 서버 (Google Apps Script) — v1.5
+ * - v1.5 (2026-12-14): 🛒 상점은 공용 팝업(common/shop-kit.js + Family.gs fShop)으로. 🔄 코인 환전소(아래 E_RULE.EXCHANGE_*)
+ * - v1.3 (2026-12-14): 📚 단어 창고 — 학년·레벨·주제별 단어 목록(EngBank.gs → 시트 E_Bank)에서 골라 바로 저금 시작. 첫 화면 아이 카드용 기록(eHomeCards)
+ *   ※ EngBank 파일도 함께 붙여 넣어야 함
+ * - v1.1 (2026-12-08): 👨 아빠 / 👩 엄마 기록 — 부모가 한 일(단어장 확인·구두 시험·시험 점수·코인 조정)에 누가 했는지(by) 남김. Code.gs v1.7 이상 필요
+ * - "가족앱 서버"(논술홈런 Code.gs) 프로젝트에 **새 파일**로 추가한다. (Code.gs·Chaenggim.gs는 고치지 않음)
+ *   가족 비밀번호·부모 비밀번호·아이 숫자(PIN)·⭐ 포인트 통장(PointLog)은 논술홈런·챙김이와 함께 쓴다.
+ * - 영단어 전용 시트는 이름 앞에 E_ 를 붙인다.
+ * - 🪙 코인은 이 앱 안에서만 쓰는 돈. 일요일 밤에 그 주 코인만큼 ⭐ 별로 바꿔 PointLog에 넣는다.
+ * - 코인·저금 단계 계산은 모두 서버에서 한다 (화면을 고쳐서 코인을 늘릴 수 없게).
+ *
+ * ▶ 설치 (자세한 안내: 영단어_설치안내.md)
+ *   1) 파일 → ＋ → 스크립트 → 이름 Eng → 이 코드를 붙여 넣고 저장
+ *   2) 함수 선택에서 setupEng 실행 → 권한 허용 (새 권한 없음, 트리거 1개 추가)
+ *   3) 배포 → 배포 관리 → ✏️ → 버전: 새 버전 → 배포 (주소는 그대로)
+ *
+ * ▶ 저장 규칙: 날짜는 'yyyy-MM-dd' 글자, 숫자도 글자로 저장 (시트 칸은 "일반 텍스트")
+ */
+
+/** ===== 영단어 시트 정의 ===== */
+const E_SCHEMA = {
+  E_Settings: ['id', 'profileId', 'status', 'newMax', 'dailyMax', 'quizMode', 'traceLines', 'writeLines', 'voice', 'canAdd', 'createdAt', 'updatedAt'],
+  E_Decks: ['id', 'profileId', 'title', 'source', 'lessonDate', 'testDate', 'inputMethod', 'status', 'addedBy', 'reviewedBy', 'createdAt', 'updatedAt'],
+  E_Words: ['id', 'deckId', 'profileId', 'word', 'meaning', 'pos', 'example', 'hint', 'emoji', 'level', 'topic',
+    'box', 'graduated', 'dueDate', 'rightCount', 'hintCount', 'wrongCount', 'unknownCount', 'passCount',
+    'inWrongNote', 'wrongTag', 'overDays', 'overcomeCount', 'writeNeeded', 'lastResult', 'lastDate', 'createdAt', 'updatedAt'],
+  E_Sessions: ['id', 'profileId', 'date', 'kind', 'round', 'testKey', 'right', 'hint', 'wrong', 'unknown', 'pass', 'coins', 'minutes', 'by', 'createdAt', 'updatedAt'],
+  E_Answers: ['id', 'sessionId', 'wordId', 'profileId', 'date', 'result', 'hintsUsed', 'given', 'createdAt', 'updatedAt'],
+  E_Writes: ['id', 'wordId', 'profileId', 'date', 'lines', 'coin', 'createdAt', 'updatedAt'],
+  E_Coins: ['id', 'profileId', 'date', 'amount', 'reason', 'refId', 'memo', 'by', 'createdAt', 'updatedAt'],
+  E_Tests: ['id', 'profileId', 'deckId', 'date', 'score', 'total', 'memo', 'by', 'createdAt', 'updatedAt'],
+  E_Bank: ['id', 'word', 'meaning', 'level', 'topic', 'active', 'createdAt', 'updatedAt'],   // v1.3 📚 단어 창고 (EngBank.gs에서 채움)
+};
+Object.assign(SCHEMA, E_SCHEMA);
+const E_VER = '1.1';  // 시트 칸 버전: 바뀌면 처음 쓸 때 새 칸을 저절로 더함 (setupEng 다시 안 해도 됨)
+const eActor_ = () => (typeof ACTOR_ === 'string' ? ACTOR_ : '');            // 지금 들어온 부모 (dad/mom), Code.gs v1.7
+const eParents_ = () => (typeof parentsPublic_ === 'function' ? parentsPublic_() : []); // 아빠·엄마 이름·이모지
+/** 새 버전에 생긴 칸이 시트에 없으면 한 번만 더함 */
+function eEnsure_() {
+  if (getProp_('ENG_SCHEMA') === E_VER) return;
+  const ss = SpreadsheetApp.openById(getProp_('SHEET_ID'));
+  Object.keys(E_SCHEMA).forEach(name => {
+    const sh = ss.getSheetByName(name); if (!sh) return;
+    const lastCol = sh.getLastColumn();
+    const cur = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String).filter(String) : [];
+    const add = E_SCHEMA[name].filter(h => cur.indexOf(h) === -1);
+    if (add.length) { sh.getRange(1, cur.length + 1, Math.max(sh.getMaxRows(), 200), add.length).setNumberFormat('@'); sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold'); }
+    delete cache_[name];
+  });
+  setProp_('ENG_SCHEMA', E_VER);
+}
+
+/** ===== 규칙 (PRD v0.5) ===== */
+const E_RULE = {
+  GAP: [0, 1, 2, 4, 7, 14],          // 저금 단계별 다음 복습까지 날짜
+  PASS_MAX: 2,                       // 패스 하루 2번
+  HINT_COST: [0, 0, 2, 3],           // n번째 한 글자 보기 값 (1번째 무료, 2번째 2, 3번째 3)
+  OVER_NEED: 3,                      // 오답 극복: 서로 다른 날 3번 연속 정답
+  RETEST_MAX: 2,
+  COIN: { right: 2, hint: 1, daily: 5, repeat: [3, 2], wrong: [3, 2, 1], over: 3, test90: 5, retest: 1, write: 1 },
+  WRITE_PER_WORD_DAY: 3,             // 쓰기 코인: 단어당 하루 3번(본+2회)
+  CAP_WRITE: 30, CAP_DAY: 80,        // 하루 코인 상한 (쓰기 30, 전체 80)
+  EXCHANGE: [[30, 20], [60, 50], [100, 90]], // (예전 방식 'weekly') 주간 코인 → ⭐ 일요일 자동
+  // 🔄 v1.5 환전소 (EXCHANGE_MODE 'shop'): 아이가 원할 때 코인 → ⭐. 공부 1분에 ⭐0.7쯤(논술홈런과 비슷)이 되게 맞춘 값
+  EXCHANGE_MODE: 'shop',             // 'shop' = 환전소 / 'weekly' = 예전처럼 일요일 밤 자동
+  EX_UNIT: 10, EX_STARS: 4,          // 🪙10 → ⭐4
+  EX_DAY_MAX: 10, EX_WEEK_MAX: 50,   // 하루 ⭐10, 한 주(월~일) ⭐50까지 바꿀 수 있음 (남은 코인은 다음에)
+  EX_FROM: '2026-12-08',             // 이날부터 번 코인만 바꿀 수 있음. 일요일 자동으로 이미 ⭐가 된 주는 저절로 빠짐
+  MAX_WORDS_PER_DECK: 80,
+  BANK_PICK_MAX: 30,                 // 📚 창고에서 한 번에 고르는 단어 수
+};
+/** 📚 단어 창고 레벨 (레벨 테스트·추천도 이 이름을 씀) */
+const E_LEVELS = [null,
+  { lv: 1, name: '동전', icon: '🪙', grade: '초1~2' }, { lv: 2, name: '은화', icon: '🥈', grade: '초3~4' }, { lv: 3, name: '금화', icon: '🥇', grade: '초5~6' },
+  { lv: 4, name: '보석', icon: '💎', grade: '중1~2' }, { lv: 5, name: '왕관', icon: '👑', grade: '중3' }, { lv: 6, name: '은행장', icon: '🏦', grade: '고등' }];
+const E_DEFAULT = [ // 아이 순서별 기본 설정 [상태, 새 단어, 복습 최대, 확인 방식, 따라 쓰기 줄, 혼자 쓰기 줄, 단어 넣기]
+  ['active', 10, 30, 'spell', 1, 3, true], ['paused', 8, 20, 'hint', 1, 3, false], ['paused', 4, 8, 'listen', 2, 0, false]];
+
+Object.assign(ROUTES, {
+  // 아이 입장권: 자기 것만
+  eBoot: [(p, s) => { eEnsure_(); return eBoot_(s.profileId); }, 'child'],
+  eSubmit: [(p, s) => withLock_(() => eSubmit_(s.profileId, p)), 'child'],
+  eWriteDone: [(p, s) => withLock_(() => eWriteDone_(s.profileId, p)), 'child'],
+  eAddDeck: [(p, s) => withLock_(() => eAddDeck_(s.profileId, p, false)), 'child'],
+  eExchange: [(p, s) => withLock_(() => eExchangeNow_(s.profileId, p.units)), 'child'],   // v1.5 🔄 환전소
+  eBankStart: [(p, s) => withLock_(() => eBankStart_(s.profileId, p, false)), 'child'],
+  // 📚 단어 창고 보기 (아이는 자기 것, 부모는 고른 아이 기준으로 '이미 있음' 표시) · 첫 화면 아이 카드
+  eBankList: [(p, s) => (withLock_(eBankEnsure_), eBankList_(s.role === 'child' ? s.profileId : s.role === 'parent' ? String(p.profileId || '') : '', p.level)), 'family'],
+  eHomeCards: [() => eHomeCards_(), 'family'],
+  // 부모 입장권
+  eParentBoot: [() => { eEnsure_(); return eParentBoot_(); }, 'parent'],
+  eParentAddDeck: [p => withLock_(() => (eEnsure_(), eAddDeck_(p.profileId, p, true))), 'parent'],
+  eParentBankStart: [p => withLock_(() => (eEnsure_(), eBankStart_(p.profileId, p, true))), 'parent'],
+  eReviewDeck: [p => withLock_(() => (eEnsure_(), eReviewDeck_(p))), 'parent'],
+  eDeleteDeck: [p => withLock_(() => eDeleteDeck_(p.deckId)), 'parent'],
+  eUpdateWord: [p => withLock_(() => eUpdateWord_(p)), 'parent'],
+  eDeleteWord: [p => withLock_(() => eDeleteWord_(p.wordId)), 'parent'],
+  eOral: [p => withLock_(() => (eEnsure_(), eOral_(p.profileId, p.results))), 'parent'],
+  eAddTest: [p => withLock_(() => (eEnsure_(), eAddTest_(p))), 'parent'],
+  eSetKid: [p => withLock_(() => eSetKid_(p.profileId, p)), 'parent'],
+  eAdjustCoins: [p => withLock_(() => { eEnsure_(); return eCoin_(p.profileId, Math.round(Number(p.amount) || 0), 'manual', '', clean_(p.memo, 40) || '부모 조정', true); }), 'parent'],
+});
+
+/** ===== 최초 1회 (편집기에서 실행) ===== */
+function setupEng() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('구글 시트의 [확장 프로그램 → Apps Script]에서 연 스크립트에서 실행해 주세요.');
+  if (!getProp_('SHEET_ID')) setProp_('SHEET_ID', ss.getId());
+  Object.keys(E_SCHEMA).forEach(name => {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    const headers = E_SCHEMA[name];
+    sh.getRange(1, 1, Math.max(sh.getMaxRows(), 200), headers.length).setNumberFormat('@'); // 날짜가 Date로 바뀌지 않게
+    const lastCol = sh.getLastColumn();
+    const cur = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].filter(String) : [];
+    const add = headers.filter(h => cur.indexOf(h) === -1);
+    if (add.length) sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  const kids = readProfiles_();
+  if (!kids.length) throw new Error('Profiles가 비어 있어요. 먼저 setup(논술홈런)을 실행해 주세요.');
+  kids.forEach((k, i) => { if (!eSettingRow_(k.id)) { const d = E_DEFAULT[Math.min(i, 2)];
+    eInsert_('E_Settings', { profileId: k.id, status: d[0], newMax: d[1], dailyMax: d[2], quizMode: d[3], traceLines: d[4], writeLines: d[5], voice: 'female', canAdd: d[6] }); } });
+  // 챙김이가 있으면 할 일 메뉴에 「📘 영어 단어」 추가 (점수 0: 별은 코인으로 따로 받음)
+  if (SCHEMA.C_Menu && !readRows_('C_Menu').some(m => m.key === 'word')) {
+    eInsert_('C_Menu', { key: 'word', title: '📘 영어 단어', category: 'study', est: 10, points: 0, needCheck: false, noneOk: false, forProfiles: '', sortOrder: 50, active: true });
+  }
+  // 일요일 밤 11시: 이번 주 코인 → ⭐ (놓치면 다음에 앱을 열 때 정산)
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'engWeekly')) {
+    ScriptApp.newTrigger('engWeekly').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(23).create();
+  }
+  setProp_('ENG_SCHEMA', E_VER);
+  console.log('영단어 저금통 setup 완료!\n다음: [배포 → 배포 관리 → ✏️ → 새 버전 → 배포]');
+}
+
+/** ===== 시트 도구 (모든 값을 글자로 저장) ===== */
+function eTxt_(v) { if (v === null || v === undefined || v === '') return ''; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; return "'" + String(v); }
+function eInsert_(name, row) { return eInsertMany_(name, [row])[0]; }
+function eInsertMany_(name, rows) { // 여러 줄을 한 번에 추가 (setValues 한 번)
+  if (!rows.length) return [];
+  const now = now_(), hs = headers_(name), sh = sheet_(name);
+  const full = rows.map(r => Object.assign({}, r, { id: r.id || Utilities.getUuid().slice(0, 13), createdAt: now, updatedAt: now }));
+  sh.getRange(sh.getLastRow() + 1, 1, full.length, hs.length).setValues(full.map(r => hs.map(h => eTxt_(r[h]))));
+  delete cache_[name];
+  return full;
+}
+function ePatchMany_(name, patches) { // {id: {컬럼: 값}} 여러 줄을 시트 한 번 읽고 한 번에 쓰기
+  const ids = Object.keys(patches); if (!ids.length) return;
+  const sh = sheet_(name); const values = sh.getDataRange().getDisplayValues(); const hs = values[0].map(String);
+  const idCol = hs.indexOf('id'), upCol = hs.indexOf('updatedAt'), now = now_();
+  let lo = Infinity, hi = -1;
+  for (let i = 1; i < values.length; i++) {
+    const p = patches[values[i][idCol]]; if (!p) continue;
+    Object.keys(p).forEach(k => { const c = hs.indexOf(k); if (c > -1) values[i][c] = p[k]; });
+    values[i][upCol] = now; lo = Math.min(lo, i); hi = Math.max(hi, i);
+  }
+  if (hi < 0) return;
+  const block = values.slice(lo, hi + 1).map(r => r.map(eTxt_));
+  sh.getRange(lo + 1, 1, block.length, hs.length).setValues(block);
+  delete cache_[name];
+}
+function eDeleteRows_(name, test) { // 조건에 맞는 줄 지우기 (아래부터)
+  const sh = sheet_(name); const values = sh.getDataRange().getDisplayValues(); const hs = values[0].map(String);
+  for (let i = values.length - 1; i >= 1; i--) { const o = {}; hs.forEach((h, c) => { o[h] = values[i][c]; }); if (test(o)) sh.deleteRow(i + 1); }
+  delete cache_[name];
+}
+const eNum_ = v => Number(v) || 0;
+const eD10_ = v => String(v || '').slice(0, 10);
+const eNorm_ = s => String(s || '').toLowerCase().replace(/[\s.'’\-]/g, '');
+
+/** ===== 읽기 도우미 ===== */
+function eSettingRow_(pid) { return readRows_('E_Settings').find(r => r.profileId === pid); }
+function eSettings_(pid) {
+  const r = eSettingRow_(pid) || {};
+  return { status: r.status || 'paused', newMax: eNum_(r.newMax) || 10, dailyMax: eNum_(r.dailyMax) || 30, quizMode: r.quizMode || 'spell',
+    traceLines: eNum_(r.traceLines) || 1, writeLines: r.writeLines === '' || r.writeLines === undefined ? 3 : eNum_(r.writeLines),
+    voice: r.voice || 'female', canAdd: bool_(r.canAdd) };
+}
+function eDecks_(pid) { return readRows_('E_Decks').filter(d => d.profileId === pid && d.status !== 'archived'); }
+function eWordOut_(w) {
+  return { id: w.id, deckId: w.deckId, word: w.word, meaning: w.meaning, pos: w.pos || '', ex: w.example || '', hint: w.hint || '', emoji: w.emoji || '',
+    box: eNum_(w.box), grad: bool_(w.graduated), due: eD10_(w.dueDate), r: eNum_(w.rightCount), h: eNum_(w.hintCount), wr: eNum_(w.wrongCount) + eNum_(w.unknownCount),
+    note: bool_(w.inWrongNote), tag: w.wrongTag || '', overDays: String(w.overDays || '').split(',').filter(String), over: eNum_(w.overcomeCount),
+    writeNeeded: bool_(w.writeNeeded), last: w.lastResult || '' };
+}
+function eCoinRows_(pid) { return readRows_('E_Coins').filter(c => c.profileId === pid); }
+function eBalance_(pid) { return eCoinRows_(pid).reduce((n, c) => n + eNum_(c.amount), 0); }
+function eWeekCoins_(pid, monday) { // 그 주(월~일)에 받은 코인 합 (힌트로 쓴 것·⭐ 환산·부모 조정 제외)
+  const end = addDays_(monday, 6);
+  return eCoinRows_(pid).filter(c => eD10_(c.date) >= monday && eD10_(c.date) <= end && eNum_(c.amount) > 0 && c.reason !== 'manual').reduce((n, c) => n + eNum_(c.amount), 0);
+}
+function eStarFor_(coins) { let s = 0; E_RULE.EXCHANGE.forEach(x => { if (coins >= x[0]) s = x[1]; }); return s; }
+function eTodayCoins_(pid, reasonFilter) {
+  const t = today_();
+  return eCoinRows_(pid).filter(c => eD10_(c.date) === t && eNum_(c.amount) > 0 && c.reason !== 'manual' && (!reasonFilter || reasonFilter(c.reason))).reduce((n, c) => n + eNum_(c.amount), 0);
+}
+
+/** 코인 넣고 빼기. 같은 refId는 한 번만, 하루 상한 적용. 실제로 들어간 양을 돌려줌 */
+function eCoin_(pid, amount, reason, refId, memo, noCap) {
+  amount = Math.round(Number(amount) || 0); if (!amount) return { amount: 0 };
+  if (refId && eCoinRows_(pid).some(c => c.refId === refId)) return { amount: 0, dup: true };
+  if (amount > 0 && !noCap) {
+    const leftDay = E_RULE.CAP_DAY - eTodayCoins_(pid);
+    const leftWrite = reason === 'write' ? E_RULE.CAP_WRITE - eTodayCoins_(pid, r => r === 'write') : Infinity;
+    amount = Math.max(0, Math.min(amount, leftDay, leftWrite));
+    if (!amount) return { amount: 0, capped: true };
+  }
+  if (amount < 0) amount = -Math.min(-amount, Math.max(0, eBalance_(pid))); // 잔액보다 많이 빼지 않음
+  if (!amount) return { amount: 0 };
+  eInsert_('E_Coins', { profileId: pid, date: today_(), amount, reason, refId: refId || '', memo: memo || '', by: eActor_() });
+  return { amount };
+}
+
+/** ===== 아이: 첫 화면 데이터 ===== */
+function eBoot_(pid) {
+  withLock_(() => eExchangeMissed_(pid));
+  return eBootData_(pid);
+}
+function eBootData_(pid) { // 잠금 없이 읽기만 (eSubmit_ 안에서도 부름)
+  const t = today_(), monday = mondayOf_(t);
+  const set = eSettings_(pid);
+  const decks = eDecks_(pid);
+  const active = {}; decks.forEach(d => { if (d.status === 'active') active[d.id] = true; });
+  const words = readRows_('E_Words').filter(w => w.profileId === pid && (active[w.deckId] || decks.some(d => d.id === w.deckId))).map(eWordOut_);
+  const sessions = readRows_('E_Sessions').filter(s => s.profileId === pid).map(eSessionOut_).sort((a, b) => a.date < b.date ? 1 : -1);
+  const todayS = sessions.filter(s => s.date === t);
+  const answersToday = readRows_('E_Answers').filter(a => a.profileId === pid && eD10_(a.date) === t);
+  const writesToday = {}; readRows_('E_Writes').filter(w => w.profileId === pid && eD10_(w.date) === t).forEach(w => { writesToday[w.wordId] = (writesToday[w.wordId] || 0) + 1; });
+  const coins = eCoinRows_(pid).sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
+  const prof = readProfiles_().find(p => p.id === pid) || {};
+  return {
+    today: t, monday, settings: set, rule: eRuleOut_(),
+    me: { id: pid, nickname: prof.nickname, emoji: prof.emoji, grade: prof.grade, stars: balance_(pid) },
+    decks: decks.map(eDeckOut_), words,
+    sessions: sessions.slice(0, 80),
+    today_: { daily: todayS.some(s => s.kind === 'daily'), repeat: todayS.filter(s => s.kind === 'repeat').length, wrong: todayS.filter(s => s.kind === 'wrong').length,
+      pass: answersToday.filter(a => a.result === 'pass').length, writes: writesToday, coins: eTodayCoins_(pid), writeCoins: eTodayCoins_(pid, r => r === 'write') },
+    coins: { balance: eBalance_(pid), week: eWeekCoins_(pid, monday), log: coins.slice(0, 40).map(c => ({ date: eD10_(c.date), amount: eNum_(c.amount), reason: c.reason, memo: c.memo, by: c.by || '' })) },
+    tests: readRows_('E_Tests').filter(x => x.profileId === pid).map(eTestOut_),
+    exchange: eExchangeInfo_(pid),   // v1.5 🔄 환전소
+    parents: eParents_(),   // v1.1 '👨 아빠 확인' 표시용
+  };
+}
+function eRuleOut_() { return { gap: E_RULE.GAP, passMax: E_RULE.PASS_MAX, hintCost: E_RULE.HINT_COST, overNeed: E_RULE.OVER_NEED, retestMax: E_RULE.RETEST_MAX, coin: E_RULE.COIN,
+  writePerWordDay: E_RULE.WRITE_PER_WORD_DAY, capWrite: E_RULE.CAP_WRITE, capDay: E_RULE.CAP_DAY, exchange: E_RULE.EXCHANGE, exMode: E_RULE.EXCHANGE_MODE }; }
+function eDeckOut_(d) { return { id: d.id, title: d.title, source: d.source, lesson: eD10_(d.lessonDate), test: eD10_(d.testDate), status: d.status, by: d.addedBy, reviewedBy: d.reviewedBy || '', created: eD10_(d.createdAt) }; }
+function eSessionOut_(s) { return { id: s.id, date: eD10_(s.date), kind: s.kind, round: eNum_(s.round), testKey: s.testKey || '',
+  o: { right: eNum_(s.right), hint: eNum_(s.hint), wrong: eNum_(s.wrong), unknown: eNum_(s.unknown), pass: eNum_(s.pass) }, coins: eNum_(s.coins), by: s.by || '' }; }
+function eTestOut_(x) { return { id: x.id, deckId: x.deckId, date: eD10_(x.date), score: eNum_(x.score), total: eNum_(x.total), memo: x.memo || '', by: x.by || '' }; }
+
+/** ===== 아이: 공부 결과 보내기 (서버가 단계·코인 계산) =====
+ * p = { sessionId, kind: daily|repeat|wrong|test, round, testKey, minutes, complete, answers:[{wordId, result, hints, given}] }
+ * result: right / hint / passRight / wrong / unknown / pass  (pass = 넘김 표시, 나중 결과는 따로 한 줄)
+ */
+function eSubmit_(pid, p) {
+  const sid = clean_(p.sessionId, 40);
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(sid)) throw new Error('기록 번호가 올바르지 않아요.');
+  if (readRows_('E_Sessions').some(s => s.id === sid)) return Object.assign({ dup: true }, eBootLite_(pid)); // 같은 기록을 두 번 보내도 한 번만
+  const kind = ['daily', 'repeat', 'wrong', 'test'].indexOf(p.kind) > -1 ? p.kind : 'repeat';
+  const round = Math.max(0, Math.min(E_RULE.RETEST_MAX, eNum_(p.round)));
+  const t = today_(), tmr = addDays_(t, 1);
+  const myWords = {}; readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { myWords[w.id] = w; });
+  let passLeft = E_RULE.PASS_MAX - readRows_('E_Answers').filter(a => a.profileId === pid && eD10_(a.date) === t && a.result === 'pass').length;
+  const answers = (Array.isArray(p.answers) ? p.answers : []).slice(0, 200).filter(a => myWords[a.wordId]);
+  if (!answers.length) throw new Error('보낼 결과가 없어요.');
+  const o = { right: 0, hint: 0, wrong: 0, unknown: 0, pass: 0 };
+  const patches = {}, rows = [], overs = [], ups = [];
+  let coinWord = 0, hintSpend = 0, retestCoins = 0;
+  const cur = id => { if (!patches[id]) patches[id] = {}; return Object.assign({}, myWords[id], patches[id]); };
+  answers.forEach(a => {
+    let res = ['right', 'hint', 'passRight', 'wrong', 'unknown', 'pass'].indexOf(a.result) > -1 ? a.result : 'wrong';
+    const hints = Math.max(0, Math.min(3, eNum_(a.hints)));
+    if (res === 'pass') { if (passLeft <= 0) res = 'unknown'; else passLeft--; }
+    for (let i = 2; i <= hints; i++) hintSpend += E_RULE.HINT_COST[i];
+    if (res === 'right' && hints) res = 'hint';
+    rows.push({ sessionId: sid, wordId: a.wordId, profileId: pid, date: t, result: res, hintsUsed: hints, given: clean_(a.given, 40) });
+    if (res === 'pass') { o.pass++; const w = cur(a.wordId); patches[a.wordId].passCount = eNum_(w.passCount) + 1; return; }
+    const w = cur(a.wordId), P = patches[a.wordId];
+    let box = eNum_(w.box); const due = eD10_(w.dueDate); const isDue = box === 0 || !due || due <= t;
+    if (res === 'right') {
+      o.right++; P.rightCount = eNum_(w.rightCount) + 1;
+      if (isDue && !bool_(w.graduated)) { // 복습 날일 때만 단계가 오르고 코인
+        if (box >= 5) P.graduated = true; else box++;
+        P.box = box; P.dueDate = addDays_(t, E_RULE.GAP[Math.min(box, 5)]); coinWord += E_RULE.COIN.right; ups.push(a.wordId);
+      }
+      if (bool_(w.inWrongNote) && !bool_(w.writeNeeded)) { // 오답 극복 세기 (쓰기를 끝낸 뒤부터, 다른 날만)
+        const days = String(w.overDays || '').split(',').filter(String);
+        if (days[days.length - 1] !== t) days.push(t);
+        if (days.length >= E_RULE.OVER_NEED) { P.inWrongNote = false; P.overDays = ''; P.overcomeCount = eNum_(w.overcomeCount) + 1; overs.push(a.wordId); }
+        else P.overDays = days.join(',');
+      }
+    } else if (res === 'hint' || res === 'passRight') {
+      o.hint++; P.hintCount = eNum_(w.hintCount) + 1;
+      if (box === 0) P.box = 1;
+      if (isDue) { coinWord += E_RULE.COIN.hint; P.dueDate = tmr; } else if (due > tmr) P.dueDate = tmr; // 단계는 그대로, 내일 다시
+    } else { // wrong / unknown → 1단계부터, 오답 노트, 쓰기 필수
+      if (res === 'wrong') { o.wrong++; P.wrongCount = eNum_(w.wrongCount) + 1; } else { o.unknown++; P.unknownCount = eNum_(w.unknownCount) + 1; }
+      P.box = 1; P.graduated = false; P.dueDate = tmr; P.inWrongNote = true; P.wrongTag = res; P.overDays = ''; P.writeNeeded = true;
+    }
+    if (kind === 'test' && round > 0 && (res === 'right' || res === 'hint')) retestCoins += E_RULE.COIN.retest;
+    P.lastResult = res; P.lastDate = t;
+  });
+  // 저장: 문제 기록 → 단어 → 세션
+  eInsertMany_('E_Answers', rows);
+  ePatchMany_('E_Words', patches);
+  const got = [];
+  const give = (amt, reason, ref, memo) => { const r = eCoin_(pid, amt, reason, ref, memo); if (r.amount) got.push({ amount: r.amount, memo }); return r.amount; };
+  if (hintSpend) { const r = eCoin_(pid, -hintSpend, 'hint', 'H|' + sid, '한 글자 보기'); if (r.amount) got.push({ amount: r.amount, memo: '한 글자 보기' }); }
+  give(coinWord, 'answer', 'A|' + sid, '저금 (단계 올림)');
+  if (overs.length) give(E_RULE.COIN.over * overs.length, 'over', 'O|' + sid, '🏅 오답 극복 ' + overs.length + '개');
+  const done = !!p.complete;
+  const todayS = readRows_('E_Sessions').filter(s => s.profileId === pid && eD10_(s.date) === t);
+  if (done && kind === 'daily') give(E_RULE.COIN.daily, 'daily', 'D|' + pid + '|' + t, '오늘 분량 완료');
+  if (done && kind === 'repeat') { const n = todayS.filter(s => s.kind === 'repeat').length; if (n < 2) give(E_RULE.COIN.repeat[n], 'repeat', 'R|' + pid + '|' + t + '|' + n, '반복 연습 ' + (n + 1) + '회'); }
+  if (done && kind === 'wrong') { const n = todayS.filter(s => s.kind === 'wrong').length; if (n < 3) give(E_RULE.COIN.wrong[n], 'wrong', 'W|' + pid + '|' + t + '|' + n, n === 0 ? '오답 복습' : '오답 복습 ' + (n + 1) + '회'); }
+  const testKey = clean_(p.testKey, 60);
+  if (kind === 'test' && round === 0 && done && (o.right + o.hint) / Math.max(1, answers.length - o.pass) >= 0.9) give(E_RULE.COIN.test90, 'test90', 'T90|' + testKey, '모의 시험 90점 이상');
+  if (retestCoins) give(retestCoins, 'retest', 'RT|' + testKey + '|' + round, '재시험 ' + round + '차 맞힘');
+  const coins = got.reduce((n, g) => n + g.amount, 0);
+  eInsert_('E_Sessions', { id: sid, profileId: pid, date: t, kind, round, testKey, right: o.right, hint: o.hint, wrong: o.wrong, unknown: o.unknown, pass: o.pass, coins, minutes: Math.max(0, Math.min(180, eNum_(p.minutes))) });
+  // 본연습을 끝내면 챙김이 「📘 영어 단어」 할 일 자동 완료
+  let chaenggim = false;
+  if (done && kind === 'daily') chaenggim = eTaskDone_(pid);
+  return Object.assign({ o, got, earned: coins, overs, ups, chaenggim }, eBootLite_(pid));
+}
+function eBootLite_(pid) { // 결과 뒤 화면을 새로 그릴 만큼만
+  const b = eBootData_(pid); return { words: b.words, coins: b.coins, today_: b.today_, sessions: b.sessions };
+}
+function eTaskDone_(pid) {
+  if (!SCHEMA.C_Tasks) return false;
+  const t = readRows_('C_Tasks').find(x => x.profileId === pid && eD10_(x.date) === today_() && x.key === 'word' && ['done', 'review'].indexOf(x.status) === -1);
+  if (!t) return false;
+  ePatchMany_('C_Tasks', { [t.id]: { status: 'done', doneAt: Utilities.formatDate(new Date(), TZ, 'HH:mm') } });
+  if (eNum_(t.points) > 0) addPoints_(pid, eNum_(t.points), 'chaenggim', 'TASK_' + t.id, t.title);
+  return true;
+}
+
+/** ===== 아이: ✏️ 쓰기 완료 ===== p = { wordId, lines, typed } */
+function eWriteDone_(pid, p) {
+  const w = readRows_('E_Words').find(x => x.id === p.wordId && x.profileId === pid);
+  if (!w) throw new Error('단어를 찾을 수 없어요.');
+  if (eNorm_(p.typed) !== eNorm_(w.word)) throw new Error('마지막에 친 단어가 달라요. 다시 보고 써 볼까요?');
+  const t = today_();
+  const n = readRows_('E_Writes').filter(x => x.wordId === w.id && eD10_(x.date) === t).length;
+  let coin = 0;
+  if (n < E_RULE.WRITE_PER_WORD_DAY) coin = eCoin_(pid, E_RULE.COIN.write, 'write', 'WR|' + w.id + '|' + t + '|' + n, '✏️ ' + w.word + ' 쓰기').amount;
+  eInsert_('E_Writes', { wordId: w.id, profileId: pid, date: t, lines: Math.max(0, Math.min(10, eNum_(p.lines))), coin });
+  if (bool_(w.writeNeeded)) ePatchMany_('E_Words', { [w.id]: { writeNeeded: false } });
+  return { coin, countToday: n + 1, max: E_RULE.WRITE_PER_WORD_DAY, balance: eBalance_(pid), writeCoins: eTodayCoins_(pid, r => r === 'write') };
+}
+
+/** ===== 단어장 넣기 (아이: 첫째만·확인 대기 / 부모: 바로 사용) ===== */
+function eCleanWords_(list) {
+  const out = [], seen = {};
+  (Array.isArray(list) ? list : []).slice(0, E_RULE.MAX_WORDS_PER_DECK).forEach(x => {
+    const word = clean_(x.word, 40).replace(/\s+/g, ' '), meaning = clean_(x.meaning, 60);
+    if (!word && !meaning) return;
+    if (!word || !meaning) throw new Error('비어 있는 칸이 있어요: ' + (word || meaning));
+    if (!/^[A-Za-z][A-Za-z '\-.]*$/.test(word)) throw new Error('영어 칸에는 영어만 넣어 주세요: ' + word);
+    const k = eNorm_(word); if (seen[k]) return; seen[k] = true;
+    out.push({ word, meaning, pos: clean_(x.pos, 6), example: clean_(x.ex || x.example, 120), emoji: clean_(x.emoji, 8) });
+  });
+  if (!out.length) throw new Error('단어를 하나 이상 넣어 주세요.');
+  return out;
+}
+function eAddDeck_(pid, p, isParent) {
+  if (!readProfiles_().some(k => k.id === pid)) throw new Error('아이를 골라 주세요.');
+  if (!isParent && !eSettings_(pid).canAdd) throw new Error('단어 넣기는 부모님께 부탁해 주세요.');
+  const title = clean_(p.title, 40); if (!title) throw new Error('단어장 이름을 넣어 주세요.');
+  const words = eCleanWords_(p.words);
+  const deck = eInsert_('E_Decks', { profileId: pid, title, source: ['tutor', 'academy', 'school', 'self', 'bank'].indexOf(p.source) > -1 ? p.source : 'tutor',
+    lessonDate: today_(), testDate: /^\d{4}-\d{2}-\d{2}$/.test(String(p.testDate || '')) ? p.testDate : '', inputMethod: p.method === 'manual' ? 'manual' : 'paste',
+    status: isParent ? 'active' : 'pending', addedBy: isParent ? 'parent' : 'child', reviewedBy: isParent ? eActor_() : '' });
+  const merged = eInsertWords_(pid, deck.id, words);
+  return { deckId: deck.id, status: deck.status, added: words.length - merged.length, merged };
+}
+function eInsertWords_(pid, deckId, words) { // 이 아이에게 이미 있는 단어는 합침(건너뜀)
+  const have = {}; readRows_('E_Words').filter(w => w.profileId === pid && w.deckId !== deckId).forEach(w => { have[eNorm_(w.word)] = true; });
+  const merged = [], rows = [];
+  words.forEach(x => { if (have[eNorm_(x.word)]) { merged.push(x.word); return; }
+    rows.push({ deckId, profileId: pid, word: x.word, meaning: x.meaning, pos: x.pos, example: x.example, emoji: x.emoji, level: x.level || '', topic: x.topic || '', box: 0, graduated: false, dueDate: '',
+      rightCount: 0, hintCount: 0, wrongCount: 0, unknownCount: 0, passCount: 0, inWrongNote: false, overcomeCount: 0, writeNeeded: false }); });
+  eInsertMany_('E_Words', rows);
+  return merged;
+}
+function eReviewDeck_(p) { // 부모: 아이가 넣은 단어장을 고쳐서 확인
+  const d = readRows_('E_Decks').find(x => x.id === p.deckId); if (!d) throw new Error('단어장을 찾을 수 없어요.');
+  const words = eCleanWords_(p.words);
+  eDeleteRows_('E_Words', w => w.deckId === d.id);
+  ePatchMany_('E_Decks', { [d.id]: { status: 'active', title: clean_(p.title, 40) || d.title, reviewedBy: eActor_() } });
+  const merged = eInsertWords_(d.profileId, d.id, words);
+  return { done: true, merged };
+}
+function eDeleteDeck_(deckId) {
+  if (!readRows_('E_Decks').some(d => d.id === deckId)) throw new Error('단어장을 찾을 수 없어요.');
+  eDeleteRows_('E_Words', w => w.deckId === deckId);
+  eDeleteRows_('E_Decks', d => d.id === deckId);
+  return { done: true };
+}
+function eUpdateWord_(p) {
+  const w = readRows_('E_Words').find(x => x.id === p.wordId); if (!w) throw new Error('단어를 찾을 수 없어요.');
+  const x = eCleanWords_([{ word: p.word, meaning: p.meaning, ex: p.ex, pos: p.pos, emoji: p.emoji }])[0];
+  ePatchMany_('E_Words', { [w.id]: { word: x.word, meaning: x.meaning, example: x.example, pos: x.pos, emoji: x.emoji } });
+  return { done: true };
+}
+function eDeleteWord_(wordId) { eDeleteRows_('E_Words', w => w.id === wordId); return { done: true }; }
+
+/** ===== 📚 단어 창고 (v1.3) =====
+ * EngBank.gs의 목록을 시트 E_Bank로 옮겨 두고, 아이가 레벨·주제로 골라 단어장을 바로 만든다.
+ * - 처음 한 번 + EngBank 파일이 새 버전일 때: 시트에 없는 단어만 더함 (부모가 시트에서 고친 뜻은 그대로)
+ * - 창고 단어는 미리 정리된 것이라 부모 확인 없이 바로 공부 목록에 들어감 (아이 '단어 넣기' 허락과 상관없음)
+ */
+function eBankEnsure_() {
+  if (typeof E_BANK_DATA === 'undefined') throw new Error('EngBank 파일이 없어요. 가족앱 서버에 EngBank 파일을 붙여 넣고 새 버전으로 배포해 주세요.');
+  if (getProp_('ENG_BANK') === E_BANK_VER) return;   // 부르는 쪽이 잠금(withLock_) 안에서 부름
+  {
+    const ss = SpreadsheetApp.openById(getProp_('SHEET_ID'));
+    let sh = ss.getSheetByName('E_Bank');
+    if (!sh) {
+      sh = ss.insertSheet('E_Bank'); const hs = E_SCHEMA.E_Bank;
+      sh.getRange(1, 1, 1200, hs.length).setNumberFormat('@'); sh.getRange(1, 1, 1, hs.length).setValues([hs]).setFontWeight('bold'); sh.setFrozenRows(1);
+      delete cache_.E_Bank;
+    }
+    const have = {}; readRows_('E_Bank').forEach(b => { have[eNorm_(b.word)] = true; });
+    const rows = [];
+    Object.keys(E_BANK_DATA).forEach(lv => String(E_BANK_DATA[lv]).split('\n').forEach(line => {
+      const f = line.split('|'); if (f.length !== 3 || !f[0].trim()) return;
+      const k = eNorm_(f[0]); if (have[k]) return; have[k] = true;
+      rows.push({ word: f[0].trim(), meaning: f[1].trim(), level: lv, topic: f[2].trim(), active: true });
+    }));
+    eInsertMany_('E_Bank', rows);
+    setProp_('ENG_BANK', E_BANK_VER);
+  }
+}
+function eBankRows_() { eBankEnsure_(); return readRows_('E_Bank').filter(b => String(b.active).toUpperCase() !== 'FALSE' && b.word); }
+/** 레벨별 단어 수 + (레벨을 고르면) 그 레벨 단어 전체. have = 이 아이에게 이미 있는 단어 */
+function eBankList_(pid, level) {
+  const all = eBankRows_();
+  const levels = E_LEVELS.filter(Boolean).map(L => Object.assign({ count: all.filter(b => eNum_(b.level) === L.lv).length }, L));
+  const lv = eNum_(level) || 0;
+  if (!lv) return { levels };
+  const mine = {}; if (pid) readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { mine[eNorm_(w.word)] = true; });
+  const words = all.filter(b => eNum_(b.level) === lv).map(b => ({ id: b.id, word: b.word, meaning: b.meaning, topic: b.topic || '기타', have: !!mine[eNorm_(b.word)] }));
+  return { levels, level: lv, words };
+}
+/** 고른 창고 단어로 단어장 만들기 → 바로 공부 목록 (이미 있는 단어는 건너뜀) */
+function eBankStart_(pid, p, isParent) {
+  if (!readProfiles_().some(k => k.id === pid)) throw new Error('아이를 골라 주세요.');
+  const ids = (Array.isArray(p.ids) ? p.ids : []).map(String);
+  if (!ids.length) throw new Error('단어를 하나 이상 골라 주세요.');
+  if (ids.length > E_RULE.BANK_PICK_MAX) throw new Error(`한 번에 ${E_RULE.BANK_PICK_MAX}개까지 고를 수 있어요.`);
+  const byId = {}; eBankRows_().forEach(b => { byId[b.id] = b; });
+  const picked = ids.map(id => byId[id]).filter(Boolean);
+  if (!picked.length) throw new Error('창고에서 단어를 찾을 수 없어요. 새로고침해 주세요.');
+  const L = E_LEVELS[eNum_(picked[0].level)] || { name: '' };
+  const topics = [...new Set(picked.map(b => b.topic))];
+  const title = clean_(p.title, 40) || `📚 ${L.name} ${topics.length === 1 ? topics[0] : '여러 주제'} ${+today_().slice(5, 7)}/${+today_().slice(8, 10)}`;
+  const deck = eInsert_('E_Decks', { profileId: pid, title, source: 'bank', lessonDate: today_(), testDate: '', inputMethod: 'bank',
+    status: 'active', addedBy: isParent ? 'parent' : 'child', reviewedBy: isParent ? eActor_() : '' });
+  const merged = eInsertWords_(pid, deck.id, picked.map(b => ({ word: b.word, meaning: b.meaning, pos: '', example: '', emoji: '', level: eNum_(b.level), topic: b.topic })));
+  if (merged.length === picked.length) { eDeleteRows_('E_Decks', d => d.id === deck.id); throw new Error('고른 단어가 모두 이미 저금통에 있어요.'); }
+  return { deckId: deck.id, title, added: picked.length - merged.length, merged };
+}
+
+/** ===== 첫 화면 아이 카드: 저금 수·연속 날·오늘 한 양 (v1.3) ===== */
+function eHomeCards_() {
+  const t = today_(), out = {};
+  const words = readRows_('E_Words'), ses = readRows_('E_Sessions');
+  readProfiles_().forEach(k => {
+    const mine = ses.filter(s => s.profileId === k.id);
+    const days = {}; mine.filter(s => s.kind === 'daily').forEach(s => { days[eD10_(s.date)] = true; });
+    let d = days[t] ? t : addDays_(t, -1), streak = 0;
+    while (days[d]) { streak++; d = addDays_(d, -1); }
+    const todayN = mine.filter(s => eD10_(s.date) === t).reduce((n, s) => n + eNum_(s.right) + eNum_(s.hint), 0);
+    out[k.id] = { saved: words.filter(w => w.profileId === k.id && eNum_(w.box) > 0).length, streak, today: todayN, done: !!days[t] };
+  });
+  return { cards: out };
+}
+
+/** ===== 부모: 구두 시험 (⭕ = 정답, ❌ = 틀림. 코인은 주지 않음) ===== */
+function eOral_(pid, results) {
+  const t = today_(), tmr = addDays_(t, 1);
+  const my = {}; readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { my[w.id] = w; });
+  const patches = {}; let right = 0, wrong = 0;
+  (Array.isArray(results) ? results : []).slice(0, 50).forEach(r => {
+    const w = my[r.wordId]; if (!w) return;
+    if (r.ok) { right++; patches[w.id] = { rightCount: eNum_(w.rightCount) + 1, box: Math.max(1, eNum_(w.box)), lastResult: 'right', lastDate: t }; }
+    else { wrong++; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'wrong', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t }; }
+  });
+  ePatchMany_('E_Words', patches);
+  eInsert_('E_Sessions', { id: 'oral' + Utilities.getUuid().slice(0, 12), profileId: pid, date: t, kind: 'oral', round: 0, right, hint: 0, wrong, unknown: 0, pass: 0, coins: 0, by: eActor_() });
+  return { right, wrong };
+}
+function eAddTest_(p) {
+  const score = eNum_(p.score), total = eNum_(p.total);
+  if (!total || score < 0 || score > total) throw new Error('맞은 수와 전체 문제 수를 확인해 주세요.');
+  return { id: eInsert_('E_Tests', { profileId: p.profileId, deckId: p.deckId || '', date: today_(), score, total, memo: clean_(p.memo, 60), by: eActor_() }).id };
+}
+function eSetKid_(pid, p) {
+  const r = eSettingRow_(pid); if (!r) throw new Error('아이 설정이 없어요. setupEng를 다시 실행해 주세요.');
+  const patch = {};
+  if (p.status) patch.status = ['active', 'paused', 'off'].indexOf(p.status) > -1 ? p.status : 'paused';
+  if (p.newMax !== undefined) patch.newMax = Math.max(1, Math.min(30, eNum_(p.newMax)));
+  if (p.dailyMax !== undefined) patch.dailyMax = Math.max(5, Math.min(60, eNum_(p.dailyMax)));
+  if (p.quizMode) patch.quizMode = ['spell', 'hint', 'listen'].indexOf(p.quizMode) > -1 ? p.quizMode : 'spell';
+  if (p.traceLines !== undefined) patch.traceLines = Math.max(1, Math.min(3, eNum_(p.traceLines)));
+  if (p.writeLines !== undefined) patch.writeLines = Math.max(0, Math.min(5, eNum_(p.writeLines)));
+  if (p.voice) patch.voice = p.voice === 'male' ? 'male' : 'female';
+  if (p.canAdd !== undefined) patch.canAdd = !!p.canAdd;
+  ePatchMany_('E_Settings', { [r.id]: patch });
+  return { done: true };
+}
+
+/** ===== 부모: 한눈에 ===== */
+function eParentBoot_() {
+  const t = today_(), monday = mondayOf_(t);
+  const kids = readProfiles_().map(k => {
+    const words = readRows_('E_Words').filter(w => w.profileId === k.id);
+    const decks = readRows_('E_Decks').filter(d => d.profileId === k.id && d.status !== 'archived');
+    const activeIds = {}; decks.forEach(d => { if (d.status === 'active') activeIds[d.id] = true; });
+    const aw = words.filter(w => activeIds[w.deckId]).map(eWordOut_);
+    const sessions = readRows_('E_Sessions').filter(s => s.profileId === k.id).map(eSessionOut_);
+    const week = sessions.filter(s => s.date >= monday);
+    return { id: k.id, nickname: k.nickname, emoji: k.emoji, grade: k.grade, settings: eSettings_(k.id), stars: balance_(k.id),
+      decks: decks.map(eDeckOut_), words: aw, pendingWords: words.filter(w => !activeIds[w.deckId]).map(eWordOut_),
+      sessions: sessions.sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 40),
+      dailyDays: week.filter(s => s.kind === 'daily').map(s => s.date).filter((d, i, a) => a.indexOf(d) === i).length,
+      doneToday: sessions.some(s => s.date === t && s.kind === 'daily'),
+      coins: { balance: eBalance_(k.id), week: eWeekCoins_(k.id, monday) }, tests: readRows_('E_Tests').filter(x => x.profileId === k.id).map(eTestOut_) };
+  });
+  return { today: t, monday, kids, rule: eRuleOut_(), me: eActor_(), parents: eParents_() };
+}
+
+/** ===== 일요일 밤 11시: 이번 주 코인 → ⭐ (트리거) ===== */
+function engWeekly() {
+  if (E_RULE.EXCHANGE_MODE !== 'weekly') return;   // v1.5 환전소 방식이면 자동 정산 없음 (트리거는 남아 있어도 괜찮음)
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return;
+  try { readProfiles_().forEach(k => eExchange_(k.id, mondayOf_(today_()))); } finally { lock.releaseLock(); }
+}
+function eExchange_(pid, monday) {
+  const ref = 'ENGW|' + monday;
+  if (hasRef_(pid, ref)) return 0;
+  const coins = eWeekCoins_(pid, monday), stars = eStarFor_(coins);
+  if (!stars) return 0;
+  addPoints_(pid, stars, 'eng', ref, '🐷 영단어 저금통 ' + monday.slice(5) + ' 주 코인 ' + coins);
+  return stars;
+}
+function eExchangeMissed_(pid) { // 트리거가 놓친 지난주 정산 (앱을 열 때 확인)
+  if (E_RULE.EXCHANGE_MODE !== 'weekly') return;
+  const lastMonday = addDays_(mondayOf_(today_()), -7);
+  eExchange_(pid, lastMonday);
+}
+
+/** ===== 🔄 v1.5 코인 환전소: 아이가 원할 때 🪙 → ⭐ (공용 별 지갑 PointLog) ===== */
+const eExStars_ = c => +((String(c.memo || '').match(/⭐(\d+)/) || [0, 0])[1]);   // 환전 줄 memo에 바꾼 별 수가 들어 있음
+function eExchangeInfo_(pid) {
+  const R = E_RULE, t = today_(), monday = mondayOf_(t), rows = eCoinRows_(pid);
+  const ex = rows.filter(c => c.reason === 'exchange');
+  const dayUsed = ex.filter(c => eD10_(c.date) === t).reduce((n, c) => n + eExStars_(c), 0);
+  const weekUsed = ex.filter(c => eD10_(c.date) >= monday).reduce((n, c) => n + eExStars_(c), 0);
+  // 예전 방식(일요일 자동)으로 이미 ⭐가 된 주의 코인은 빼기: 마지막 'ENGW|월요일' 다음 주부터
+  let from = R.EX_FROM;
+  readRows_('PointLog').forEach(l => { const m = l.profileId === pid && String(l.refId || '').match(/^ENGW\|(\d{4}-\d{2}-\d{2})$/); if (m && addDays_(m[1], 7) > from) from = addDays_(m[1], 7); });
+  const earned = rows.filter(c => eNum_(c.amount) > 0 && eD10_(c.date) >= from).reduce((n, c) => n + eNum_(c.amount), 0);
+  const spent = ex.reduce((n, c) => n - eNum_(c.amount), 0);
+  const coins = Math.max(0, Math.min(eBalance_(pid), earned - spent));   // 바꿀 수 있는 코인
+  const starLeft = Math.max(0, Math.min(R.EX_DAY_MAX - dayUsed, R.EX_WEEK_MAX - weekUsed, typeof capLeftBase_ === 'function' ? capLeftBase_(pid, 'eng') : 9999));
+  return { mode: R.EXCHANGE_MODE, unit: R.EX_UNIT, stars: R.EX_STARS, dayMax: R.EX_DAY_MAX, weekMax: R.EX_WEEK_MAX, dayUsed, weekUsed, coins,
+    maxUnits: Math.min(Math.floor(coins / R.EX_UNIT), Math.floor(starLeft / R.EX_STARS)) };
+}
+function eExchangeNow_(pid, units) {
+  if (E_RULE.EXCHANGE_MODE !== 'shop') throw new Error('지금은 일요일 밤에 자동으로 바뀌어요.');
+  const info = eExchangeInfo_(pid); units = Math.floor(Number(units) || 0);
+  if (units < 1) throw new Error(`🪙${info.unit}개부터 바꿀 수 있어요.`);
+  if (units > info.maxUnits) { if (typeof capLeftBase_ === 'function' && capLeftBase_(pid, 'eng') < info.stars) throw new Error('오늘은 별을 다 모았어요 (하루 ⭐60). 코인은 그대로 있으니 내일 바꿔요!');
+    if (info.dayMax - info.dayUsed < info.stars) throw new Error(`오늘은 ⭐${info.dayMax}까지만 바꿀 수 있어요 (오늘 ⭐${info.dayUsed}). 내일 또 바꿔요!`);
+    if (info.weekMax - info.weekUsed < info.stars) throw new Error(`이번 주는 ⭐${info.weekMax}까지만 바꿀 수 있어요 (이번 주 ⭐${info.weekUsed}). 월요일에 또 바꿔요!`);
+    throw new Error(info.maxUnits ? `지금은 🪙${info.maxUnits * info.unit}개까지 바꿀 수 있어요.` : `🪙${info.unit}개를 모으면 바꿀 수 있어요.`);
+  }
+  const coins = units * info.unit, stars = units * info.stars, ref = 'X' + Utilities.getUuid().slice(0, 12);
+  const got = eCoin_(pid, -coins, 'exchange', ref, `🔄 환전 ⭐${stars}`, true);
+  if (-got.amount !== coins) throw new Error('코인이 모자라요.');
+  addPoints_(pid, stars, 'eng', 'ENGX|' + ref, `🐷 영단어 코인 환전 🪙${coins} → ⭐${stars}`);
+  return { coins, stars, balance: eBalance_(pid), myStars: balance_(pid), exchange: eExchangeInfo_(pid) };
+}
+
+
+/**
+ * 영단어 저금통 — 📚 단어 창고 데이터 (EngBank.gs) 2026-12-14
+ * - "가족앱 서버"에 새 파일 EngBank 로 붙여 넣기만 하면 됨 (실행할 것 없음)
+ * - 앱을 처음 열 때 이 목록이 시트 E_Bank 탭으로 옮겨짐. 그 뒤 뜻은 시트에서 고쳐도 됨 (다시 덮어쓰지 않음)
+ * - 줄 모양: 영어|뜻|주제   · 레벨 1 동전(초1~2) 2 은화(초3~4) 3 금화(초5~6)
+ * - 이 파일을 새 버전으로 바꾸면 새로 생긴 단어만 시트에 더해짐
+ * - 단어 843개 (Claude가 초등 교육과정 기본 어휘 수준으로 고른 목록. 교육부 공식 목록과 다를 수 있음)
+ */
+const E_BANK_VER = '2026-12-14';
+const E_BANK_DATA = {
+  1: `
+cat|고양이|동물
+dog|개|동물
+bird|새|동물
+fish|물고기|동물
+pig|돼지|동물
+cow|소|동물
+horse|말|동물
+duck|오리|동물
+rabbit|토끼|동물
+bear|곰|동물
+lion|사자|동물
+tiger|호랑이|동물
+monkey|원숭이|동물
+elephant|코끼리|동물
+frog|개구리|동물
+ant|개미|동물
+bee|벌|동물
+mouse|생쥐|동물
+apple|사과|음식
+banana|바나나|음식
+milk|우유|음식
+water|물|음식
+bread|빵|음식
+egg|달걀|음식
+rice|밥, 쌀|음식
+juice|주스|음식
+candy|사탕|음식
+cake|케이크|음식
+pizza|피자|음식
+orange|오렌지|음식
+grape|포도|음식
+red|빨간색|색·모양
+blue|파란색|색·모양
+yellow|노란색|색·모양
+green|초록색|색·모양
+black|검은색|색·모양
+white|흰색|색·모양
+pink|분홍색|색·모양
+brown|갈색|색·모양
+one|하나, 1|숫자·시간
+two|둘, 2|숫자·시간
+three|셋, 3|숫자·시간
+four|넷, 4|숫자·시간
+five|다섯, 5|숫자·시간
+six|여섯, 6|숫자·시간
+seven|일곱, 7|숫자·시간
+eight|여덟, 8|숫자·시간
+nine|아홉, 9|숫자·시간
+ten|열, 10|숫자·시간
+mom|엄마|가족·사람
+dad|아빠|가족·사람
+baby|아기|가족·사람
+boy|소년, 남자아이|가족·사람
+girl|소녀, 여자아이|가족·사람
+friend|친구|가족·사람
+sister|언니, 누나, 여동생|가족·사람
+brother|형, 오빠, 남동생|가족·사람
+eye|눈|몸
+ear|귀|몸
+nose|코|몸
+mouth|입|몸
+hand|손|몸
+foot|발|몸
+head|머리|몸
+leg|다리|몸
+arm|팔|몸
+book|책|학교
+pen|펜|학교
+pencil|연필|학교
+bag|가방|학교
+desk|책상|학교
+chair|의자|학교
+door|문|집
+window|창문|집
+bed|침대|집
+cup|컵|집
+box|상자|집
+ball|공|운동·놀이
+doll|인형|운동·놀이
+car|자동차|장소·교통
+bus|버스|장소·교통
+bike|자전거|장소·교통
+sun|해, 태양|날씨·자연
+moon|달|날씨·자연
+star|별|날씨·자연
+tree|나무|날씨·자연
+flower|꽃|날씨·자연
+rain|비|날씨·자연
+snow|눈(내리는 눈)|날씨·자연
+hat|모자|옷
+shoes|신발|옷
+big|큰|모양·상태
+small|작은|모양·상태
+happy|행복한|감정
+sad|슬픈|감정
+hot|뜨거운, 더운|모양·상태
+cold|차가운, 추운; 감기|모양·상태
+yes|네, 응|인사·기본
+no|아니요|인사·기본
+hello|안녕(만날 때)|인사·기본
+bye|안녕(헤어질 때)|인사·기본
+thank|고마워하다|인사·기본
+sorry|미안한|인사·기본
+go|가다|동작
+come|오다|동작
+run|달리다|동작
+jump|뛰다, 점프하다|동작
+sit|앉다|동작
+stand|서다|동작
+eat|먹다|동작
+drink|마시다|동작
+sleep|자다|동작
+swim|수영하다|동작
+sing|노래하다|동작
+dance|춤추다|동작`,
+  2: `
+zoo|동물원|동물
+animal|동물|동물
+chicken|닭|동물
+sheep|양|동물
+goat|염소|동물
+snake|뱀|동물
+zebra|얼룩말|동물
+giraffe|기린|동물
+whale|고래|동물
+dolphin|돌고래|동물
+penguin|펭귄|동물
+butterfly|나비|동물
+spider|거미|동물
+fox|여우|동물
+wolf|늑대|동물
+turtle|거북|동물
+puppy|강아지|동물
+food|음식|음식
+breakfast|아침 식사|음식
+lunch|점심 식사|음식
+dinner|저녁 식사|음식
+meat|고기|음식
+salad|샐러드|음식
+soup|수프, 국|음식
+sandwich|샌드위치|음식
+cookie|쿠키|음식
+chocolate|초콜릿|음식
+ice cream|아이스크림|음식
+tomato|토마토|음식
+potato|감자|음식
+carrot|당근|음식
+onion|양파|음식
+corn|옥수수|음식
+strawberry|딸기|음식
+watermelon|수박|음식
+lemon|레몬|음식
+peach|복숭아|음식
+noodle|국수, 면|음식
+sugar|설탕|음식
+salt|소금|음식
+hungry|배고픈|감정
+full|배부른, 가득 찬|모양·상태
+delicious|맛있는|모양·상태
+sweet|달콤한|모양·상태
+eleven|열하나, 11|숫자·시간
+twelve|열둘, 12|숫자·시간
+twenty|스물, 20|숫자·시간
+thirty|서른, 30|숫자·시간
+hundred|백, 100|숫자·시간
+first|첫 번째의|숫자·시간
+second|두 번째의; 초|숫자·시간
+third|세 번째의|숫자·시간
+time|시간, 때|숫자·시간
+clock|시계(벽시계)|숫자·시간
+watch|손목시계; 보다|숫자·시간
+morning|아침, 오전|숫자·시간
+afternoon|오후|숫자·시간
+evening|저녁|숫자·시간
+night|밤|숫자·시간
+today|오늘|숫자·시간
+tomorrow|내일|숫자·시간
+yesterday|어제|숫자·시간
+day|날, 낮|숫자·시간
+week|주, 일주일|숫자·시간
+month|달, 월|숫자·시간
+year|해, 년|숫자·시간
+Monday|월요일|숫자·시간
+Tuesday|화요일|숫자·시간
+Wednesday|수요일|숫자·시간
+Thursday|목요일|숫자·시간
+Friday|금요일|숫자·시간
+Saturday|토요일|숫자·시간
+Sunday|일요일|숫자·시간
+spring|봄|날씨·자연
+summer|여름|날씨·자연
+fall|가을; 떨어지다|날씨·자연
+winter|겨울|날씨·자연
+weather|날씨|날씨·자연
+sunny|화창한|날씨·자연
+cloudy|흐린|날씨·자연
+rainy|비 오는|날씨·자연
+windy|바람 부는|날씨·자연
+snowy|눈 오는|날씨·자연
+warm|따뜻한|날씨·자연
+cool|시원한, 멋진|날씨·자연
+sky|하늘|날씨·자연
+cloud|구름|날씨·자연
+wind|바람|날씨·자연
+sea|바다|날씨·자연
+river|강|날씨·자연
+mountain|산|날씨·자연
+lake|호수|날씨·자연
+grass|풀, 잔디|날씨·자연
+family|가족|가족·사람
+father|아버지|가족·사람
+mother|어머니|가족·사람
+parent|부모|가족·사람
+grandfather|할아버지|가족·사람
+grandmother|할머니|가족·사람
+uncle|삼촌, 이모부, 고모부|가족·사람
+aunt|이모, 고모, 숙모|가족·사람
+cousin|사촌|가족·사람
+son|아들|가족·사람
+daughter|딸|가족·사람
+man|남자, 사람|가족·사람
+woman|여자|가족·사람
+child|아이, 어린이|가족·사람
+people|사람들|가족·사람
+name|이름|가족·사람
+age|나이|가족·사람
+body|몸|몸
+face|얼굴|몸
+hair|머리카락|몸
+tooth|이, 치아|몸
+finger|손가락|몸
+shoulder|어깨|몸
+knee|무릎|몸
+neck|목|몸
+stomach|배, 위|몸
+headache|두통|몸
+fever|열|몸
+school|학교|학교
+class|수업, 반|학교
+classroom|교실|학교
+teacher|선생님|학교
+student|학생|학교
+homework|숙제|학교
+test|시험|학교
+English|영어|학교
+math|수학|학교
+science|과학|학교
+music|음악|학교
+art|미술|학교
+P.E.|체육|학교
+subject|과목|학교
+eraser|지우개|학교
+ruler|자|학교
+notebook|공책|학교
+paper|종이|학교
+scissors|가위|학교
+glue|풀(붙이는 풀)|학교
+crayon|크레파스|학교
+library|도서관|장소·교통
+house|집|집
+home|집, 가정|집
+room|방|집
+kitchen|부엌|집
+bathroom|화장실, 욕실|집
+living room|거실|집
+table|탁자, 식탁|집
+sofa|소파|집
+lamp|등, 전등|집
+mirror|거울|집
+TV|텔레비전|집
+computer|컴퓨터|집
+phone|전화, 휴대폰|집
+key|열쇠|집
+umbrella|우산|집
+toy|장난감|운동·놀이
+game|게임, 경기|운동·놀이
+soccer|축구|운동·놀이
+baseball|야구|운동·놀이
+basketball|농구|운동·놀이
+tennis|테니스|운동·놀이
+badminton|배드민턴|운동·놀이
+sport|운동, 스포츠|운동·놀이
+team|팀|운동·놀이
+player|선수|운동·놀이
+win|이기다|운동·놀이
+lose|지다; 잃어버리다|운동·놀이
+park|공원|장소·교통
+store|가게|장소·교통
+market|시장|장소·교통
+hospital|병원|장소·교통
+bank|은행|장소·교통
+restaurant|식당|장소·교통
+post office|우체국|장소·교통
+station|역|장소·교통
+street|거리|장소·교통
+city|도시|장소·교통
+town|마을|장소·교통
+train|기차|장소·교통
+taxi|택시|장소·교통
+airplane|비행기|장소·교통
+ship|배(큰 배)|장소·교통
+boat|보트, 작은 배|장소·교통
+left|왼쪽(의)|장소·교통
+right|오른쪽(의); 옳은|장소·교통
+here|여기|장소·교통
+there|거기|장소·교통
+shirt|셔츠|옷
+pants|바지|옷
+skirt|치마|옷
+dress|원피스, 드레스|옷
+coat|외투, 코트|옷
+jacket|재킷|옷
+socks|양말|옷
+glasses|안경|옷
+cap|야구 모자|옷
+doctor|의사|직업
+nurse|간호사|직업
+cook|요리사; 요리하다|직업
+farmer|농부|직업
+police officer|경찰관|직업
+firefighter|소방관|직업
+singer|가수|직업
+dancer|무용가|직업
+pilot|조종사|직업
+scientist|과학자|직업
+job|직업, 일|직업
+angry|화난|감정
+tired|피곤한|감정
+sleepy|졸린|감정
+scared|무서워하는|감정
+excited|신난|감정
+bored|지루한|감정
+fine|괜찮은, 좋은|감정
+good|좋은|모양·상태
+bad|나쁜|모양·상태
+new|새로운|모양·상태
+old|오래된, 나이 든|모양·상태
+young|어린, 젊은|모양·상태
+long|긴|모양·상태
+short|짧은, 키가 작은|모양·상태
+tall|키가 큰|모양·상태
+fast|빠른, 빨리|모양·상태
+slow|느린|모양·상태
+pretty|예쁜|모양·상태
+cute|귀여운|모양·상태
+heavy|무거운|모양·상태
+light|가벼운; 빛|모양·상태
+clean|깨끗한; 청소하다|모양·상태
+dirty|더러운|모양·상태
+easy|쉬운|모양·상태
+difficult|어려운|모양·상태
+strong|힘센, 강한|모양·상태
+busy|바쁜|모양·상태
+circle|원, 동그라미|색·모양
+square|정사각형|색·모양
+triangle|삼각형|색·모양
+purple|보라색|색·모양
+gray|회색|색·모양
+color|색깔|색·모양
+like|좋아하다|동작
+love|사랑하다|동작
+want|원하다|동작
+have|가지다, 먹다|동작
+make|만들다|동작
+play|놀다, (운동을) 하다|동작
+read|읽다|동작
+write|쓰다|동작
+draw|그리다|동작
+listen|듣다|동작
+speak|말하다|동작
+see|보다|동작
+look|보다, ~해 보이다|동작
+open|열다|동작
+close|닫다|동작
+walk|걷다|동작
+fly|날다|동작
+climb|오르다|동작
+ride|타다|동작
+throw|던지다|동작
+catch|잡다|동작
+kick|차다|동작
+help|돕다|동작
+wash|씻다|동작
+brush|닦다; 솔|동작
+study|공부하다|동작
+learn|배우다|동작
+know|알다|동작
+think|생각하다|동작
+give|주다|동작
+take|가져가다, 타다|동작
+buy|사다|동작
+sell|팔다|동작
+find|찾다|동작
+call|부르다, 전화하다|동작
+meet|만나다|동작
+wait|기다리다|동작
+start|시작하다|동작
+finish|끝내다|동작
+stop|멈추다|동작
+get up|일어나다|동작
+put on|입다, 쓰다|동작
+please|부디, 제발|인사·기본
+welcome|환영하다|인사·기본
+excuse me|실례합니다|인사·기본
+okay|좋아, 괜찮아|인사·기본
+what|무엇|질문하기
+who|누구|질문하기
+where|어디|질문하기
+when|언제|질문하기
+why|왜|질문하기
+how|어떻게|질문하기
+many|많은(셀 수 있는)|질문하기
+much|많은(셀 수 없는)|질문하기`,
+  3: `
+history|역사|학교·공부
+social studies|사회(과목)|학교·공부
+Korean|한국어; 국어|학교·공부
+grade|학년; 성적|학교·공부
+semester|학기|학교·공부
+vacation|방학; 휴가|학교·공부
+lesson|수업; 교훈|학교·공부
+question|질문|학교·공부
+answer|대답; 대답하다|학교·공부
+problem|문제|학교·공부
+idea|생각, 아이디어|학교·공부
+example|예, 예시|학교·공부
+word|단어; 말|학교·공부
+sentence|문장|학교·공부
+story|이야기|학교·공부
+diary|일기|학교·공부
+report|보고서|학교·공부
+project|프로젝트, 과제|학교·공부
+contest|대회|학교·공부
+club|동아리|학교·공부
+festival|축제|학교·공부
+field trip|현장 학습|학교·공부
+experiment|실험|학교·공부
+dictionary|사전|학교·공부
+textbook|교과서|학교·공부
+practice|연습; 연습하다|학교·공부
+mistake|실수|학교·공부
+score|점수|학교·공부
+member|구성원, 회원|학교·공부
+friendly|친절한, 다정한|사람·성격
+kind|친절한; 종류|사람·성격
+honest|정직한|사람·성격
+brave|용감한|사람·성격
+smart|똑똑한|사람·성격
+wise|지혜로운|사람·성격
+funny|웃기는, 재미있는|사람·성격
+shy|수줍어하는|사람·성격
+lazy|게으른|사람·성격
+diligent|부지런한|사람·성격
+polite|예의 바른|사람·성격
+careful|조심하는, 신중한|사람·성격
+curious|호기심 많은|사람·성격
+creative|창의적인|사람·성격
+active|활발한|사람·성격
+quiet|조용한|사람·성격
+calm|침착한|사람·성격
+gentle|온화한, 부드러운|사람·성격
+popular|인기 있는|사람·성격
+famous|유명한|사람·성격
+neighbor|이웃|사람·성격
+classmate|반 친구|사람·성격
+adult|어른|사람·성격
+kid|아이|사람·성격
+hero|영웅|사람·성격
+king|왕|사람·성격
+queen|여왕|사람·성격
+prince|왕자|사람·성격
+princess|공주|사람·성격
+feel|느끼다|감정·마음
+feeling|감정, 느낌|감정·마음
+worried|걱정하는|감정·마음
+nervous|긴장한|감정·마음
+proud|자랑스러운|감정·마음
+surprised|놀란|감정·마음
+upset|속상한|감정·마음
+lonely|외로운|감정·마음
+glad|기쁜|감정·마음
+thankful|고마워하는|감정·마음
+afraid|두려워하는|감정·마음
+interested|관심 있는|감정·마음
+interesting|흥미로운|감정·마음
+exciting|신나는|감정·마음
+boring|지루한|감정·마음
+hope|희망; 바라다|감정·마음
+dream|꿈; 꿈꾸다|감정·마음
+wish|소원; 바라다|감정·마음
+worry|걱정하다; 걱정|감정·마음
+smile|미소; 미소 짓다|감정·마음
+laugh|웃다|감정·마음
+cry|울다|감정·마음
+shout|외치다|감정·마음
+health|건강|몸·건강
+healthy|건강한|몸·건강
+sick|아픈|몸·건강
+ill|병든, 아픈|몸·건강
+cough|기침; 기침하다|몸·건강
+toothache|치통|몸·건강
+medicine|약|몸·건강
+hurt|다치게 하다; 아프다|몸·건강
+pain|통증|몸·건강
+rest|휴식; 쉬다|몸·건강
+exercise|운동; 운동하다|몸·건강
+diet|식단; 다이어트|몸·건강
+weight|무게, 체중|몸·건강
+height|키, 높이|몸·건강
+heart|심장; 마음|몸·건강
+blood|피|몸·건강
+bone|뼈|몸·건강
+skin|피부|몸·건강
+brain|뇌|몸·건강
+voice|목소리|몸·건강
+breathe|숨 쉬다|몸·건강
+bedroom|침실|집·생활
+floor|바닥; 층|집·생활
+wall|벽|집·생활
+roof|지붕|집·생활
+stairs|계단|집·생활
+garden|정원|집·생활
+yard|마당|집·생활
+furniture|가구|집·생활
+shelf|선반|집·생활
+blanket|담요|집·생활
+pillow|베개|집·생활
+towel|수건|집·생활
+soap|비누|집·생활
+toothbrush|칫솔|집·생활
+trash|쓰레기|집·생활
+plastic|플라스틱|집·생활
+bottle|병|집·생활
+gift|선물|집·생활
+present|선물; 현재의|집·생활
+letter|편지; 글자|집·생활
+card|카드|집·생활
+money|돈|집·생활
+price|가격|집·생활
+coin|동전|집·생활
+wallet|지갑|집·생활
+chore|집안일|집·생활
+dish|접시; 요리|집·생활
+fork|포크|집·생활
+spoon|숟가락|집·생활
+chopsticks|젓가락|집·생활
+knife|칼|집·생활
+plate|접시|집·생활
+bowl|그릇|집·생활
+glass|유리잔; 유리|집·생활
+pot|냄비|집·생활
+recipe|요리법|음식·요리
+meal|식사|음식·요리
+snack|간식|음식·요리
+dessert|후식, 디저트|음식·요리
+vegetable|채소|음식·요리
+fruit|과일|음식·요리
+beef|소고기|음식·요리
+pork|돼지고기|음식·요리
+seafood|해산물|음식·요리
+butter|버터|음식·요리
+cheese|치즈|음식·요리
+flour|밀가루|음식·요리
+pepper|후추; 고추|음식·요리
+garlic|마늘|음식·요리
+mushroom|버섯|음식·요리
+cucumber|오이|음식·요리
+pumpkin|호박|음식·요리
+pear|배(과일)|음식·요리
+salty|짠|음식·요리
+spicy|매운|음식·요리
+sour|신|음식·요리
+bitter|쓴|음식·요리
+fresh|신선한|음식·요리
+bake|굽다|음식·요리
+boil|끓이다|음식·요리
+fry|튀기다|음식·요리
+mix|섞다|음식·요리
+cut|자르다|음식·요리
+order|주문하다; 순서|음식·요리
+taste|맛; 맛보다|음식·요리
+smell|냄새; 냄새 맡다|음식·요리
+museum|박물관|장소·여행
+theater|극장|장소·여행
+bakery|빵집|장소·여행
+bookstore|서점|장소·여행
+pharmacy|약국|장소·여행
+police station|경찰서|장소·여행
+fire station|소방서|장소·여행
+airport|공항|장소·여행
+bus stop|버스 정류장|장소·여행
+subway|지하철|장소·여행
+bridge|다리(건너는)|장소·여행
+building|건물|장소·여행
+corner|모퉁이|장소·여행
+block|블록, 구역|장소·여행
+map|지도|장소·여행
+country|나라; 시골|장소·여행
+world|세계|장소·여행
+village|마을|장소·여행
+capital|수도|장소·여행
+trip|여행|장소·여행
+travel|여행하다|장소·여행
+visit|방문하다|장소·여행
+ticket|표, 티켓|장소·여행
+passport|여권|장소·여행
+hotel|호텔|장소·여행
+beach|해변|장소·여행
+island|섬|장소·여행
+camping|캠핑|장소·여행
+tent|텐트|장소·여행
+across|건너편에|장소·여행
+along|~을 따라|장소·여행
+straight|곧장, 똑바로|장소·여행
+turn|돌다; 차례|장소·여행
+between|~사이에|장소·여행
+next to|~옆에|장소·여행
+in front of|~앞에|장소·여행
+behind|~뒤에|장소·여행
+near|가까운; 근처에|장소·여행
+far|먼; 멀리|장소·여행
+nature|자연|자연·환경
+environment|환경|자연·환경
+earth|지구; 땅|자연·환경
+planet|행성|자연·환경
+space|우주; 공간|자연·환경
+air|공기|자연·환경
+fire|불|자연·환경
+forest|숲|자연·환경
+desert|사막|자연·환경
+field|들판; 분야|자연·환경
+hill|언덕|자연·환경
+rock|바위|자연·환경
+sand|모래|자연·환경
+ocean|대양, 바다|자연·환경
+wave|파도; 흔들다|자연·환경
+plant|식물; 심다|자연·환경
+seed|씨앗|자연·환경
+leaf|잎|자연·환경
+root|뿌리|자연·환경
+energy|에너지|자연·환경
+pollution|오염|자연·환경
+recycle|재활용하다|자연·환경
+save|구하다; 아끼다; 저축하다|자연·환경
+protect|보호하다|자연·환경
+waste|낭비하다; 쓰레기|자연·환경
+storm|폭풍|날씨·계절
+rainbow|무지개|날씨·계절
+foggy|안개 낀|날씨·계절
+season|계절|날씨·계절
+temperature|온도|날씨·계절
+degree|(온도의) 도|날씨·계절
+heat|열, 더위|날씨·계절
+freezing|몹시 추운|날씨·계절
+insect|곤충|동물·식물
+mosquito|모기|동물·식물
+eagle|독수리|동물·식물
+owl|올빼미|동물·식물
+shark|상어|동물·식물
+deer|사슴|동물·식물
+camel|낙타|동물·식물
+kangaroo|캥거루|동물·식물
+dinosaur|공룡|동물·식물
+wing|날개|동물·식물
+tail|꼬리|동물·식물
+pet|애완동물|동물·식물
+future|미래|직업·꿈
+engineer|기술자, 공학자|직업·꿈
+artist|예술가|직업·꿈
+writer|작가|직업·꿈
+designer|디자이너|직업·꿈
+programmer|프로그래머|직업·꿈
+reporter|기자|직업·꿈
+lawyer|변호사|직업·꿈
+dentist|치과 의사|직업·꿈
+vet|수의사|직업·꿈
+chef|요리사|직업·꿈
+athlete|운동선수|직업·꿈
+coach|코치|직업·꿈
+astronaut|우주 비행사|직업·꿈
+inventor|발명가|직업·꿈
+president|대통령; 회장|직업·꿈
+volunteer|자원봉사자; 자원하다|직업·꿈
+hobby|취미|운동·취미
+swimming|수영|운동·취미
+volleyball|배구|운동·취미
+table tennis|탁구|운동·취미
+jump rope|줄넘기|운동·취미
+marathon|마라톤|운동·취미
+race|경주|운동·취미
+match|경기; 성냥|운동·취미
+goal|골; 목표|운동·취미
+champion|우승자|운동·취미
+fan|팬; 선풍기|운동·취미
+movie|영화|운동·취미
+cartoon|만화|운동·취미
+comic book|만화책|운동·취미
+camera|카메라|운동·취미
+picture|그림; 사진|운동·취미
+photo|사진|운동·취미
+instrument|악기|운동·취미
+piano|피아노|운동·취미
+guitar|기타|운동·취미
+violin|바이올린|운동·취미
+drum|북, 드럼|운동·취미
+concert|음악회|운동·취미
+always|항상|시간·빈도
+usually|보통, 대개|시간·빈도
+often|자주|시간·빈도
+sometimes|가끔|시간·빈도
+never|결코 ~않다|시간·빈도
+once|한 번; 한때|시간·빈도
+twice|두 번|시간·빈도
+early|이른; 일찍|시간·빈도
+late|늦은; 늦게|시간·빈도
+soon|곧|시간·빈도
+ago|~전에|시간·빈도
+later|나중에|시간·빈도
+already|이미|시간·빈도
+still|아직도|시간·빈도
+again|다시|시간·빈도
+weekend|주말|시간·빈도
+holiday|휴일|시간·빈도
+birthday|생일|시간·빈도
+minute|분|시간·빈도
+hour|시간|시간·빈도
+moment|순간|시간·빈도
+past|과거|시간·빈도
+January|1월|시간·빈도
+February|2월|시간·빈도
+March|3월|시간·빈도
+April|4월|시간·빈도
+May|5월|시간·빈도
+June|6월|시간·빈도
+July|7월|시간·빈도
+August|8월|시간·빈도
+September|9월|시간·빈도
+October|10월|시간·빈도
+November|11월|시간·빈도
+December|12월|시간·빈도
+arrive|도착하다|동작
+leave|떠나다; 남기다|동작
+bring|가져오다|동작
+carry|나르다|동작
+send|보내다|동작
+borrow|빌리다|동작
+lend|빌려주다|동작
+pay|지불하다|동작
+spend|(돈·시간을) 쓰다|동작
+choose|고르다|동작
+decide|결정하다|동작
+plan|계획; 계획하다|동작
+try|시도하다|동작
+join|가입하다; 함께하다|동작
+enjoy|즐기다|동작
+share|나누다|동작
+build|짓다|동작
+fix|고치다|동작
+check|확인하다|동작
+change|바꾸다; 변화|동작
+grow|자라다; 기르다|동작
+move|움직이다; 이사하다|동작
+pick|고르다; 따다|동작
+push|밀다|동작
+pull|당기다|동작
+drop|떨어뜨리다|동작
+hold|잡다, 들다|동작
+hide|숨다; 숨기다|동작
+follow|따라가다|동작
+teach|가르치다|동작
+explain|설명하다|동작
+remember|기억하다|동작
+forget|잊다|동작
+believe|믿다|동작
+understand|이해하다|동작
+agree|동의하다|동작
+guess|추측하다|동작
+win a prize|상을 받다|동작
+keep|유지하다; 보관하다|동작
+return|돌아오다; 돌려주다|동작
+become|~이 되다|동작
+happen|일어나다, 생기다|동작
+invite|초대하다|동작
+prepare|준비하다|동작
+collect|모으다|동작
+important|중요한|상태·성질
+special|특별한|상태·성질
+different|다른|상태·성질
+same|같은|상태·성질
+true|사실인, 진짜의|상태·성질
+false|거짓의|상태·성질
+real|진짜의|상태·성질
+possible|가능한|상태·성질
+impossible|불가능한|상태·성질
+useful|유용한|상태·성질
+dangerous|위험한|상태·성질
+safe|안전한|상태·성질
+free|자유로운; 무료의|상태·성질
+expensive|비싼|상태·성질
+cheap|싼|상태·성질
+wonderful|멋진|상태·성질
+terrible|끔찍한|상태·성질
+loud|시끄러운|상태·성질
+soft|부드러운|상태·성질
+hard|단단한; 어려운; 열심히|상태·성질
+dark|어두운|상태·성질
+bright|밝은|상태·성질
+empty|비어 있는|상태·성질
+deep|깊은|상태·성질
+wide|넓은|상태·성질
+narrow|좁은|상태·성질
+round|둥근|상태·성질
+ready|준비된|상태·성질
+favorite|가장 좋아하는|상태·성질
+own|자신의|상태·성질
+think about|~에 대해 생각하다|생각·의견
+opinion|의견|생각·의견
+reason|이유|생각·의견
+because|~때문에|생각·의견
+maybe|아마|생각·의견
+probably|아마도|생각·의견
+really|정말로|생각·의견
+also|또한|생각·의견
+too|너무; ~도|생각·의견
+enough|충분한|생각·의견
+almost|거의|생각·의견
+only|오직, 단지|생각·의견
+each|각각의|생각·의견
+every|모든|생각·의견
+other|다른|생각·의견
+another|또 하나의|생각·의견
+something|어떤 것|생각·의견
+nothing|아무것도 ~ 아님|생각·의견
+everyone|모든 사람|생각·의견
+someone|누군가|생각·의견
+if|만약 ~라면|생각·의견
+but|그러나|생각·의견
+so|그래서|생각·의견
+or|또는|생각·의견
+then|그때; 그러고 나서|생각·의견
+before|~전에|생각·의견
+after|~후에|생각·의견
+during|~동안|생각·의견
+without|~없이|생각·의견
+together|함께|생각·의견`,
+};
+
+// 별정원 공부방 서버 v1.0 (2026-12-27) — 모든 앱 ⭐ 하루 상한(아이 한 명당 하루 ⭐60, 배율 곱한 뒤 기준) + 공부방 문제 ⭐(하루 ⭐15까지) + 정원 기록 백업(S_Garden 시트)
+// 상한 밖: 부모 조정(manual)·상점(shop)·적금(bank)·뱃지(badge)·주 목표/시즌 보너스(bonus)
+// 이 파일은 Code.gs의 addPoints_ 이름을 addPointsRaw_ 로 바꾼 뒤에 씀. 모든 앱의 ⭐ 적립이 아래 addPoints_ 를 지나감
+// 되돌리기: 이 파일을 지우고, Code.gs의 addPointsRaw_ 를 addPoints_ 로, Eng.gs의 capLeftBase_ 두 곳을 원래대로
+// (편집기에 붙여 넣기 쉽게 한 줄에 한 덩어리씩 씀.)
+const DAY_CAP = { total: 60, study: 15 };
+const CAP_FREE = ['manual', 'shop', 'bank', 'badge', 'bonus'];
+const STUDY_STAR = { round: 2, perfect: 1, rainbow: 5 };
+const STUDY_SUBJ = { kor: '국어', math: '수학', eng: '영어' };
+const S_SCHEMA = { S_Garden: ['id', 'profileId', 'data', 'ver', 'savedAt', 'createdAt', 'updatedAt'] };
+const S_VER = '1.0';
+Object.assign(SCHEMA, S_SCHEMA);
+// 새 요청: sCap(오늘 상한 보기) · sStar(공부방 문제 ⭐) · sSave/sLoad(정원 기록 백업) · sCapAll(부모: 아이별 상한)
+Object.assign(ROUTES, { sCap: [(p, s) => capInfo_(s.profileId), 'child'], sStar: [(p, s) => withLock_(() => sStar_(s.profileId, p)), 'child'], sSave: [(p, s) => withLock_(() => (sEnsure_(), sSave_(s.profileId, p))), 'child'], sLoad: [(p, s) => (sEnsure_(), sLoad_(s.profileId)), 'child'], sCapAll: [() => readProfiles_().map(k => Object.assign({ profileId: k.id }, capInfo_(k.id))), 'parent'] });
+// S_Garden 시트가 없으면 처음 쓸 때 만듦
+function sEnsure_() { if (getProp_('STUDY_SCHEMA') === S_VER) return; const ss = ss_(); Object.keys(S_SCHEMA).forEach(name => { let sh = ss.getSheetByName(name); if (!sh) sh = ss.insertSheet(name); const lastCol = sh.getLastColumn(); const cur = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String).filter(String) : []; const add = S_SCHEMA[name].filter(h => cur.indexOf(h) === -1); if (add.length) { sh.getRange(1, cur.length + 1, Math.max(sh.getMaxRows(), 200), add.length).setNumberFormat('@'); sh.getRange(1, cur.length + 1, 1, add.length).setValues([add]).setFontWeight('bold'); } sh.setFrozenRows(1); delete cache_[name]; delete SH_[name]; }); setProp_('STUDY_SCHEMA', S_VER); }
+// ⭐ 하루 상한: 오늘(한국 날짜) 받은 ⭐ 합 (상한 밖 이유는 빼고)
+function capDay_(v) { return String(v || '').slice(0, 10); }
+function capUsed_(pid) { const t = today_(); let used = 0, study = 0; readRows_('PointLog').forEach(r => { if (r.profileId !== pid || capDay_(r.createdAt) !== t) return; const d = Number(r.delta) || 0; if (d <= 0 || CAP_FREE.indexOf(String(r.reason)) > -1) return; used += d; if (String(r.reason) === 'study') study += d; }); return { used, study }; }
+function capInfo_(pid) { const u = capUsed_(pid); return { day: today_(), total: DAY_CAP.total, used: u.used, left: Math.max(0, DAY_CAP.total - u.used), study: { max: DAY_CAP.study, used: u.study, left: Math.max(0, DAY_CAP.study - u.study) } }; }
+function capMult_(pid, reason) { if (NO_MULT.indexOf(reason) > -1) return 1; const p = readProfiles_().find(x => x.id === pid); return p ? multOf_(p) : 1; }
+// 배율을 곱하기 전 단위로 오늘 남은 ⭐ (영단어 환전소가 씀)
+function capLeftBase_(pid, reason) { const c = capInfo_(pid); let left = c.left; if (reason === 'study') left = Math.min(left, c.study.left); return Math.floor(left / capMult_(pid, reason)); }
+// 모든 앱의 포인트 넣기/빼기가 이 함수를 지나감. 상한에 걸리면 받은 만큼만 적고(0이어도 한 줄 남겨 같은 일이 두 번 들어오지 않게) 원래 값을 메모에 남김
+function addPoints_(pid, delta, reason, refId, memo) { if (!delta) return { done: true, delta: 0 }; const base = Number(delta); if (!(base > 0) || CAP_FREE.indexOf(reason) > -1) return addPointsRaw_(pid, delta, reason, refId, memo); const m = capMult_(pid, reason); const d = m !== 1 ? Math.round(base * m) : base; const c = capInfo_(pid); let left = c.left; if (reason === 'study') left = Math.min(left, c.study.left); if (d <= left) return addPointsRaw_(pid, delta, reason, refId, memo); const got = Math.max(0, left); insertRow_('PointLog', { profileId: pid, delta: got, reason, refId: refId || '', by: ACTOR_, memo: (memo || '') + (m !== 1 ? ' (×' + m + ')' : '') + ' · 하루 상한 ⭐' + (reason === 'study' && c.study.left < c.left ? DAY_CAP.study + ' (공부방)' : DAY_CAP.total) + ', 원래 ⭐' + d }); return { done: true, delta: got, capped: true, want: d }; }
+// 공부방 문제 ⭐: p = { kind: round(한 판 끝 2) | perfect(모두 첫 번 +1) | rainbow(무지개 도장 +5), ref(판 번호), subject }
+function sStar_(pid, p) { const kind = String(p.kind || ''); const amt = STUDY_STAR[kind]; if (!amt) throw new Error('알 수 없는 별이에요.'); const ref = clean_(p.ref, 60).replace(/[^\w\-:.]/g, ''); if (!ref) throw new Error('기록 번호가 없어요.'); const refId = 'STUDY|' + kind + '|' + ref; if (hasRef_(pid, refId)) return { dup: true, got: 0, cap: capInfo_(pid), stars: balance_(pid) }; const label = kind === 'round' ? '한 판 끝' : kind === 'perfect' ? '모두 첫 번에 정답' : '🌈 무지개 도장'; const r = addPoints_(pid, amt, 'study', refId, '🌟 별정원 공부방 ' + (STUDY_SUBJ[p.subject] || '') + ' ' + label); return { got: r.delta, capped: !!r.capped, cap: capInfo_(pid), stars: balance_(pid) }; }
+// 정원 기록 백업: p = { data: JSON 글자(45,000자까지), ver }
+function sSave_(pid, p) { const data = String(p.data || ''); if (!data) throw new Error('저장할 기록이 없어요.'); if (data.length > 45000) throw new Error('기록이 너무 커서 서버에 다 못 넣어요. 패드에는 그대로 있어요.'); try { JSON.parse(data); } catch (e) { throw new Error('기록 모양이 올바르지 않아요.'); } const row = readRows_('S_Garden').find(r => r.profileId === pid); const patch = { data, ver: clean_(p.ver, 20), savedAt: now_() }; if (row) updateRow_('S_Garden', row.id, patch); else insertRow_('S_Garden', Object.assign({ id: 'G_' + pid, profileId: pid }, patch)); return { savedAt: patch.savedAt, size: data.length }; }
+function sLoad_(pid) { const row = readRows_('S_Garden').find(r => r.profileId === pid); return row ? { data: String(row.data || ''), ver: row.ver || '', savedAt: row.savedAt || '' } : { data: '', savedAt: '' }; }
+// 편집기에서 실행해 보는 점검: 아이별 오늘 ⭐ 상한 상태를 로그로 보여 줌 (기록은 바꾸지 않음)
+function studyRoomCheck() { readProfiles_().forEach(k => console.log(k.sortOrder + '번 아이', JSON.stringify(capInfo_(k.id)))); }
+
+// 영단어 저금통 ↔ 별정원 공부방 영어 연결 (EngLink.gs) 2026-12-28 · 5단계. 새 파일로 붙여 넣기 (Code.gs·Eng.gs·EngBank.gs는 고치지 않음)
+// 1) 단어 창고에 공부방 영어 단어를 같은 레벨로 더함 (1~3단계 → 1~3, 4·5단계 → 4, 6단계 → 5) + 레벨 5·6 심화 단어(Claude가 고른 목록). 시트 E_Bank에 없는 단어만 한 번 더함
+// 2) 공부방 영어에서 틀린 단어 → 영단어 오답 노트 (아이 단어에 있으면 오답 노트로, 없으면 '🌱 정원 영어 다시 보기' 단어장에 새로). 같은 날 같은 단어는 한 번, 한 번에 10개까지
+// 되돌리기: 이 파일을 지우고 새 버전으로 배포 (더해진 창고 단어·오답 단어는 시트에 남음, 시트 E_Bank에서 topic '정원 영어' 줄을 지우면 됨)
+const GL_VER = '2026-12-28', GL_DECK_TITLE = '🌱 정원 영어 다시 보기', GL_MAX = 10;
+const GL_BANK = {1: "grapes|포도|정원 영어\nkite|연|정원 영어\nyo-yo|요요|정원 영어\noctopus|문어|정원 영어\nrobot|로봇|정원 영어", 2: "shoe|신발|정원 영어\nsock|양말|정원 영어", 3: "cross|건너다|정원 영어\ninvent|발명하다|정원 영어\nrunny nose|콧물|정원 영어\nautumn|가을|정원 영어\nhabit|습관|정원 영어", 4: "activity|활동|정원 영어\nadvice|조언|정원 영어\nalone|혼자|정원 영어\navoid|피하다|정원 영어\nbreak|깨다|정원 영어\nculture|문화|정원 영어\nexcellent|훌륭한|정원 영어\nstrange|이상한|정원 영어\ngarbage|쓰레기|정원 영어\nevent|행사|정원 영어\nserious|심각한|정원 영어\nfinally|마침내|정원 영어\nforeign|외국의|정원 영어\ninformation|정보|정원 영어\nlanguage|언어|정원 영어\nrule|규칙|정원 영어\ngather|모이다|정원 영어\nsimple|간단한|정원 영어\nintroduce|소개하다|정원 영어\ncelebrate|축하하다|정원 영어\nexperience|경험|정원 영어\nschedule|일정|정원 영어\nuniform|교복|정원 영어\nability|능력|정원 영어\nabroad|해외에|정원 영어\naccept|받아들이다|정원 영어\nachieve|이루다|정원 영어\nadvantage|장점|정원 영어\nallow|허락하다|정원 영어\namazing|놀라운|정원 영어\nancient|고대의|정원 영어\nannounce|발표하다|정원 영어\nappear|나타나다|정원 영어\nattention|주의|정원 영어\nbehavior|행동|정원 영어\nbenefit|이익|정원 영어\ncareer|직업|정원 영어\ncause|원인|정원 영어\ncentury|세기|정원 영어\nchance|기회|정원 영어\ncommunicate|의사소통하다|정원 영어\ncompare|비교하다|정원 영어\ncomplete|완성하다|정원 영어\ncondition|상태|정원 영어\nconsider|고려하다|정원 영어\ncreate|창조하다|정원 영어\ncrowded|붐비는|정원 영어\ndamage|피해|정원 영어\ndescribe|묘사하다|정원 영어\ndevelop|발달시키다|정원 영어\ndisappear|사라지다|정원 영어\ndiscover|발견하다|정원 영어\neffect|효과|정원 영어\neffort|노력|정원 영어\nencourage|격려하다|정원 영어\nexchange|교환하다|정원 영어\nexpect|기대하다|정원 영어\nexpress|표현하다|정원 영어\nfair|공정한|정원 영어\nfocus|집중하다|정원 영어\nimprove|향상시키다|정원 영어\ninclude|포함하다|정원 영어\nincrease|증가하다|정원 영어\ndecrease|감소하다|정원 영어\nresearch|연구하다|정원 영어\nlocal|지역의|정원 영어\npatient|참을성 있는|정원 영어\nperform|공연하다|정원 영어\nprefer|더 좋아하다|정원 영어\nprevent|막다|정원 영어\nproduce|생산하다|정원 영어\nprovide|제공하다|정원 영어\nrealize|깨닫다|정원 영어\nreduce|줄이다|정원 영어\nrelax|쉬다|정원 영어\nrespect|존경하다|정원 영어\nresult|결과|정원 영어\nsolve|해결하다|정원 영어\nsuggest|제안하다|정원 영어\nsupport|지지하다|정원 영어\nsurvive|살아남다|정원 영어\ntraditional|전통적인|정원 영어\ntrust|신뢰하다|정원 영어\nwisdom|지혜|정원 영어\nwonder|궁금해하다|정원 영어\nwrap|포장하다|정원 영어\nunique|독특한|정원 영어\ntool|도구|정원 영어\nsymbol|상징|정원 영어\nsituation|상황|정원 영어\nsociety|사회|정원 영어\nrecommend|추천하다|정원 영어\nimagine|상상하다|정원 영어\nsimilar|비슷한|정원 영어\ndifference|차이|정원 영어", 5: "absorb|흡수하다|정원 영어\naccomplish|성취하다|정원 영어\naccording to|~에 따르면|정원 영어\nadmire|감탄하다|정원 영어\naffect|영향을 미치다|정원 영어\nalternative|대안|정원 영어\nanalyze|분석하다|정원 영어\nappreciate|고마워하다|정원 영어\napproach|다가가다|정원 영어\nargue|주장하다|정원 영어\nartificial|인공의|정원 영어\nattitude|태도|정원 영어\nattract|끌어당기다|정원 영어\naware|알고 있는|정원 영어\nbesides|게다가|정원 영어\ncitizen|시민|정원 영어\ncommunity|공동체|정원 영어\nconflict|갈등|정원 영어\nconsume|소비하다|정원 영어\ncontain|담고 있다|정원 영어\ncontribute|기여하다|정원 영어\nconvenient|편리한|정원 영어\ncritical|비판적인|정원 영어\ndecline|감소하다|정원 영어\ndeny|부인하다|정원 영어\ndepend|의존하다|정원 영어\ndetermine|결정하다|정원 영어\ndisease|질병|정원 영어\ndistance|거리|정원 영어\ndiverse|다양한|정원 영어\ndonate|기부하다|정원 영어\neventually|결국|정원 영어\nevidence|증거|정원 영어\nextinct|멸종된|정원 영어\nfactor|요인|정원 영어\ngeneration|세대|정원 영어\nglobal|세계적인|정원 영어\ngradually|점차|정원 영어\nharmful|해로운|정원 영어\nidentify|확인하다|정원 영어\nimmediately|즉시|정원 영어\nindependent|독립적인|정원 영어\ninfluence|영향|정원 영어\nissue|쟁점|정원 영어\njustice|정의|정원 영어\nmaintain|유지하다|정원 영어\nmethod|방법|정원 영어\nnegative|부정적인|정원 영어\npositive|긍정적인|정원 영어\nobvious|분명한|정원 영어\noccur|일어나다|정원 영어\nopportunity|기회|정원 영어\nparticipate|참여하다|정원 영어\npermanent|영구적인|정원 영어\npopulation|인구|정원 영어\nprecious|소중한|정원 영어\npressure|압박|정원 영어\nprocess|과정|정원 영어\npurpose|목적|정원 영어\nrapidly|빠르게|정원 영어\nrecognize|알아보다|정원 영어\nregret|후회하다|정원 영어\nremain|남아 있다|정원 영어\nreplace|대신하다|정원 영어\nrequire|요구하다|정원 영어\nresource|자원|정원 영어\nresponsible|책임 있는|정원 영어\nreveal|드러내다|정원 영어\nscientific|과학적인|정원 영어\nsolution|해결책|정원 영어\nspecies|종|정원 영어\nspecific|구체적인|정원 영어\nsufficient|충분한|정원 영어\ntend|경향이 있다|정원 영어\ntherefore|그러므로|정원 영어\nvaluable|가치 있는|정원 영어\nvehicle|탈것|정원 영어\nwilling|기꺼이 하는|정원 영어\nemotion|감정|정원 영어\nvolume|음량|정원 영어\nadapt|적응하다|동작\nanxious|불안한|감정\nawkward|어색한|감정\nbudget|예산|사회\ncapable|할 수 있는|성격\nconsequence|결과|추상\ncooperate|협력하다|동작\ncrucial|아주 중요한|추상\ndeserve|~을 받을 만하다|추상\nemergency|비상 (사태)|생활\nenormous|거대한|모양\nequipment|장비|생활\nessential|꼭 필요한|추상\nfascinating|매혹적인|감정\nfrequently|자주|빈도\ngenuine|진짜의|추상\nhesitate|망설이다|동작\nignore|무시하다|동작\ninspire|영감을 주다|동작\njourney|여행, 여정|생활\nmature|성숙한|성격\nmention|언급하다|동작\nneglect|소홀히 하다|동작\nobey|따르다, 복종하다|동작\npatience|인내심|성격\npersuade|설득하다|동작\npriority|우선순위|추상\nproof|증거|추상\nreliable|믿을 수 있는|성격\nrescue|구조하다|동작\nreward|보상|추상\nsatisfy|만족시키다|감정\nsincere|진실한|성격\nstruggle|애쓰다, 투쟁|동작\nsuitable|알맞은|추상\ntradition|전통|사회\nvary|다양하다, 다르다|추상", 6: "abandon|버리다, 포기하다|동작\nabstract|추상적인|추상\nabundant|풍부한|추상\nacademic|학업의, 학문의|학교\naccurate|정확한|추상\nacquire|얻다, 습득하다|동작\nadequate|충분한, 적절한|추상\nadvocate|지지하다, 옹호자|사회\nambiguous|애매한|추상\nanticipate|예상하다|동작\napparent|분명한|추상\nassess|평가하다|동작\nassume|가정하다, 추정하다|동작\nauthority|권위, 당국|사회\nbeneficial|이로운|추상\nbias|편견|사회\ncapacity|용량, 능력|추상\nclarify|명확히 하다|동작\ncoherent|일관성 있는|추상\ncollapse|붕괴하다|동작\ncommit|저지르다, 전념하다|동작\ncompensate|보상하다|동작\ncomprehensive|포괄적인|추상\nconceal|숨기다|동작\nconcentrate|집중하다|동작\nconscious|의식하는|감정\nconservation|보존|과학\nconsiderable|상당한|추상\nconstant|끊임없는|추상\ncontroversial|논란이 많은|사회\ncrisis|위기|사회\ndeliberate|고의의, 신중한|추상\ndemocracy|민주주의|사회\ndense|빽빽한, 밀도 높은|과학\nderive|끌어내다, 유래하다|동작\ndistinguish|구별하다|동작\ndiversity|다양성|사회\ndomestic|국내의, 가정의|사회\ndominant|지배적인|사회\nefficient|효율적인|추상\neliminate|없애다|동작\nenhance|높이다, 향상시키다|동작\nensure|확실하게 하다|동작\nevaluate|평가하다|동작\nevolve|진화하다|과학\nexaggerate|과장하다|동작\nexpand|넓히다, 확장하다|동작\nexplicit|명백한|추상\nfacilitate|쉽게 하다|동작\nflexible|유연한|성격\nfundamental|근본적인|추상\nhypothesis|가설|과학\nimplement|실행하다|동작\nimply|암시하다|동작\ninevitable|피할 수 없는|추상\ninherent|타고난, 고유의|추상\ninnovation|혁신|사회\nintegrate|통합하다|동작\ninterpret|해석하다|동작\nmoderate|적당한|추상\nmotivate|동기를 부여하다|동작\nperspective|관점|추상\nphenomenon|현상|과학\npotential|잠재력, 가능성 있는|추상\npreserve|보존하다|동작\nprinciple|원리, 원칙|추상\nprofound|깊은, 심오한|추상\nprominent|눈에 띄는, 유명한|추상\nrational|이성적인|성격\nreinforce|강화하다|동작\nrelevant|관련 있는|추상\nresolve|해결하다|동작\nsustainable|지속 가능한|과학\ntransform|변형시키다|동작"};
+function glBankEnsure_() { eBankEnsure_(); if (getProp_('ENG_BANK_GL') === GL_VER) return; const have = {}; readRows_('E_Bank').forEach(b => { have[eNorm_(b.word)] = true; }); const rows = []; Object.keys(GL_BANK).forEach(lv => String(GL_BANK[lv]).split('\n').forEach(line => { const f = line.split('|'); if (f.length !== 3 || !f[0].trim()) return; const k = eNorm_(f[0]); if (have[k]) return; have[k] = true; rows.push({ word: f[0].trim(), meaning: f[1].trim(), level: lv, topic: f[2].trim(), active: true }); })); eInsertMany_('E_Bank', rows); setProp_('ENG_BANK_GL', GL_VER); }
+// 단어 창고를 여는 요청 앞에서 한 번 더함 (원래 기능은 그대로 부름)
+['eBankList', 'eBankStart', 'eParentBankList', 'eParentBankStart'].forEach(k => { const r = ROUTES[k]; if (!r || r.glWrapped) return; const f = r[0]; r[0] = (p, s) => { withLock_(() => glBankEnsure_()); return f(p, s); }; r.glWrapped = true; });
+Object.assign(ROUTES, { eGardenMiss: [(p, s) => withLock_(() => { eEnsure_(); glBankEnsure_(); return eGardenMiss_(s.profileId, p.words); }), 'child'] });
+function eGardenMiss_(pid, list) { const t = today_(), tmr = addDays_(t, 1); const want = [...new Set((Array.isArray(list) ? list : []).map(w => clean_(w, 40)).filter(Boolean).map(eNorm_))].slice(0, GL_MAX); if (!want.length) return { added: 0, noted: 0 }; const bank = {}; eBankRows_().forEach(b => { const k = eNorm_(b.word); if (!bank[k]) bank[k] = b; }); const mine = {}; readRows_('E_Words').filter(w => w.profileId === pid).forEach(w => { mine[eNorm_(w.word)] = w; }); const patches = {}, add = []; let noted = 0; want.forEach(k => { const w = mine[k]; if (w) { if (bool_(w.inWrongNote) && eD10_(w.lastDate) === t) return; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'garden', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t }; noted++; } else if (bank[k]) add.push(bank[k]); }); ePatchMany_('E_Words', patches); if (add.length) { let deck = readRows_('E_Decks').find(d => d.profileId === pid && d.source === 'garden' && d.status !== 'archived'); if (!deck) deck = eInsert_('E_Decks', { profileId: pid, title: GL_DECK_TITLE, source: 'garden', lessonDate: t, testDate: '', inputMethod: 'garden', status: 'active', addedBy: 'child', reviewedBy: '' }); eInsertMany_('E_Words', add.map(b => ({ deckId: deck.id, profileId: pid, word: b.word, meaning: b.meaning, pos: '', example: '', emoji: '', level: eNum_(b.level), topic: b.topic || '', box: 1, graduated: false, dueDate: tmr, rightCount: 0, hintCount: 0, wrongCount: 1, unknownCount: 0, passCount: 0, inWrongNote: true, wrongTag: 'garden', overDays: '', overcomeCount: 0, writeNeeded: true, lastResult: 'wrong', lastDate: t }))); } return { added: add.length, noted }; }
+// 편집기에서 실행해 보는 점검: 창고 레벨별 단어 수 (처음 실행하면 새 단어를 시트에 더함)
+function engLinkCheck() { withLock_(() => glBankEnsure_()); const all = eBankRows_(); console.log(JSON.stringify([1, 2, 3, 4, 5, 6].map(lv => all.filter(b => eNum_(b.level) === lv).length))); }
+
+
+/* ===== 여기부터: 시트 읽기·쓰기를 이 기기 저장소로 바꿔요 (위 서버 코드의 같은 이름 함수를 덮어써요) ===== */
+const lTab = n => (L.t[n] || (L.t[n] = []));
+const lCols = n => (SCHEMA[n] || []).concat(n === 'Profiles' && typeof F_COLS !== 'undefined' ? F_COLS : []);
+function readRows_(name) { if (!SCHEMA[name]) throw new Error('정의되지 않은 표예요: ' + name); return lTab(name).map(r => Object.assign({}, r)); }
+function headers_(name) { return lCols(name); }
+function sheet_(name) { throw new Error('기기 저장판에는 시트가 없어요: ' + name); }
+function insertRow_(name, row) {
+  const now = now_(); const full = Object.assign({}, row, { id: row.id || Utilities.getUuid(), createdAt: now, updatedAt: now });
+  const o = {}; lCols(name).forEach(h => { o[h] = (full[h] === undefined || full[h] === null) ? '' : full[h]; });
+  lTab(name).push(o); delete cache_[name]; lSave(); return full;
+}
+function updateRow_(name, id, patch) {
+  const r = lTab(name).find(x => x.id === id); if (!r) throw new Error('찾는 기록이 없어요.');
+  const hs = lCols(name); Object.keys(patch).forEach(k => { if (hs.indexOf(k) > -1) r[k] = patch[k]; });
+  r.updatedAt = now_(); delete cache_[name]; lSave(); return { id };
+}
+const lTxt = v => (v === null || v === undefined || v === '') ? '' : (typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v));   // 영단어 표는 모두 글자로 (원래 서버와 같게)
+function eInsertMany_(name, rows) {
+  if (!rows.length) return []; const now = now_(), hs = lCols(name);
+  const full = rows.map(r => Object.assign({}, r, { id: r.id || Utilities.getUuid().slice(0, 13), createdAt: now, updatedAt: now }));
+  full.forEach(r => { const o = {}; hs.forEach(h => { o[h] = lTxt(r[h]); }); lTab(name).push(o); });
+  delete cache_[name]; lSave(); return full;
+}
+function ePatchMany_(name, patches) {
+  const ids = Object.keys(patches); if (!ids.length) return; const now = now_(), hs = lCols(name);
+  lTab(name).forEach(r => { const p = patches[r.id]; if (!p) return; Object.keys(p).forEach(k => { if (hs.indexOf(k) > -1) r[k] = lTxt(p[k]); }); r.updatedAt = now; });
+  delete cache_[name]; lSave();
+}
+function eDeleteRows_(name, test) { L.t[name] = lTab(name).filter(r => !test(Object.assign({}, r))); delete cache_[name]; lSave(); }
+function ensureSchema_() {} function eEnsure_() {} function fEnsure_() {} function sEnsure_() {}
+function eBankEnsure_() {   // 단어 창고: 처음 한 번 (단어 창고 목록이 새 버전이면 없는 단어만 더함)
+  if (getProp_('ENG_BANK') === E_BANK_VER) return;
+  const have = {}; readRows_('E_Bank').forEach(b => { have[eNorm_(b.word)] = true; }); const rows = [];
+  Object.keys(E_BANK_DATA).forEach(lv => String(E_BANK_DATA[lv]).split('\n').forEach(line => {
+    const f = line.split('|'); if (f.length !== 3 || !f[0].trim()) return; const k = eNorm_(f[0]); if (have[k]) return; have[k] = true;
+    rows.push({ word: f[0].trim(), meaning: f[1].trim(), level: lv, topic: f[2].trim(), active: true });
+  }));
+  eInsertMany_('E_Bank', rows); setProp_('ENG_BANK', E_BANK_VER);
+}
+
+/* ===== 우리집 저장 버튼판: 서버에서 받은 그 아이 기록을 이 기기 표에 넣고, 아이 요청을 이 기기에서 먼저 처리해요 ===== */
+function hInit() { lLoad(); }
+function hApplyPull(pid, d) {
+  if (!d || d.pid !== pid) throw new Error('받은 기록이 이 아이 것이 아니에요.');
+  Object.keys(d.kid || {}).forEach(n => { L.t[n] = lTab(n).filter(r => r.profileId !== pid).concat(d.kid[n] || []); });
+  Object.keys(d.glob || {}).forEach(n => { L.t[n] = d.glob[n] || []; });
+  if (Array.isArray(d.profiles)) L.t.Profiles = d.profiles;
+  Object.keys(d.props || {}).forEach(k => { L.p[k] = String(d.props[k]); });
+  L.p.H_BANKVER = String(d.bankVer || ''); L.p['H_PULLED_' + pid] = String(d.at || 'yes');
+  Object.keys(cache_).forEach(k => { delete cache_[k]; }); lSave();
+}
+function hRun(action, payload, who) {
+  const route = ROUTES[String(action || '')]; if (!route) throw new Error('알 수 없는 요청이에요: ' + action);
+  if (route[1] !== 'child') throw new Error('이 기기에서 먼저 할 수 없는 일이에요: ' + action);
+  ACTOR_ = ''; Object.keys(cache_).forEach(k => { delete cache_[k]; });
+  const data = route[0](JSON.parse(JSON.stringify(payload || {})), { role: 'child', profileId: who.pid || '', raw: '' });
+  return data === undefined ? null : JSON.parse(JSON.stringify(data));
+}
+return {
+  init: hInit, run: hRun, applyPull: hApplyPull,
+  ready: pid => !!getProp_('H_PULLED_' + pid), bankVer: () => getProp_('H_BANKVER') || '',
+  forget: pid => { Object.keys(L.t).forEach(n => { L.t[n] = lTab(n).filter(r => r.profileId !== pid); }); delete L.p['H_PULLED_' + pid]; Object.keys(cache_).forEach(k => { delete cache_[k]; }); lSave(); },
+  wipeAll: () => { L.t = {}; L.p = {}; lSave(); },
+};
+
+})();
+
+/* =====================================================================
+   우리집 저장 버튼판 (2026-12-28, 운용샘 설계안 1·1·1·1)
+   · 아이가 노는 동안 기록은 이 기기에만 쌓여요. 저장할 때 한꺼번에 가족앱 서버로 올라가요 (서버 Sync.gs 의 sPush)
+   · 상점·쿠폰·적금·코인 바꾸기도 이 기기 안에서 먼저: 마지막 저장 때 받은 별 잔액·오늘 남은 상한 안에서만 돼요
+   · 저장하면 서버가 하루 ⭐60 상한·챙김이에서 쓴 별을 다시 맞추고, 그 아이의 최신 기록을 돌려줘요 (sPull)
+   · 별이 모자라 서버가 받지 않은 주문은 취소되고 별은 그대로예요 (기기 숫자도 서버 숫자로 바뀜)
+   · 저절로 저장: 나가기·자동 나가기·앱 닫을 때·5분마다 + 아이 화면 💾 버튼
+   · 아이 숫자 4개: 이 기기에서 한 번 서버 확인을 통과하면, 다음부터는 이 기기가 바로 확인 (숫자는 섞은 값만 저장)
+   · 두 기기에서 정원이 둘 다 바뀌면: 경험치가 더 많은 쪽을 쓰고 꾸미기(가진 물건)는 합쳐요
+   · 논술 코치·단어 창고 담기·어른 메뉴·가족 비밀번호는 지금처럼 바로 서버로 가요
+   ===================================================================== */
+const HKEY={out:'starHome.out1',dev:'starHome.dev',pin:'starHome.pin:',last:'starHome.last:'};
+const H_LOCAL=new Set(['eBoot','fShop','sCap','sLoad']);   // 이 기기에서 읽기
+const H_PUSH=new Set(['sStar','sSave','eSubmit','eWriteDone','eExchange','eGardenMiss','shopBuy','couponUse','orderCancel','bankOpen','bankBreak']);   // 이 기기에서 먼저 하고 저장 때 보내기
+const H_NET_SYNC=new Set(['eBankStart','eAddDeck','wSubmitDraft','wFinish','wReply','wCouponRequest','wCouponChoose']);   // 서버에서 한 뒤 바로 저장·받기
+const HS={tok:{},tokP:{},cred:{},busy:{},timer:null};
+try{LSRV.init()}catch(e){}
+function hJson(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+function hDev(){let d=localStorage.getItem(HKEY.dev);if(!d){d=(crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^\w-]/g,'').slice(0,12);localStorage.setItem(HKEY.dev,d)}return d}
+function hOut(){const a=hJson(HKEY.out,[]);return Array.isArray(a)?a:[]}
+function hOutSave(a){try{localStorage.setItem(HKEY.out,JSON.stringify(a))}catch(e){toast2('이 기기 저장 공간이 꽉 찼어. 💾 저장을 눌러 줘')}}
+let hSeq=0;
+function hOutAdd(pid,action,payload){let a=hOut();
+  if(action==='sSave')a=a.filter(o=>!(o.pid===pid&&o.action==='sSave'));   // 정원 기록은 마지막 것만 보내면 돼요
+  a.push({id:hDev()+'-'+Date.now().toString(36)+'-'+(hSeq++).toString(36),pid,action,payload:payload||{},at:new Date().toISOString()});hOutSave(a)}
+function hCount(pid){return hOut().filter(o=>o.pid===pid&&o.action!=='sSave').length}
+const hReady=pid=>{try{return LSRV.ready(pid)}catch(e){return false}};
+
+/* ---------- 아이 숫자 4개: 이 기기 확인 ---------- */
+async function hHash(pid,pin){const t=hDev()+'|'+pid+'|'+pin+'|star-home';
+  try{if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h=2166136261;for(let r=0;r<64;r++)for(let i=0;i<t.length;i++){h^=t.charCodeAt(i)+r;h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
+const hPinHas=pid=>!!localStorage.getItem(HKEY.pin+pid);
+async function hPinSave(pid,pin){try{localStorage.setItem(HKEY.pin+pid,await hHash(pid,pin))}catch(e){}}
+async function hPinCheck(pid,pin){return localStorage.getItem(HKEY.pin+pid)===await hHash(pid,pin)}
+function hPinDel(pid){localStorage.removeItem(HKEY.pin+pid)}
+// 뒤에서 서버 입장권 받기 (기기 확인으로 먼저 들어간 뒤)
+function hLogin(pid,pin){
+  if(HS.tokP[pid])return HS.tokP[pid];
+  const p=famApiNet('enterProfile',{profileId:pid,pin},GATE.fam).then(d=>{if(!d||!d.token)throw new Error('입장권을 받지 못했어요.');
+      HS.tok[pid]=d.token;if(GATE.pid===pid&&GATE.kid==='LOCAL')GATE.kid=d.token;return d.token})
+    .catch(e=>{if(e&&!e.offline&&/숫자가 달라요|숫자를 여러 번/.test(e.message||'')){hPinDel(pid);delete HS.cred[pid];
+        if(GATE.pid===pid){toProfiles();GATE.err='숫자가 바뀌었어요. 새 숫자로 다시 들어와 주세요.';render()}}
+      if(e&&e.code==='AUTH')doorErr(e);return null})
+    .finally(()=>{delete HS.tokP[pid]});
+  HS.tokP[pid]=p;return p}
+async function hTok(pid){if(HS.tok[pid])return HS.tok[pid];
+  if(!HS.tokP[pid]&&HS.cred[pid])hLogin(pid,HS.cred[pid]);
+  if(HS.tokP[pid])return await Promise.race([HS.tokP[pid],new Promise(r=>setTimeout(()=>r(null),20000))]);
+  return null}
+function hPinNet(P,pid,pin,isNew){
+  const body=isNew?{profileId:pid,newPin:pin}:{profileId:pid,pin};
+  GATE.busy=true;render();famApiNet('enterProfile',body,GATE.fam).then(d=>{GATE.busy=false;
+      if(d&&d.needPin){P.stage='new';P.buf='';render();return}
+      const k=KIDS.find(x=>x.id===pid);if(k)k.hasPin=true;HS.tok[pid]=d.token;HS.cred[pid]=pin;hPinSave(pid,pin);sfx('first');enterKid(pid,d.token)})
+    .catch(e=>{GATE.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}P.buf='';P.err=e.message;sfx('no');render()})}
+DOOR.pinkey=v=>{const P=GATE.pin;if(!P||GATE.busy)return;
+  if(v==='del')P.buf=P.buf.slice(0,-1);else if(P.buf.length<4)P.buf+=v;
+  P.err='';render();if(P.buf.length<4)return;
+  if(P.stage==='new'){P.first=P.buf;P.buf='';P.stage='again';setTimeout(render,150);return}
+  if(P.stage==='again'&&P.buf!==P.first){P.buf='';P.stage='new';P.err='두 번 누른 숫자가 달라요. 처음부터 다시!';setTimeout(render,150);return}
+  const pid=P.pid,pin=P.buf;
+  if(P.stage!=='again'&&hPinHas(pid)){GATE.busy=true;render();
+    hPinCheck(pid,pin).then(ok=>{GATE.busy=false;
+      if(ok){HS.cred[pid]=pin;sfx('first');enterKid(pid,'LOCAL');hLogin(pid,pin).then(t=>{if(t)hSync(pid)});return}
+      hPinNet(P,pid,pin,false)});   // 이 기기 확인에서 틀리면 서버로 확인 (숫자가 바뀌었을 수 있어서)
+    return}
+  hPinNet(P,pid,pin,P.stage==='again')};
+
+/* ---------- 요청 길잡이: 이 기기에서 할지, 서버로 보낼지 ---------- */
+async function hNet(pid,action,payload){
+  let t=await hTok(pid);if(!t){const e=new Error('인터넷이 연결되면 할 수 있어요.');e.offline=true;throw e}
+  try{return await famApiNet(action,payload,t)}
+  catch(e){if(e&&e.code==='AUTH'&&HS.cred[pid]){delete HS.tok[pid];t=await hLogin(pid,HS.cred[pid]);if(t)return await famApiNet(action,payload,t)}throw e}}
+async function famApi(action,payload,tok){
+  if(tok||GATE.view!=='in'||!GATE.pid)return famApiNet(action,payload,tok);   // 가족·부모 일은 그대로 서버로
+  const pid=GATE.pid;
+  if(hReady(pid)&&(H_LOCAL.has(action)||H_PUSH.has(action))){
+    const d=LSRV.run(action,payload,{pid});   // 서버와 같은 규칙으로 이 기기에서 (별이 모자라면 여기서 바로 막혀요)
+    if(H_PUSH.has(action)){hOutAdd(pid,action,payload);hBadge()}
+    return d}
+  const d=await hNet(pid,action,payload);
+  if(H_NET_SYNC.has(action)&&hReady(pid))await hSync(pid).catch(()=>{});   // 서버에서 바뀐 것(새 단어, 논술 별)을 이 기기로
+  return d}
+
+/* ---------- 저장: 쌓인 기록 보내기 + 최신 기록 받기 ---------- */
+const H_NAME={shopBuy:'상점 주문',couponUse:'쿠폰 쓰기',orderCancel:'주문 취소',bankOpen:'적금 넣기',bankBreak:'적금 깨기',eExchange:'코인 바꾸기',sStar:'별 받기',eSubmit:'영단어 결과',eWriteDone:'단어 쓰기',eGardenMiss:'오답 노트',sSave:'정원 기록'};
+function hSync(pid){
+  if(!pid)return Promise.resolve({skipped:true});
+  if(HS.busy[pid])return HS.busy[pid];
+  const run=(async()=>{
+    const tok=await hTok(pid);if(!tok)return {skipped:true};
+    const ops=hOut().filter(o=>o.pid===pid),sent=new Set(ops.map(o=>o.id));
+    hBadge();
+    let r;try{r=await famApiNet('sPush',{ops:ops.map(o=>({id:o.id,action:o.action,payload:o.payload,at:o.at})),bankVer:LSRV.bankVer()},tok)}
+    catch(e){if(e&&e.code==='AUTH'){delete HS.tok[pid];if(HS.cred[pid]){const t=await hLogin(pid,HS.cred[pid]);if(t)r=await famApiNet('sPush',{ops:ops.map(o=>({id:o.id,action:o.action,payload:o.payload,at:o.at})),bankVer:LSRV.bankVer()},t)}}if(!r)throw e}
+    const errs=(r.results||[]).filter(x=>!x.ok&&!x.dup);
+    hOutSave(hOut().filter(o=>!(o.pid===pid&&sent.has(o.id))));   // 보낸 것은 받았든 안 받았든 목록에서 빼요 (안 받은 건 아래에서 알려 줘요)
+    LSRV.applyPull(pid,r.pull);
+    hOut().filter(o=>o.pid===pid).forEach(o=>{try{LSRV.run(o.action,o.payload,{pid})}catch(e){}});   // 보내는 동안 새로 한 일은 받은 기록 위에 다시
+    try{localStorage.setItem(HKEY.last+pid,String(Date.now()))}catch(e){}
+    hAfterSync(pid,errs);
+    return r})().finally(()=>{delete HS.busy[pid];hBadge()});
+  HS.busy[pid]=run;hBadge();return run}
+function hAfterSync(pid,errs){
+  if(errs.length){const shop=errs.filter(x=>x.action==='shopBuy').length,rest=errs.filter(x=>x.action!=='shopBuy');
+    if(shop)toast2(`🛒 저장할 때 보니 별이 모자라서 상점 주문 ${shop}개를 취소했어. 별은 그대로야`);
+    if(rest.length)toast2(`저장할 때 서버가 받지 않은 기록이 ${rest.length}개 있어 (${H_NAME[rest[0].action]||rest[0].action}: ${rest[0].error||''})`)}
+  const g=hGardenMerge(pid);
+  if(GATE.pid!==pid||GATE.view!=='in')return;
+  try{const d=LSRV.run('fShop',{},{pid});GATE.stars=d.stars;if(typeof SH==='object'&&SH){SHC[pid]=d;if(S.scr==='sh'){SH.d=d}}}catch(e){}
+  if(typeof WD==='object'&&WD&&WD.d&&WD.d.me&&WD.d.me.id===pid){try{WD.d=LSRV.run('eBoot',{},{pid})}catch(e){}}
+  if(g==='take'&&S.kid===pid&&(S.scr==='pick'||S.scr==='imp'))S.scr='kid';
+  if(['kid','sh','wd','pick','imp'].includes(S.scr))render()}
+// 정원 기록 합치기: 경험치가 더 많은 쪽 + 꾸미기(가진 물건)는 둘 다
+function hGardenMerge(pid){
+  let d;try{d=LSRV.run('sLoad',{},{pid})}catch(e){return ''}
+  if(!d||!d.data)return '';let r;try{r=JSON.parse(d.data)}catch(e){return ''}
+  if(!r||typeof r!=='object'||r.wiped||!r.ch)return '';
+  if(d.savedAt&&Date.parse(d.savedAt)<FRESH_AT)return '';
+  const cur=DB.kids[pid];
+  if(!cur||!cur.ch){DB.kids[pid]=r;save();return 'take'}
+  const own=Object.assign({},r.own||{},cur.own||{});
+  if((Number(r.xp)||0)>(Number(cur.xp)||0)){r.own=own;DB.kids[pid]=r;save();return 'take'}
+  if(JSON.stringify(own)!==JSON.stringify(cur.own||{})){cur.own=own;save()}
+  return 'keep'}
+const srvRestoreNet0=srvRestore;
+srvRestore=function(pid){   // 들어올 때: 기록 지우기 표시는 원래대로, 정원 백업은 합치기 규칙으로
+  const w=(DB.wiped||{})[pid];if(w||!hReady(pid))return srvRestoreNet0(pid);
+  if(hGardenMerge(pid)==='take'&&S.kid===pid&&(S.scr==='pick'||S.scr==='imp')){S.scr='kid';render();toast2('다른 기기에 있던 정원 기록을 불러왔어!')}};
+
+/* ---------- 들어갈 때·나갈 때·앱 닫을 때·5분마다 ---------- */
+const enterKidNet0=enterKid;
+enterKid=function(pid,token){enterKidNet0(pid,token);
+  if(token&&token!=='LOCAL'){HS.tok[pid]=token;hSync(pid).then(r=>{if(r&&!r.skipped&&!hReady(pid))return;}).catch(()=>{})}};
+const toProfilesNet0=toProfiles;
+toProfiles=function(){const pid=GATE.pid;toProfilesNet0();
+  if(pid)hSync(pid).catch(()=>{}).finally(()=>{if(GATE.pid!==pid)delete HS.cred[pid]})};
+function hSyncAll(){const pids=[...new Set(hOut().map(o=>o.pid))];if(GATE.pid&&!pids.includes(GATE.pid))pids.push(GATE.pid);
+  pids.forEach(pid=>{if(HS.tok[pid]||HS.cred[pid])hSync(pid).catch(()=>{})})}
+HS.timer=setInterval(()=>{if(hOut().length)hSyncAll()},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&hOut().length)hSyncAll()});
+window.addEventListener('pagehide',()=>{if(hOut().length)hSyncAll()});
+window.addEventListener('online',()=>{if(hOut().length)hSyncAll()});
+// 이 기기 로그아웃: 저장 안 된 기록이 있으면 먼저 저장하게
+const logoutNet0=DOOR.logout;
+DOOR.logout=()=>{const n=hOut().filter(o=>o.action!=='sSave').length;
+  if(n){GATE.err=`저장 안 된 기록이 ${n}개 있어요. 아이가 들어가서 💾 저장한 뒤에 로그아웃해 주세요.`;render();return}
+  logoutNet0()};
+
+/* ---------- 💾 저장 버튼 ---------- */
+function hSaveBtn(){if(!GATE.pid)return '';const n=hCount(GATE.pid),b=!!HS.busy[GATE.pid];
+  return `<button class="pill hsave${n?' on':''}" data-act="hsave" aria-label="${b?'저장하는 중':n?'저장 안 한 기록 '+n+'개, 눌러서 저장':'저장됨'}">${b?'💾 저장 중…':n?'💾 저장 '+n:'✓ 저장됨'}</button>`}
+let hBadgeT=null;
+function hBadge(){clearTimeout(hBadgeT);hBadgeT=setTimeout(()=>{if(GATE.view==='in'&&S.scr==='kid'){const b=document.querySelector('[data-act="hsave"]');if(b)b.outerHTML=hSaveBtn()}},30)}
+ACT_EXTRA.hsave=()=>{const pid=GATE.pid;if(!pid)return;
+  hSync(pid).then(r=>{if(r&&r.skipped)toast2('인터넷이 연결되면 저장할게. 기록은 이 기기에 잘 있어');else if(!((r&&r.results)||[]).some(x=>!x.ok&&!x.dup))toast2('💾 저장했어! 다른 기기에서도 이어서 할 수 있어')})
+    .catch(()=>toast2('지금은 저장하지 못했어. 기록은 이 기기에 잘 있고, 인터넷이 되면 다시 할게'))};
+window.__home={famApi:(...a)=>famApi(...a),hOut,hSync,run:(a,p,pid)=>LSRV.run(a,p,{pid})};   // 시험용 손잡이
+
 doorBoot();
 }
 </script>
