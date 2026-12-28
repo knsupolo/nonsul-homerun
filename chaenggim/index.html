@@ -312,6 +312,9 @@
   </script>
 <!-- 12/29 빠르게 열기: Tailwind 브라우저 변환기 대신 미리 만든 tw.css -->
 <link rel="stylesheet" href="tw.css?v=20261229">
+<style id="out-pill-css">/* v1.8 서버에 아직 안 간 기록 표시 (누르면 지금 보내기) */
+.out-pill{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;border:0;border-radius:999px;padding:8px 14px;font:700 14px/1 system-ui,sans-serif;background:#1e293b;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);touch-action:manipulation}
+.out-pill[hidden]{display:none}</style>
 </head>
 <body>
   <!-- 1) 잠금 화면 (가족 비밀번호) -->
@@ -339,7 +342,7 @@
   <script src="../common/fast-kit.js?v=1.0"></script>  <!-- 공용 부품: 빠른 시작 (저장된 데이터로 먼저 그리기·서버 깨우기) -->
   <script src="render.js?v=1.7.0"></script>
   <script src="theme.js?v=1.7.1"></script>
-  <script src="app.js?v=1.7.0"></script>
+  <script src="app.js?v=1.8.0"></script>
   <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
   <script src="https://knsupolo.github.io/app-drawer/drawer-button.js" defer></script>
 </body>

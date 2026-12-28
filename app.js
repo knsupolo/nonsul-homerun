@@ -270,9 +270,11 @@ async function submitDraft() {
 }
 function finishWrite() {
   run('기록하는 중…', async () => {
-    const g = await api('wFinish', { writingId: STATE.write.writingId });
+    // 12/29 끝내기 + 새 화면 데이터를 서버 한 번 왕복으로 (서버 thenBoot). 서버가 옛 버전이면 예전처럼 따로 다시 받음
+    const x = await api('wFinish', { writingId: STATE.write.writingId }, CONFIG.TIMEOUT, 'wBoot'); const g = x.data;
     clearDraft(STATE.profileId); STATE.write = null; STATE.tab = 'home';
-    await loadKid(false); STATE.topicCards = drawTopics(curProfile());
+    if (x.boot) { fastSet('kid_' + STATE.profileId, x.boot); applyKid(x.boot, false); } else await loadKid(false);
+    STATE.topicCards = drawTopics(curProfile());
     STATE.modal = renderCelebrate(g);
     if (window.SoundKit) { SoundKit.play('stamp'); SoundKit.play('end', 450); }   // 안타! 도장 쾅 → 빠라밤
     window.scrollTo(0, 0);

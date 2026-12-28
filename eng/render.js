@@ -281,7 +281,7 @@ function vSession() {
   const wById = id => DATA.words.find(w => w.id === id) || {};
   return `<section class="center">${pig(Math.min(1, good / Math.max(1, answered.length)), true)}
     <h1>${s.kind === 'test' ? `${s.round ? `재시험 ${s.round}차` : '모의 시험'} ${good}/${answered.length}` : `동전 ${good}개 저금!`}</h1>
-    ${r.offline ? '<p class="err">인터넷이 끊겨 기록을 이 기기에 모아 뒀어요. 연결되면 「다시 보내기」를 눌러 주세요.</p>' : `<p class="muted">🪙 이번에 ${r.earned >= 0 ? '+' : ''}${r.earned || 0} · 지갑 ${coinBal()}코인</p>`}
+    ${r.pending ? '<p class="muted">🪙 코인 계산하는 중… (기록은 이 기기에 먼저 저금했어요)</p>' : r.offline ? '<p class="err">인터넷이 끊겨 기록을 이 기기에 모아 뒀어요. 연결되면 「다시 보내기」를 눌러 주세요.</p>' : `<p class="muted">🪙 이번에 ${r.earned >= 0 ? '+' : ''}${r.earned || 0} · 지갑 ${coinBal()}코인</p>`}
     <div style="display:flex;justify-content:center">${outChips(o)}</div></section>
   ${r.got && r.got.length ? `<div class="card"><h3>받은 코인</h3><ul class="list">${r.got.map(g => `<li><span class="grow">${esc(g.memo)}</span><b style="color:${g.amount < 0 ? 'var(--bad)' : 'var(--ok)'}">${g.amount > 0 ? '+' : ''}${g.amount}</b></li>`).join('')}</ul>${DATA.today_.coins >= DATA.rule.capDay ? `<p class="muted small">오늘 코인 최대(${DATA.rule.capDay})에 닿았어요. 공부 기록은 그대로 저금돼요.</p>` : ''}</div>` : ''}
   ${r.overs && r.overs.length ? `<div class="card center"><h3>🏅 오답 극복 ${r.overs.length}개!</h3><p>${r.overs.map(id => esc(wById(id).word)).join(', ')}</p></div>` : ''}

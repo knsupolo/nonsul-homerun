@@ -1,5 +1,6 @@
 /**
- * 영단어 저금통 — 앱 동작 (app.js) v1.4
+ * 영단어 저금통 — 앱 동작 (app.js) v1.7 (공부 결과·쓰기 완료 기기 먼저, 서버는 뒤에서 · 2026-12-29)
+ * - 예전 머리말 v1.4
  * - v1.5: 🛒 공용 상점 팝업(common/shop-kit.js, 서버 Family.gs fShop·fShopPending), 🔄 코인 환전소
  * - v1.4: 빠른 시작 (common/fast-kit.js) — 저장된 첫 화면·아이 데이터로 먼저 그리고 뒤에서 새로 받기, 서버 미리 깨우기
  * - v1.3: 📚 단어 창고(eBankList·eBankStart), 첫 화면 아이 카드 기록(eHomeCards)
@@ -55,13 +56,13 @@ function bgError(err) {
 }
 
 /** ===== API: 서버 통신은 이 함수 하나로만 ===== */
-async function api(action, payload = {}) {
+async function api(action, payload = {}, tokOver) {   // v1.7 tokOver: 뒤에서 보내는 기록을 그 아이 입장권으로
   if (!navigator.onLine) { const e = new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.'); e.offline = true; throw e; }
-  const token = STATE.roleToken || STATE.familyToken;
+  const token = tokOver || STATE.roleToken || STATE.familyToken;
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT);
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
-      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal });
+      body: JSON.stringify({ action, token, payload }), signal: ctrl.signal, keepalive: !!(tokOver && document.hidden) });
     let json; try { json = JSON.parse(await res.text()); }
     catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 서버 배포(새 버전)를 확인해 주세요.'); }
     if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
@@ -197,7 +198,7 @@ function loadFaces() { if (window.ProfileKit) ProfileKit.load().then(() => { if 
 function loadHomeCards() { api('eHomeCards').then(d => { DATA.homeCards = d.cards || {}; fastSet('home', { profiles: DATA.profiles, homeCards: DATA.homeCards }); if (STATE.view === 'profiles') render(); }).catch(() => { /* 무시 */ }); }
 function goProfiles() { STATE.view = 'profiles'; STATE.roleToken = ''; STATE.role = ''; STATE.ses = null; STATE.pad = null; STATE.oral = null; STATE.add = null; STATE.stars = false; STATE.lockErr = ''; render(); }
 async function enterKid(pid, token) {
-  STATE.roleToken = token; STATE.role = 'child'; STATE.tab = 'home';
+  STATE.roleToken = token; STATE.role = 'child'; STATE.tab = 'home'; ENG_TOK[pid] = token;   // v1.7 뒤에서 보낼 기록용 (메모리에만)
   const c = fastGet('kid_' + pid);   // v1.4 이 아이의 저장된 데이터가 있으면 바로 보여 주고 뒤에서 새로 받기
   if (fastFresh(c) && c.me && c.me.id === pid) {
     DATA = Object.assign({ profiles: DATA.profiles }, c);
@@ -252,17 +253,45 @@ async function enterParentMode(token) { // 부모 모드로 (누가 들어왔는
 async function bootParent() { DATA = Object.assign({ profiles: DATA.profiles }, await api('eParentBoot')); if (!STATE.scoreKid && DATA.kids[0]) STATE.scoreKid = DATA.kids[0].id; loadShopPending(); }
 /** 🛒 부모: 상점 승인 대기 수 (Family.gs v1.2 전이면 조용히 건너뜀) */
 function loadShopPending() { api('fShopPending').then(d => { DATA.shopPending = d.orders || []; if (STATE.view === 'parent') render(); }).catch(() => { /* 무시 */ }); }
-async function flushPending() { // 못 보낸 기록 다시 보내기 (같은 기록 번호라 두 번 저장되지 않음)
-  const list = pendingList(); if (!list.length || STATE.role !== 'child') return;
-  const left = [];
-  for (const p of list) {
-    if (p.pid !== DATA.me.id) { left.push(p); continue; }
-    try { const r = await api('eSubmit', p.payload); Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions'])); }
-    catch (e) { if (e.offline) left.push(p); }
-  }
-  savePending(left);
-  if (list.length !== left.length) toast(`못 보냈던 기록 ${list.length - left.length}개를 저금했어요`);
+/** ===== v1.7 기기 먼저 (2026-12-29) =====
+ * 공부 결과(eSubmit)·쓰기 완료(eWriteDone)는 화면에 바로 보여 주고, 서버에는 뒤에서 차례대로 보내요. 코인 숫자는 서버가 계산해서 오면 바뀌어요.
+ * 인터넷이 안 되면 이 기기에 모아 두었다가(eng_pending) 다시 보내요. 공부 결과는 기록 번호가 같아서 두 번 저장되지 않아요.
+ * ⭐ 바꾸기(환전소)·상점은 지금처럼 서버에서 먼저 확인해요 (별이 두 번 쓰이지 않게).
+ * 아이 입장권은 기기에 저장하지 않고, 창이 열려 있는 동안 메모리에만 (아이가 나간 뒤에도 남은 기록을 보내려고).
+ */
+const ENG_TOK = {};
+let ENG_CHAIN = Promise.resolve(), ENG_SEQ = 0;
+function engQ(f) { const p = ENG_CHAIN.then(f, f); ENG_CHAIN = p.catch(() => {}); return p; }   // 서버로 보내는 일은 한 줄로 차례차례
+const isMe = pid => STATE.role === 'child' && DATA.me && DATA.me.id === pid;
+const quietHome = () => !STATE.ses && !STATE.pad && !STATE.add && !STATE.store && !STATE.stars;
+function applyWrite(r, wid) { if (DATA.today_ && DATA.today_.writes) DATA.today_.writes[wid] = r.countToday; if (DATA.coins) DATA.coins.balance = r.balance; if (DATA.today_) DATA.today_.writeCoins = r.writeCoins; }
+function pendAdd(item) { savePending(pendingList().concat([Object.assign({ id: Date.now().toString(36) + '-' + (ENG_SEQ++) }, item)])); }
+function flushPending() { // 못 보낸 기록 다시 보내기 (같은 기록 번호라 두 번 저장되지 않음)
+  return engQ(async () => {
+    const list = pendingList(); if (!list.length) return;
+    const done = new Set(); let sent = 0;
+    for (const p of list) {
+      const key = p.id || JSON.stringify(p.payload);
+      const tok = ENG_TOK[p.pid] || (isMe(p.pid) ? STATE.roleToken : '');
+      if (!tok) continue;
+      const act = p.action || 'eSubmit';
+      try {
+        const r = await api(act, p.payload, tok); done.add(key); sent++;
+        if (isMe(p.pid)) { if (act === 'eSubmit') Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions'])); else applyWrite(r, p.payload.wordId); saveKidCache(); }
+      } catch (e) {
+        if (e && e.offline) break;
+        if (e && (e.code === 'AUTH' || e.code === 'ROLE')) { delete ENG_TOK[p.pid]; continue; }
+        done.add(key);   // 서버가 받지 않은 기록은 빼요
+      }
+    }
+    savePending(pendingList().filter(p => !done.has(p.id || JSON.stringify(p.payload))));
+    if (sent) { toast(`못 보냈던 기록 ${sent}개를 저금했어요`); if (STATE.role === 'child' && quietHome()) render(); }
+  });
 }
+setInterval(() => { if (pendingList().length && navigator.onLine) flushPending(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && pendingList().length) flushPending(); });
+window.addEventListener('pagehide', () => { if (pendingList().length) flushPending(); });
+window.appDrawerBeforeLeave = () => Promise.race([ENG_CHAIN.then(() => pendingList().length ? flushPending() : null), new Promise(r => setTimeout(r, 6000))]);   // 앱서랍 단추로 나갈 때 먼저 보내기
 const pick = (o, ks) => { const r = {}; ks.forEach(k => { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
 
 /** ===== 공부 세션 ===== */
@@ -307,25 +336,28 @@ function answer(out, extra) {
   if (window.SoundKit) SoundKit.play({ right: 'first', hint: 'ok', passRight: 'ok', wrong: 'no', unknown: 'no', pass: 'hint' }[out] || 'tap');
   render();
 }
-async function finishSes(complete) {
+async function finishSes(complete) {   // v1.7 결과 화면을 바로 보여 주고, 저금(서버)은 뒤에서
   const s = STATE.ses;
   if (!s.log.length) { STATE.ses = null; render(); return; }
-  s.phase = 'sending'; render();
   const payload = { sessionId: s.id, kind: s.kind, round: s.round, testKey: s.testKey, complete: !!complete, minutes: Math.round((Date.now() - s.startAt) / 60000), answers: s.log };
-  try {
-    const r = await api('eSubmit', payload);
-    Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions'])); saveKidCache();
-    s.result = r; s.spentLocal = 0; s.passUsed = 0;
-  } catch (err) {
-    if (err.offline) { savePending(pendingList().concat([{ pid: DATA.me.id, payload }])); s.result = { offline: true, o: s.localO }; }
-    else { handleError(err); s.result = { o: s.localO, earned: 0, error: true }; }
-  }
-  s.phase = 'done'; render(); window.scrollTo(0, 0);
-  if (window.SoundKit && s.result && !s.result.error) {   // v1.6 한 판 끝 빠라밤 → 오답 극복이면 띠리링, 다 맞히면 반짝반짝
+  const pid = DATA.me.id, tok = STATE.roleToken; if (tok) ENG_TOK[pid] = tok;
+  s.result = { pending: true, o: s.localO }; s.phase = 'done'; render(); window.scrollTo(0, 0);
+  if (window.SoundKit) {   // v1.6 한 판 끝 빠라밤 → 다 맞히면 반짝반짝 (오답 극복 띠리링은 서버 결과가 오면)
     SoundKit.play('end'); const o = s.localO || {};
-    if (s.result.overs && s.result.overs.length) SoundKit.play('badge', 650);
-    else if (s.log.length >= 5 && !o.wrong && !o.unknown) SoundKit.play('combo', 650);
+    if (s.log.length >= 5 && !o.wrong && !o.unknown) SoundKit.play('combo', 650);
   }
+  engQ(async () => {
+    try {
+      const r = await api('eSubmit', payload, tok);
+      if (isMe(pid)) { Object.assign(DATA, pick(r, ['words', 'coins', 'today_', 'sessions'])); saveKidCache(); }
+      if (STATE.ses === s) { s.result = r; s.spentLocal = 0; s.passUsed = 0; if (!STATE.pad) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+        if (window.SoundKit && r.overs && r.overs.length) SoundKit.play('badge'); }
+      else if (isMe(pid) && quietHome()) render();
+    } catch (err) {
+      if (err && (err.offline || err.code === 'AUTH')) { pendAdd({ pid, payload }); if (err.code === 'AUTH') delete ENG_TOK[pid]; if (STATE.ses === s) { s.result = { offline: true, o: s.localO }; if (!STATE.pad) render(); } }
+      else { toast(err && err.message ? err.message : String(err)); if (STATE.ses === s) { s.result = { o: s.localO, earned: 0, error: true }; if (!STATE.pad) render(); } }
+    }
+  });
 }
 
 /** 프로필을 바꾼 뒤: 목록·화면 다시 받기 */
@@ -573,12 +605,20 @@ const ACTIONS = {
     const P = STATE.pad, v = document.getElementById('padIn').value;
     if (!v.trim()) return toast('영어로 쳐 주세요');
     if (norm(v) !== norm(P.w.word)) { if (window.SoundKit) SoundKit.play('no'); P.err = '조금 달라요. 다시 보고 써 볼까요?'; render(); return; }
-    run(async () => {
-      const r = await api('eWriteDone', { wordId: P.w.id, lines: P.inked.length, typed: v });
-      const w = DATA.words.find(x => x.id === P.w.id); if (w) w.writeNeeded = false;
-      DATA.today_.writes[P.w.id] = r.countToday; DATA.coins.balance = r.balance; DATA.today_.writeCoins = r.writeCoins;
-      STATE.pad = null; render(); if (window.SoundKit) SoundKit.play('stamp');   // v1.6 쓰기 완료: 도장 쾅!
-      toast(r.coin ? `✏️ 완료! 🪙+${r.coin}` : r.countToday > r.max ? '✏️ 완료! (이 단어는 오늘 코인을 다 받았어요)' : '✏️ 완료! (오늘 쓰기 코인 최대)');
+    // v1.7 기기 먼저: 바로 도장 쾅! 하고 닫기 → 서버(코인 계산)는 뒤에서
+    const wid = P.w.id, body = { wordId: wid, lines: P.inked.length, typed: v }, pid = DATA.me.id, tok = STATE.roleToken; if (tok) ENG_TOK[pid] = tok;
+    const w = DATA.words.find(x => x.id === wid); if (w) w.writeNeeded = false;
+    STATE.pad = null; render(); if (window.SoundKit) SoundKit.play('stamp');   // v1.6 쓰기 완료: 도장 쾅!
+    toast('✏️ 완료!');
+    engQ(async () => {
+      try {
+        const r = await api('eWriteDone', body, tok);
+        if (isMe(pid)) { applyWrite(r, wid); saveKidCache(); if (!STATE.pad) render(); }
+        if (r.coin) toast(`✏️ 쓰기 코인 🪙+${r.coin}`);
+      } catch (err) {
+        if (err && (err.offline || err.code === 'AUTH')) { pendAdd({ pid, action: 'eWriteDone', payload: body }); if (err.code === 'AUTH') delete ENG_TOK[pid]; }
+        else { const x = DATA.words.find(y => y.id === wid); if (x && isMe(pid)) { x.writeNeeded = true; if (!STATE.pad) render(); } toast(err && err.message ? err.message : String(err)); }
+      }
     });
   },
   // 단어 넣기
@@ -701,7 +741,7 @@ function resetIdle() {
   }, CONFIG.IDLE_MS);
 }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
-window.addEventListener('online', () => { if (STATE.pending && STATE.role === 'child') ACTIONS.resend(); });
+window.addEventListener('online', () => { if (pendingList().length) flushPending().then(() => { if (STATE.role === 'child' && quietHome()) render(); }); });
 
 /** ===== 시작 ===== */
 start();

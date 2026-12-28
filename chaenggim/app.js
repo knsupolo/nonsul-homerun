@@ -1,5 +1,5 @@
 /**
- * 챙김이 — 앱 동작 (app.js) v1.6 (저장+새 데이터 한 번에, 서버 v1.8 thenBoot) · v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
+ * 챙김이 — 앱 동작 (app.js) v1.8 (할 일 버튼 기기 먼저·뒤에서 서버로, 2026-12-29) · v1.6 (저장+새 데이터 한 번에, 서버 v1.8 thenBoot) · v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 흐름(잠금·거실·아이·부모) / ACTIONS / EVENTS / 시작
  * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 가족 비밀번호·아이 숫자·포인트는 논술홈런과 같음
  * - 입장권 3종: 가족(기기에 기억) → 아이(숫자 4개, 12시간) / 부모(부모 비밀번호, 2시간). 아이·부모 입장권은 기기에 저장하지 않음
@@ -44,20 +44,20 @@ function safeDel(k) { try { localStorage.removeItem(k); sessionStorage.removeIte
 try { STATE.checks = JSON.parse(safeGet(CONFIG.CHECK_KEY) || '{}') || {}; } catch (e) { STATE.checks = {}; }
 
 /** ===== API: 서버 통신은 이 함수 하나로만 ===== */
-async function api(action, payload = {}, thenBoot) {
-  if (!navigator.onLine) throw new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.');
-  const token = STATE.roleToken || STATE.familyToken;
+async function api(action, payload = {}, thenBoot, tokOver) {   // v1.8 tokOver: 기기 먼저 저장한 기록을 그 아이 입장권으로 보낼 때
+  if (!navigator.onLine) { const e = new Error('인터넷 연결이 끊겨 있어요. 와이파이를 확인해 주세요.'); e.offline = true; throw e; }
+  const token = tokOver || STATE.roleToken || STATE.familyToken;
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT);
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // application/json 금지(CORS)
-      body: JSON.stringify(thenBoot ? { action, token, payload, thenBoot } : { action, token, payload }), signal: ctrl.signal });
+      body: JSON.stringify(thenBoot ? { action, token, payload, thenBoot } : { action, token, payload }), signal: ctrl.signal, keepalive: !!(tokOver && document.hidden) });
     let json; try { json = JSON.parse(await res.text()); }
     catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 서버 배포(새 버전)를 확인해 주세요.'); }
     if (!json.ok) { const err = new Error(json.error || '알 수 없는 오류가 생겼어요.'); err.code = json.code; throw err; }
     return thenBoot ? { data: json.data, boot: json.boot || null } : json.data;   // thenBoot: 저장 결과 + 새 화면 데이터
   } catch (err) {
-    if (err.name === 'AbortError') throw new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.');
-    if (err instanceof TypeError) throw new Error('서버에 연결할 수 없어요. 인터넷을 확인해 주세요.');
+    if (err.name === 'AbortError') { const e = new Error('응답이 너무 늦어요. 잠시 후 다시 눌러 주세요.'); e.offline = true; throw e; }
+    if (err instanceof TypeError) { const e = new Error('서버에 연결할 수 없어요. 인터넷을 확인해 주세요.'); e.offline = true; throw e; }
     throw err;
   } finally { clearTimeout(timer); }
 }
@@ -138,6 +138,7 @@ function setData(d, pid) {
   }
   if (pid && d.dayInfoBy && d.dayInfoBy[pid]) DATA.dayInfo = d.dayInfoBy[pid];
   STATE.snoozeUsed = d.snoozeUsed || 0;
+  if (d.tasks) outReplay();   // v1.8 아직 서버에 안 간 할 일 기록은 받은 데이터 위에 다시 반영
 }
 
 /** ===== 화면 전환 ===== */
@@ -219,6 +220,7 @@ function openParent(err) {
 /** ===== 흐름 3) 아이 화면 (아이 입장권) ===== */
 async function enterKid(pid, token) {
   STATE.roleToken = token; STATE.role = 'child'; STATE.who = pid; STATE.tab = 'today'; STATE.weekView = 'this'; STATE.planEditing = false;
+  OUT_TOK[pid] = token; if (outOf(pid).length) outFlush();   // v1.8 남아 있던 기록 먼저 보내기
   closeModal(); await loadKid(true); show('app');
   if (window.FamilyKit) setTimeout(() => FamilyKit.autoGuide(Object.assign(kidGuide(), { icon: '❓' })), 500); // 사용법 (7일·30일 안 보기 가능)
 }
@@ -273,6 +275,107 @@ function send(action, payload, after) {
     renderApp(); playFor(action, r, payload); if (after) after(r); return r;
   });
 }
+/** ===== v1.8 기기 먼저 (2026-12-29) =====
+ * 자주 누르는 할 일 버튼(시작·다 했어요·오늘은 없어요·미루기·출발)은 이 기기 화면에 바로 반영하고, 서버에는 뒤에서 보내요.
+ * - 부모님 알림(확인 요청·출발)이 늦지 않게, 기다렸다 모아 보내지 않고 바로 뒤에서 보내요. 인터넷이 안 되면 이 기기에 모아 두었다가 다시 보내요.
+ * - ⭐ 점수를 쓰는 일(상점·쿠폰·별 은행)은 지금처럼 서버에서 먼저 확인해요 (별이 두 번 쓰이지 않게).
+ * - 점수는 서버가 다시 계산해요 (화면의 +점수는 미리 보기). 받은 결과가 다르면 서버 값으로 바뀌어요.
+ * - 아이 입장권은 기기에 저장하지 않고, 이 창이 열려 있는 동안 메모리에만 들고 있어요 (아이가 나간 뒤에도 남은 기록을 보내려고).
+ */
+const OUT_KEY = 'chaenggim_out_v1';
+const LOCAL_ACTS = { cStart: 1, cDone: 1, cNone: 1, cSnooze: 1, cDepart: 1 };
+const OUT_TOK = {};
+let outBusy = null, outRetry = null, outSeq = 0;
+function outList() { try { const a = JSON.parse(localStorage.getItem(OUT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function outSave(a) { try { if (a.length) localStorage.setItem(OUT_KEY, JSON.stringify(a.slice(-60))); else localStorage.removeItem(OUT_KEY); } catch (e) { /* 저장 공간이 꽉 차도 화면은 계속 */ } }
+function outOf(pid) { return outList().filter(o => o.pid === pid); }
+function nowHmLocal() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+// 서버(Chaenggim.gs)와 같은 규칙으로 화면 데이터만 먼저 바꿈. 할 수 없는 상태면 null (그땐 원래대로 서버에서 먼저)
+function localPatch(action, taskId, at) {
+  const t = DATA.tasks.find(x => x.id === taskId); if (!t) return null;
+  const now = at || nowHmLocal(), pid = t.profileId, r = {};
+  const pointTasks = () => DATA.tasks.filter(x => x.profileId === pid && (x.points > 0 || x.noneOk));
+  if (action === 'cStart') {
+    if (['todo', 'snoozed', 'redo'].indexOf(t.status) === -1) return null;
+    t.status = 'doing'; t.startedAt = now; r.fast = 0;
+  } else if (action === 'cDone' || action === 'cDepart') {
+    if (action === 'cDone' && ['doing', 'todo', 'snoozed', 'redo'].indexOf(t.status) === -1) return null;
+    if (action === 'cDepart' && t.status === 'done') return null;
+    t.doneAt = now;
+    if (action === 'cDepart' || t.category === 'academy') { t.status = 'done'; r.done = true; return r; }
+    t.actual = Math.max(1, toMin(now) - toMin(t.startedAt || t.start));
+    if (t.needCheck) { t.status = 'review'; r.review = true; r.allDone = pointTasks().every(x => x.status === 'done' || x.status === 'review'); }
+    else { t.status = 'done'; r.review = false; r.points = t.points || 0; if (r.points && DATA.points) DATA.points[pid] = (Number(DATA.points[pid]) || 0) + r.points; r.allDone = false; }
+  } else if (action === 'cNone') {
+    if (!t.noneOk || ['done', 'review'].indexOf(t.status) > -1) return null;
+    t.status = 'review'; t.none = true; t.doneAt = now; r.done = true;
+  } else if (action === 'cSnooze') {
+    if (['todo', 'redo'].indexOf(t.status) === -1 || (STATE.snoozeUsed || 0) >= 2) return null;
+    r.until = fromMin(Math.max(toMin(now), toMin(t.start)) + 15);
+    t.status = 'snoozed'; t.snoozeUntil = r.until; STATE.snoozeUsed = (STATE.snoozeUsed || 0) + 1;
+  } else return null;
+  return r;
+}
+function outReplay() { outList().forEach(o => { try { localPatch(o.action, (o.payload || {}).taskId, o.hm); } catch (e) { /* 무시 */ } }); }
+// 아이 화면에서 누른 일: 기기 먼저 → 뒤에서 서버로
+function sendLocal(action, payload, after) {
+  if (STATE.role !== 'child' || !LOCAL_ACTS[action] || CONFIG.DEMO || !STATE.roleToken) return send(action, payload, after);
+  const pid = STATE.who, hm = nowHmLocal();
+  const r = localPatch(action, payload.taskId, hm);
+  if (!r) return send(action, payload, after);
+  OUT_TOK[pid] = STATE.roleToken;
+  const a = outList(); a.push({ id: Date.now().toString(36) + '-' + (outSeq++), pid, action, payload, day: todayLocal(), hm }); outSave(a);
+  renderApp(); playFor(action, r, payload); if (after) after(r); outPill(); outFlush();
+  return Promise.resolve(r);
+}
+function outDrop(id) { outSave(outList().filter(o => o.id !== id)); }
+function outFlush() {
+  if (outBusy) return outBusy;
+  clearTimeout(outRetry);
+  outBusy = (async () => {
+    const reloadFor = {};
+    for (let guard = 0; guard < 80; guard++) {
+      const op = outList().find(o => OUT_TOK[o.pid]); if (!op) break;
+      let x;
+      try { x = await api(op.action, op.payload, 'cBoot', OUT_TOK[op.pid]); }
+      catch (e) {
+        if (e && e.offline) { outRetry = setTimeout(outFlush, 30000); break; }   // 인터넷이 되면 다시
+        if (e && (e.code === 'AUTH' || e.code === 'ROLE')) { delete OUT_TOK[op.pid]; continue; }   // 그 아이가 다시 들어오면 보냄
+        outDrop(op.id); reloadFor[op.pid] = true;
+        if (!/이미 (시작했거나 )?끝낸/.test((e && e.message) || '')) toast('서버가 받지 않은 기록이 있어요: ' + ((e && e.message) || ''));
+        continue;
+      }
+      outDrop(op.id);
+      const mine = STATE.role === 'child' && STATE.who === op.pid, d = (x && x.data) || {};
+      if (mine && op.action === 'cStart' && d.fast) toast(`⚡ 바로 시작 보너스 +${d.fast}점`);
+      if (mine && op.action === 'cDone' && d.allDone && !d.review) toast('🏆 오늘 할 일을 다 했어요!');
+      if (x && x.boot && !x.boot.paused) {
+        fastSet('kid_' + op.pid, x.boot); delete reloadFor[op.pid];
+        if (mine && !outOf(op.pid).length) { setData(x.boot, op.pid); if (STATE.view === 'app' && quietNow()) renderApp(); }
+      } else reloadFor[op.pid] = true;
+    }
+    for (const pid of Object.keys(reloadFor)) {   // 서버가 받지 않았으면 그 아이 화면을 서버 값으로 다시
+      if (outOf(pid).length || !OUT_TOK[pid]) continue;
+      try { const d = await api('cBoot', {}, '', OUT_TOK[pid]); if (!d.paused) fastSet('kid_' + pid, d);
+        if (STATE.role === 'child' && STATE.who === pid && !d.paused) { setData(d, pid); if (STATE.view === 'app' && quietNow()) renderApp(); } } catch (e) { /* 1분 뒤 새로 받음 */ }
+    }
+  })().finally(() => { outBusy = null; outPill(); });
+  outPill();
+  return outBusy;
+}
+// 💾 보내는 중 표시 (누르면 지금 보내기)
+function outPill() {
+  let el = document.getElementById('outPill'); const n = outList().length;
+  if (!n) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('button'); el.id = 'outPill'; el.type = 'button'; el.className = 'out-pill';
+    el.addEventListener('click', () => { Object.keys(OUT_TOK).length ? outFlush() : toast('아이가 들어오면 남은 기록을 보내요'); }); document.body.appendChild(el); }
+  el.hidden = false; el.textContent = outBusy ? `💾 저장 중 ${n}` : `💾 저장 ${n}`;
+  el.setAttribute('aria-label', `서버에 아직 안 간 기록 ${n}개, 눌러서 지금 보내기`);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && outList().length) outFlush(); });
+window.addEventListener('pagehide', () => { if (outList().length) outFlush(); });
+window.addEventListener('online', () => { if (outList().length) outFlush(); });
+window.appDrawerBeforeLeave = () => outList().length ? Promise.race([outFlush(), new Promise(r => setTimeout(r, 6000))]) : null;   // 앱서랍 단추로 나갈 때 먼저 보내기
 /** v1.7 🔊 효과음 (common/sound-kit.js · 하하하 별 정원과 같은 소리). 서버 일이 잘 끝났을 때 일 이름별 소리 */
 const SEND_SFX = {
   cDone: r => isBB() ? '' : r.review ? 'hint' : r.allDone ? 'lvl' : 'ok',   // 종목 테마는 테마 소리가 따로 남
@@ -344,19 +447,19 @@ const ACTIONS = {
 
   // 할 일
   'task-open': id => { const t = DATA.tasks.find(x => x.id === id); if (!t) return; if (t.key === 'bag') return openBag(t.profileId, false); openModal(taskModal(t)); },
-  'task-start': id => { closeModal(); send('cStart', { taskId: id }, r => toast(r.fast ? `⚡ 바로 시작! +${r.fast}점` : '좋아요, 시작! 끝나면 "다 했어요"를 눌러요')); },
+  'task-start': id => { closeModal(); sendLocal('cStart', { taskId: id }, r => toast(r.fast ? `⚡ 바로 시작! +${r.fast}점` : '좋아요, 시작! 끝나면 "다 했어요"를 눌러요')); },
   'task-done': id => {
     closeModal(); const t = DATA.tasks.find(x => x.id === id);
     if (t && t.key === 'bag') return openBag(t.profileId, false); // 가방은 챙길 것 목록 창에서 끝냄
-    send('cDone', { taskId: id }, r => {
+    sendLocal('cDone', { taskId: id }, r => {
       toast(r.review ? '👀 부모님께 확인 요청을 보냈어요' : `🎉 +${r.points || 0}점`);
       if (isBB()) bbFx(!!r.allDone, r.allDone ? SP().w.win.slice(3) + ' 🏆' : `${t ? t.title : ''} 끝! ${r.review ? SP().w.reviewWait : '+' + (r.points || 0) + '점'}`);
       else if (r.allDone) toast('🏆 오늘 할 일을 다 했어요!');
     });
   },
-  'task-none': id => closeModal() || send('cNone', { taskId: id }, () => toast('🙅 "오늘은 없어요"를 부모님께 보냈어요')),
-  'task-snooze': id => send('cSnooze', { taskId: id }, r => toast(`💤 ${r.until}에 다시 알려 줄게요`)),
-  'depart': id => closeModal() || send('cDepart', { taskId: id }, () => toast('🚪 잘 다녀와요! 엄마·아빠에게 "출발했어요"를 보냈어요')),
+  'task-none': id => closeModal() || sendLocal('cNone', { taskId: id }, () => toast('🙅 "오늘은 없어요"를 부모님께 보냈어요')),
+  'task-snooze': id => sendLocal('cSnooze', { taskId: id }, r => toast(`💤 ${r.until}에 다시 알려 줄게요`)),
+  'depart': id => closeModal() || sendLocal('cDepart', { taskId: id }, () => toast('🚪 잘 다녀와요! 엄마·아빠에게 "출발했어요"를 보냈어요')),
 
   // 준비물 (이 기기에만 기억)
   'supply': k => { STATE.checks[k] = !STATE.checks[k]; saveChecks(); renderApp(); },
@@ -532,7 +635,7 @@ document.addEventListener('familykit:close', () => { resetIdle(); if (STATE.view
 function autoRefresh() {
   if (document.hidden || STATE.busy || $('modalRoot').innerHTML || STATE.planEditing) return;
   if (STATE.view === 'kiosk') run(async () => { await loadKiosk(); renderKiosk(); }, true);
-  else if (STATE.view === 'app') run(async () => { await reload(); renderApp(); }, true);
+  else if (STATE.view === 'app') { if (outList().length) outFlush(); run(async () => { await reload(); renderApp(); }, true); }   // 보내지 않은 기록은 setData가 다시 반영
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
 
@@ -552,6 +655,7 @@ setInterval(() => {
   if (window.ProfileKit) ProfileKit.init({ api }); // 👤 공용 프로필이 이 앱의 입장권으로 서버에 물어봄
   STATE.familyToken = safeGet(CONFIG.TOKEN_KEY) || '';
   refreshTimer = setInterval(autoRefresh, CONFIG.REFRESH_MS);
+  outPill();   // v1.8 지난번에 못 보낸 기록이 있으면 표시
   if (!STATE.familyToken) { showLock(''); return; }
   if (window.FastKit && !CONFIG.DEMO) FastKit.warm(CONFIG.GAS_URL);   // v1.5 구글 서버 미리 깨우기
   const c = fastFresh(fastGet('kiosk'));
