@@ -664,6 +664,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 
 /* 단계 올릴까/내릴까 묻기 */
 .diftip .tipacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.pinwait{margin:6px 0 0;font-weight:800;color:var(--ink2,#5b6b7b);text-align:center;animation:pw 1.2s ease-in-out infinite}
+@keyframes pw{50%{opacity:.45}}
 .nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
@@ -2813,7 +2815,7 @@ function setKids(list){
 function doorErr(e,where){
   if(e&&e.code==='AUTH'){
     if(GATE.kid){GATE.kid='';toast2('입장 시간이 끝났어요. 다시 들어와 주세요.');toProfiles();return}
-    ls.del(TOKEN_KEY);GATE.fam='';GATE.view='lock';GATE.err='다시 로그인해 주세요.';render();return}
+    ls.del(TOKEN_KEY);try{localStorage.removeItem(PCACHE)}catch(e){}GATE.fam='';GATE.view='lock';GATE.err='다시 로그인해 주세요.';render();return}
   GATE.err=(e&&e.message)||String(e);if(where)GATE.view=where;render();
 }
 let t2=null;function toast2(m){let el=document.getElementById('toast2');if(!el){el=document.createElement('div');el.id='toast2';
@@ -2827,9 +2829,20 @@ async function doorBootNet(){
   if(!GATE.fam){GATE.view='lock';render();return}
   await loadProfiles();
 }
+/* 12/28 빠르게 열기: 지난번에 받은 프로필 목록을 이 기기에 적어 두고, 다음에 열 때는 그걸로 첫 화면을 바로 보여 줘요.
+   서버에서 새 목록을 받으면 조용히 바꿔요. 서버를 미리 깨워 두는 효과도 있어서 숫자 4개 확인도 덜 기다려요. */
+const PCACHE='sr_pcache_v1';
+function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&c.fam===GATE.fam&&Array.isArray(c.profiles)?c:null}catch(e){return null}}
+function pcWrite(d){try{localStorage.setItem(PCACHE,JSON.stringify({fam:GATE.fam,profiles:(d&&d.profiles)||[],parents:(d&&d.parents)||[]}))}catch(e){}}
+function pcApply(d){GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart()}
 async function loadProfiles(){
+  const c=pcRead();
+  if(c){pcApply(c);GATE.err='';toProfiles();   // 적어 둔 목록으로 바로
+    famApi('profiles').then(d=>{pcWrite(d);pcApply(d);if(GATE.view==='profiles')render()})
+      .catch(e=>{if(e&&e.code==='AUTH')doorErr(e,'lock')});   // 인터넷이 잠깐 안 되면 적어 둔 목록 그대로
+    return}
   GATE.view='loading';render();
-  try{const d=await famApi('profiles');GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart();GATE.err='';toProfiles()}
+  try{const d=await famApi('profiles');pcWrite(d);pcApply(d);GATE.err='';toProfiles()}
   catch(e){doorErr(e,'lock')}
 }
 function toProfiles(){if(typeof closeIsland==='function')closeIsland(true);GATE.kid='';GATE.pid='';GATE.pin=null;GATE.stars=null;GATE.view='profiles';S={scr:'home'};if(window.ShopKit&&ShopKit.isOpen&&ShopKit.isOpen())ShopKit.close();render();window.scrollTo(0,0)}
@@ -2838,7 +2851,7 @@ function enterKid(pid,token){
   const kr=kd(pid);S={scr:kr.ch?'kid':'pick',kid:pid};if(!kr.ch&&showImport(pid))S.scr='imp';save();
   render();window.scrollTo(0,0);resetIdle();refreshStars();srvRestore(pid);
 }
-function refreshStars(){if(!GATE.kid)return;famApi('fShop').then(d=>{if(d&&typeof d.stars==='number'){GATE.stars=d.stars;if(GATE.view==='in')render()}}).catch(e=>{if(e&&e.code==='AUTH')doorErr(e)})}
+function refreshStars(){if(!GATE.kid)return;const pid=GATE.pid;famApi('fShop').then(d=>{if(d&&typeof d.stars==='number'){if(typeof SHC==='object')SHC[pid]=d;GATE.stars=d.stars;if(GATE.view==='in')render()}}).catch(e=>{if(e&&e.code==='AUTH')doorErr(e)})}
 function openShop(){
   if(!window.ShopKit){toast2('상점을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.');return}
   ShopKit.open({api:famApi,role:'child',onChange:s=>{if(typeof s==='number'){GATE.stars=s;render()}},onClose:ch=>{if(ch)refreshStars()}});
@@ -2870,7 +2883,7 @@ function doorView0(){
     const dots=[0,1,2,3].map(i=>`<i class="${i<P.buf.length?'on':''}"></i>`).join('');
     const keys=['1','2','3','4','5','6','7','8','9','back','0','del'].map(d=>d==='back'?`<button data-door="pinback" aria-label="뒤로">↩</button>`:d==='del'?`<button data-door="pinkey" data-v="del" aria-label="지우기">⌫</button>`:`<button data-door="pinkey" data-v="${d}">${d}</button>`).join('');
     return `<div class="door"><section class="card pinbox"><div class="kemo" style="--kc:${k.color||'#ccc'};margin:0 auto">${esc(k.emoji)}</div>
-      <h2>${title}</h2><div class="pindots" aria-label="${P.buf.length}개 눌렀어요">${dots}</div>${P.err?`<p class="err" role="alert">${esc(P.err)}</p>`:''}
+      <h2>${title}</h2><div class="pindots" aria-label="${P.buf.length}개 눌렀어요">${dots}</div>${P.err?`<p class="err" role="alert">${esc(P.err)}</p>`:''}${GATE.busy&&P.buf.length===4?'<p class="pinwait" role="status">⏳ 확인하는 중…</p>':''}
       <div class="pinpad">${keys}</div></section><p class="tip">숫자를 5번 틀리면 10분 동안 쉬어요. 잊었으면 부모님께 말해 주세요.</p></div>`}
   /* 아이 고르기: 원래 하하하 별 정원 첫 화면과 같은 모양 (누르면 아이 숫자 4개) */
   const topS=top.replace('<svg ','<svg preserveAspectRatio="xMidYMax slice" ');   // 첫 화면은 그림 높이를 줄여 한 화면에 다 나오게
@@ -2895,12 +2908,12 @@ const DOOR={
     if(P.stage==='new'){P.first=P.buf;P.buf='';P.stage='again';setTimeout(render,150);return}
     if(P.stage==='again'&&P.buf!==P.first){P.buf='';P.stage='new';P.err='두 번 누른 숫자가 달라요. 처음부터 다시!';setTimeout(render,150);return}
     const body=P.stage==='again'?{profileId:P.pid,newPin:P.buf}:{profileId:P.pid,pin:P.buf};
-    GATE.busy=true;famApi('enterProfile',body).then(d=>{GATE.busy=false;
+    GATE.busy=true;render();famApi('enterProfile',body).then(d=>{GATE.busy=false;
       if(d&&d.needPin){P.stage='new';P.buf='';render();return}
       const k=KIDS.find(x=>x.id===P.pid);if(k)k.hasPin=true;sfx('first');enterKid(P.pid,d.token)})
     .catch(e=>{GATE.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}P.buf='';P.err=e.message;sfx('no');render()})},
   reload:()=>loadProfiles(),
-  logout:()=>{famApi('logout').catch(()=>{});ls.del(TOKEN_KEY);GATE.fam='';GATE.view='lock';GATE.err='';render()}
+  logout:()=>{famApi('logout').catch(()=>{});ls.del(TOKEN_KEY);try{localStorage.removeItem(PCACHE)}catch(e){}GATE.fam='';GATE.view='lock';GATE.err='';render()}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-door]');if(!b||b.disabled)return;
   e.stopPropagation();const a=b.dataset.door;if(a==='pinkey')sfx('key');else sfx('tap');const f=DOOR[a];if(f)f(b.dataset.v)},true);
@@ -3165,8 +3178,11 @@ const SH={d:null,busy:false,err:'',tab:'shop',cat:'',msg:null,arm:''};
 const SH_CAT={snack:['🍪','간식'],game:['🎮','게임'],family:['🏡','우리집 특권'],big:['🎡','큰 나들이'],theme:['🎨','테마'],gift:['🎁','선물']};
 const SH_ST={requested:'⏳ 부모님 승인 기다림',owned:'🎟️ 쓸 수 있어',useRequested:'⏳ 쓰기 확인 기다림',used:'✅ 썼어',declined:'↩️ 이번엔 안 돼',done:'✅',broken:'깼어'};
 const shMd=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[1]}/${+p[2]}`:''};
-function shLoad(){SH.busy=true;SH.err='';render();famApi('fShop').then(d=>{SH.d=d;SH.busy=false;GATE.stars=d.stars;render()})
-  .catch(e=>{SH.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}SH.err=e.message||'상점을 열지 못했어';render()})}
+var SHC={};   // 12/28 아이별로 마지막에 받은 상점 정보(이 화면 안에서만). 상점을 열면 이걸 먼저 보여 주고 새 정보로 바꿔요.
+function shLoad(){const pid=GATE.pid,c=SHC[pid];SH.err='';
+  if(c){SH.d=c;SH.busy=false}else{SH.d=null;SH.busy=true}render();
+  famApi('fShop').then(d=>{SHC[pid]=d;if(GATE.pid!==pid)return;SH.d=d;SH.busy=false;GATE.stars=d.stars;render()})
+  .catch(e=>{SH.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}if(!SH.d)SH.err=e.message||'상점을 열지 못했어';render()})}
 function shOpen(){SH.back=S.scr==='sh'?SH.back:S.scr;SH.msg=null;SH.arm='';S.scr='sh';render();window.scrollTo(0,0);shLoad()}
 function shView(){const D=SH.d;
   const top=`<div class="bar" style="--sc:#e0a100"><button class="back" data-act="shback">← 돌아가기</button><h2><span class="badge" style="width:50px;height:50px;font-size:24px;border-radius:14px;border-width:2px">🛒</span>우리집 상점</h2>${sndBtn()}<span class="pill homestar1" aria-label="우리집 별 ${D?D.stars:''}개">⭐ ${D?D.stars:'…'}</span></div>`;
@@ -3195,7 +3211,7 @@ function shView(){const D=SH.d;
   ${SH.msg?`<p class="shmsg${SH.msg.err?' err':''}">${esc(SH.msg.text)}</p>`:''}${body}`;
 }
 function shDo(action,payload,okText){if(SH.busy)return;SH.busy=true;SH.msg=null;SH.arm='';
-  famApi(action,payload).then(()=>famApi('fShop')).then(d=>{SH.d=d;GATE.stars=d.stars;SH.busy=false;SH.msg={text:okText};sfx('badge');render()})
+  famApi(action,payload).then(()=>famApi('fShop')).then(d=>{SHC[GATE.pid]=d;SH.d=d;GATE.stars=d.stars;SH.busy=false;SH.msg={text:okText};sfx('badge');render()})
   .catch(e=>{SH.busy=false;SH.msg={text:(e&&e.message)||'잠시 후 다시 해 줘',err:true};sfx('no');render()})}
 function shArm(key){if(SH.arm===key)return true;SH.arm=key;render();setTimeout(()=>{if(SH.arm===key){SH.arm='';if(S.scr==='sh')render()}},3000);return false}
 const SH_ACT={
@@ -3334,7 +3350,13 @@ function wdCoin(){const d=WD.d;return Math.max(0,((d&&d.coins&&d.coins.balance)|
 function wdPassLeft(){const d=WD.d;return d.rule.passMax-d.today_.pass-(WD.ses?WD.ses.passUsed:0)}
 /* 서버에서 받기 */
 function wdLoad(force){
-  if(WD.busy)return;if(WD.d&&!force&&WD.d.me&&WD.d.me.id===S.kid&&WD.d.today===dk())return;
+  if(WD.busy)return;
+  if(WD.d&&!force&&WD.d.me&&WD.d.me.id===S.kid&&WD.d.today===dk()){
+    // 12/28 받아 둔 저금통을 바로 보여 주고, 뒤에서 새로 받아 조용히 바꿔요(정원 영어에서 틀린 단어도 바로 보이게)
+    if(WD.bg)return;WD.bg=true;const kid=S.kid;
+    famApi('eBoot').then(d=>wdAutoFill(d)).then(d=>{WD.bg=false;if(S.kid!==kid||WD.busy)return;WD.d=d;rvCache.eng={at:Date.now(),d};if(typeof d.me.stars==='number')GATE.stars=d.me.stars;if(S.scr==='wd')render()})
+      .catch(e=>{WD.bg=false;if(e&&e.code==='AUTH')doorErr(e)});
+    return}
   WD.busy=true;WD.err='';render();
   famApi('eBoot').then(d=>wdAutoFill(d)).then(d=>{WD.d=d;WD.busy=false;rvCache.eng={at:Date.now(),d};if(typeof d.me.stars==='number')GATE.stars=d.me.stars;render()})
   .catch(e=>{WD.busy=false;if(e&&e.code==='AUTH'){doorErr(e);return}WD.err=e.message||'불러오지 못했어요';render()});
