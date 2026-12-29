@@ -29,8 +29,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,button,.j,.pill,.q{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--fb),'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,button,.j,.pill,.q{font-family:var(--fh),'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400}
 h1,h2,h3{line-height:1.1;margin:0}
 [hidden]{display:none!important}
 #app{max-width:1000px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
@@ -50,7 +50,7 @@ button.main{background:var(--hot);color:#fff}
 .bar h2{flex:1 1 200px;font-size:clamp(23px,5vw,32px);display:flex;align-items:center;gap:10px}
 .back{font-size:17px;min-height:44px;padding:6px 12px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:22px;white-space:nowrap;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:3px 14px 3px 10px}
-.av{width:60px;height:60px;border-radius:50%;background:var(--kc);color:#fff;display:grid;place-items:center;flex:none;border:3px solid var(--line);font-family:'Jua',sans-serif;font-size:30px}
+.av{width:60px;height:60px;border-radius:50%;background:var(--kc);color:#fff;display:grid;place-items:center;flex:none;border:3px solid var(--line);font-family:var(--fh),sans-serif;font-size:30px}
 .av.sm{width:40px;height:40px;font-size:20px;border-width:2px}
 .note{color:var(--soft);font-size:15px;margin:14px 2px}
 
@@ -59,29 +59,29 @@ button.main{background:var(--hot);color:#fff}
 .hero svg{width:100%;height:auto}
 .hero .tt{position:absolute;left:0;right:0;top:0;padding:clamp(12px,3vw,26px);text-align:center}
 .hero h1{font-size:clamp(36px,8vw,60px);color:#fff;-webkit-text-stroke:2px var(--line);paint-order:stroke fill;text-shadow:0 4px 0 var(--line)}
-.hero p{margin:6px auto 0;font-family:'Jua',sans-serif;font-size:clamp(16px,3.2vw,22px);color:var(--line);background:rgba(255,255,255,.75);display:inline-block;padding:2px 14px;border-radius:999px}
+.hero p{margin:6px auto 0;font-family:var(--fh),sans-serif;font-size:clamp(16px,3.2vw,22px);color:var(--line);background:rgba(255,255,255,.75);display:inline-block;padding:2px 14px;border-radius:999px}
 .h2{font-size:28px;margin:22px 0 12px}
 .kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
 .kidc{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;border-radius:22px;min-height:104px}
 .kt{display:flex;flex-direction:column;flex:1;gap:2px}
 .kt b{font-size:28px;font-weight:400;line-height:1.1}
-.kt small{font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--soft)}
+.kt small{font-family:var(--fb),sans-serif;font-size:15px;color:var(--soft)}
 .mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.mini span{font-family:'Gowun Dodum',sans-serif;font-size:14px;border-radius:999px;padding:1px 9px;color:#fff;background:var(--sc)}
+.mini span{font-family:var(--fb),sans-serif;font-size:14px;border-radius:999px;padding:1px 9px;color:#fff;background:var(--sc)}
 .tot{font-size:24px;white-space:nowrap}
 
 /* ===== 과목 고르기 ===== */
 .subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
 .subc{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;text-align:left;padding:16px;border-radius:24px;background:var(--card);min-height:150px}
-.badge{width:72px;height:72px;border-radius:20px;background:var(--sc);color:#fff;display:grid;place-items:center;font-family:'Jua',sans-serif;font-size:28px;border:3px solid var(--line);grid-row:span 2}
+.badge{width:72px;height:72px;border-radius:20px;background:var(--sc);color:#fff;display:grid;place-items:center;font-family:var(--fh),sans-serif;font-size:28px;border:3px solid var(--line);grid-row:span 2}
 .subc b{font-weight:400;font-size:28px;line-height:1.05}
-.subc small{display:block;font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--soft)}
-.subc .meta{grid-column:1/-1;font-family:'Gowun Dodum',sans-serif;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.subc small{display:block;font-family:var(--fb),sans-serif;font-size:15px;color:var(--soft)}
+.subc .meta{grid-column:1/-1;font-family:var(--fb),sans-serif;font-size:15px;display:flex;flex-direction:column;gap:6px}
 .meter{display:block;height:12px;border:2px solid var(--line);border-radius:999px;background:var(--pale);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--star)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .chips span{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-size:16px}
-.chips b{font-family:'Jua',sans-serif;font-weight:400;font-size:20px}
+.chips b{font-family:var(--fh),sans-serif;font-weight:400;font-size:20px}
 .wide{width:100%;font-size:22px;min-height:58px}
 .reset{margin-top:26px;font-size:15px;min-height:44px;box-shadow:none;border-width:2px;color:var(--soft)}
 .reset.arm{color:#fff;background:#d64545}
@@ -89,15 +89,15 @@ button.main{background:var(--hot);color:#fff}
 /* ===== 단계·문제 종류 ===== */
 .lvsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .lvsel button{display:flex;flex-direction:column;align-items:center;padding:8px 6px;line-height:1.2}
-.lvsel small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--soft)}
+.lvsel small{font-family:var(--fb),sans-serif;font-size:13px;color:var(--soft)}
 .lvsel button[aria-pressed=true]{background:var(--sc);color:#fff}
 .lvsel button[aria-pressed=true] small{color:#fff}
 .modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
 .mode{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;border-radius:20px}
 .mode b{font-weight:400;font-size:23px}
-.mode span{font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--soft)}
-.mode span.ex{font-family:'Jua',sans-serif;font-size:21px;color:var(--sc)}
-.mode em{font-style:normal;font-family:'Gowun Dodum',sans-serif;font-size:14px;color:var(--soft);margin-top:4px}
+.mode span{font-family:var(--fb),sans-serif;font-size:15px;color:var(--soft)}
+.mode span.ex{font-family:var(--fh),sans-serif;font-size:21px;color:var(--sc)}
+.mode em{font-style:normal;font-family:var(--fb),sans-serif;font-size:14px;color:var(--soft);margin-top:4px}
 .mode.mix{background:var(--sc);color:#fff;grid-column:1/-1}
 .mode.mix span,.mode.mix em{color:#fff}
 .strip{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0;align-items:center}
@@ -111,20 +111,20 @@ button.main{background:var(--hot);color:#fff}
 .card{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 6px 0 var(--line)}
 .play{display:grid;gap:16px}
 @media(min-width:800px){.play{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}}
-.qk{font-family:'Jua',sans-serif;color:var(--sc);font-size:18px;margin-bottom:6px}
+.qk{font-family:var(--fh),sans-serif;color:var(--sc);font-size:18px;margin-bottom:6px}
 .qbox{text-align:center}
 .q{font-size:clamp(24px,5.6vw,34px);line-height:1.35;margin:8px 0;overflow-wrap:anywhere}
 .q.lg{font-size:clamp(28px,6.6vw,40px)}
 .q.math{font-size:clamp(40px,10vw,70px);line-height:1.15}
 .q.math.sm{font-size:clamp(28px,6.5vw,42px)}
 .passage{background:var(--pale);border-radius:16px;padding:12px 16px;text-align:left;line-height:1.75;margin:6px 0 10px}
-.word{font-family:'Jua',sans-serif;font-size:clamp(34px,8vw,52px);margin:4px 0}
+.word{font-family:var(--fh),sans-serif;font-size:clamp(34px,8vw,52px);margin:4px 0}
 .blank{display:inline-block;width:2.4em;border-bottom:4px solid var(--hot);margin:0 .15em;vertical-align:-.1em}
-.big{font-family:'Jua',sans-serif;font-size:clamp(64px,16vw,104px);line-height:1.1}
+.big{font-family:var(--fh),sans-serif;font-size:clamp(64px,16vw,104px);line-height:1.1}
 .big.em{font-family:var(--emoji)}
 .ko{font-size:20px;color:var(--soft);margin:4px 0}
-.bubble{display:inline-block;background:var(--pale);border:2px solid var(--line);border-radius:20px;padding:10px 18px;font-family:'Jua',sans-serif;font-size:clamp(22px,5vw,30px);margin:6px 0}
-.sent{font-family:'Jua',sans-serif;font-size:clamp(22px,5.4vw,32px);margin:8px 0}
+.bubble{display:inline-block;background:var(--pale);border:2px solid var(--line);border-radius:20px;padding:10px 18px;font-family:var(--fh),sans-serif;font-size:clamp(22px,5vw,30px);margin:6px 0}
+.sent{font-family:var(--fh),sans-serif;font-size:clamp(22px,5.4vw,32px);margin:8px 0}
 .sent u{display:inline-block;min-width:2.6em;text-decoration:none;border-bottom:4px solid var(--hot)}
 .say{font-size:18px;min-height:44px;margin:8px 4px 0;padding:6px 14px}
 .say.huge{font-size:56px;min-height:110px;min-width:130px;border-radius:28px}
@@ -138,12 +138,12 @@ button.main{background:var(--hot);color:#fff}
 .vert .ln{border-top:3px solid currentColor;padding-top:2px}
 .mdots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;margin:4px 0}
 .mdots span{display:inline-grid;grid-template-columns:repeat(5,22px);gap:6px}
-.mdots b{font-family:'Jua',sans-serif;font-weight:400;font-size:30px}
+.mdots b{font-family:var(--fh),sans-serif;font-weight:400;font-size:30px}
 .dt{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:block;position:relative}
 .dt.c1{background:#ffc21a}.dt.c2{background:#4fb3e8}
 .dt.x{opacity:.3}
 .dt.x::after{content:'';position:absolute;left:-3px;right:-3px;top:8px;height:3px;background:var(--hot);transform:rotate(-35deg)}
-.ansbox{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:170px;min-height:74px;font-family:'Jua',sans-serif;font-size:46px;border:3px solid var(--line);border-radius:18px;padding:4px 18px;background:var(--pale);margin-top:6px}
+.ansbox{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:170px;min-height:74px;font-family:var(--fh),sans-serif;font-size:46px;border:3px solid var(--line);border-radius:18px;padding:4px 18px;background:var(--pale);margin-top:6px}
 .ansbox.empty{color:var(--soft);border-style:dashed}
 .ansbox i{font-style:normal;font-size:32px}
 
@@ -176,14 +176,14 @@ button.main{background:var(--hot);color:#fff}
 .tools button{font-size:18px}
 /* 힌트·정답 상자 */
 .fb{background:var(--pale);border:2px solid var(--line);border-radius:18px;padding:12px 16px;margin-top:14px;text-align:left;font-size:19px;line-height:1.7}
-.fb b.t{font-family:'Jua',sans-serif;font-weight:400;color:var(--hot);display:block;font-size:21px}
+.fb b.t{font-family:var(--fh),sans-serif;font-weight:400;color:var(--hot);display:block;font-size:21px}
 .fb.sol b.t{color:var(--sc)}
 .good{background:var(--ok);border:3px solid var(--okline);border-radius:22px;padding:16px;text-align:center;margin-top:14px}
-.good .gs{display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Jua',sans-serif;font-size:44px}
+.good .gs{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--fh),sans-serif;font-size:44px}
 .good .gs .si{width:64px;height:64px;animation:pop .6s ease-out}
 .good .j{font-size:28px;margin:2px 0 6px}
 .good .ex{font-size:19px;line-height:1.7}
-.good .newst{font-family:'Jua',sans-serif;font-size:20px;margin-top:8px}
+.good .newst{font-family:var(--fh),sans-serif;font-size:20px;margin-top:8px}
 .good .newst .em{font-size:40px;vertical-align:middle}
 @keyframes pop{0%{transform:scale(.2) rotate(-40deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1)}}
 .foot{text-align:center;margin-top:20px}
@@ -191,7 +191,7 @@ button.main{background:var(--hot);color:#fff}
 
 /* ===== 결과 ===== */
 .res{text-align:center}
-.res .gs{display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Jua',sans-serif;font-size:60px}
+.res .gs{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--fh),sans-serif;font-size:60px}
 .res .gs .si{width:90px;height:90px;animation:pop .6s ease-out}
 .res h2{font-size:clamp(28px,6vw,40px);margin:6px 0}
 .res .newb{margin:14px auto;padding:14px;border:3px solid var(--line);border-radius:22px;background:var(--pale);max-width:520px}
@@ -204,7 +204,7 @@ button.main{background:var(--hot);color:#fff}
 .sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:10px}
 .st{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .st .em{font-size:44px;line-height:1.2}
-.st b{font-family:'Jua',sans-serif;font-weight:400;font-size:17px}
+.st b{font-family:var(--fh),sans-serif;font-weight:400;font-size:17px}
 .st small{font-size:13px;color:var(--soft)}
 .st.lk .em{filter:grayscale(1);opacity:.25}
 .st.lk{border-style:dashed}
@@ -226,7 +226,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 /* 아이 동그라미 + 레벨 숫자 */
 .av{width:88px;height:88px;font-size:42px;position:relative;box-shadow:0 4px 0 var(--line)}
 .av.sm{width:50px;height:50px;font-size:25px;box-shadow:none}
-.av .lvb{position:absolute;right:-8px;bottom:-6px;min-width:32px;height:32px;padding:0 7px;border-radius:999px;background:var(--star);color:#173049;border:3px solid var(--line);font:400 17px/26px 'Jua',sans-serif;font-style:normal;text-align:center}
+.av .lvb{position:absolute;right:-8px;bottom:-6px;min-width:32px;height:32px;padding:0 7px;border-radius:999px;background:var(--star);color:#173049;border:3px solid var(--line);font:400 17px/26px var(--fh),sans-serif;font-style:normal;text-align:center}
 .av.sm .lvb{min-width:24px;height:24px;font-size:13px;line-height:18px;border-width:2px;right:-8px;bottom:-6px;padding:0 4px}
 .kidc .av{animation:bob 3s ease-in-out infinite}
 .kidc:nth-child(2) .av{animation-delay:-1s}.kidc:nth-child(3) .av{animation-delay:-2s}
@@ -242,10 +242,10 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#9be37f,#2f9e4f);border-radius:999px;transition:width .9s ease}
 .xpbar.big{height:24px;border-width:3px}
 .kchips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.fire{font-family:'Jua',sans-serif;font-size:20px;background:var(--fireb);color:var(--firec);border:2px solid var(--line);border-radius:999px;padding:1px 12px;white-space:nowrap}
+.fire{font-family:var(--fh),sans-serif;font-size:20px;background:var(--fireb);color:var(--firec);border:2px solid var(--line);border-radius:999px;padding:1px 12px;white-space:nowrap}
 .fire.off{filter:grayscale(1);opacity:.6}
 .td{display:inline-flex;gap:5px}
-.td i{font-style:normal;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:400 15px/1 'Jua',sans-serif;background:var(--card);color:var(--soft)}
+.td i{font-style:normal;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:400 15px/1 var(--fh),sans-serif;background:var(--card);color:var(--soft)}
 .td i.on{background:var(--sc);color:#fff}
 
 /* 가족 정원 */
@@ -254,7 +254,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .famh .em{font-size:56px;line-height:1}
 .famh h3{font-size:26px}
 .famh p{margin:4px 0 0;font-size:17px}
-.famh .famn{margin-left:auto;font:400 30px 'Jua',sans-serif;white-space:nowrap}
+.famh .famn{margin-left:auto;font:400 30px var(--fh),sans-serif;white-space:nowrap}
 .fammeter{display:flex;height:26px;border:3px solid var(--line);border-radius:999px;background:var(--pale);overflow:hidden;margin:14px 0 8px}
 .fammeter i{display:block;height:100%;transition:width .9s ease}
 .famleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:16px}
@@ -266,9 +266,9 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .dash .card{padding:18px 20px}
 .dash p{margin:6px 0 0;font-size:17px}
 .lvtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.lvbig{font:400 52px/1 'Jua',sans-serif;color:var(--lv)}
-.stage{font:400 28px/1 'Jua',sans-serif}
-.fireBig{display:flex;align-items:baseline;gap:6px;font-family:'Jua',sans-serif;font-size:42px;line-height:1}
+.lvbig{font:400 52px/1 var(--fh),sans-serif;color:var(--lv)}
+.stage{font:400 28px/1 var(--fh),sans-serif}
+.fireBig{display:flex;align-items:baseline;gap:6px;font-family:var(--fh),sans-serif;font-size:42px;line-height:1}
 .fireBig b{font-weight:400;font-size:60px;color:var(--hot)}
 .fireBig span{font-size:24px}
 .fireBig.off{opacity:.6;filter:grayscale(.8)}
@@ -278,7 +278,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .rest small{display:block;color:var(--soft);font-size:15px}
 .msn h3{font-size:24px;margin-bottom:12px}
 .msnrow{display:flex;gap:10px;justify-content:space-around}
-.mk{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Jua',sans-serif;font-size:19px}
+.mk{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--fh),sans-serif;font-size:19px}
 .mk b{font-weight:400;width:70px;height:70px;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-size:22px;color:var(--soft);background:var(--pale)}
 .mk.on b{background:var(--sc);color:#fff;border-style:solid;font-size:34px;animation:pop .5s ease-out}
 .msn.rb{background:linear-gradient(160deg,var(--card) 35%,light-dark(#fff6d6,#3d3516))}
@@ -303,7 +303,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .prog i{width:22px;height:22px}
 .pill.fire{font-size:22px;padding:3px 14px}
 .good .gs .xpg{font-size:24px;color:var(--lv);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:2px 12px;margin-left:6px}
-.combo{font-family:'Jua',sans-serif;font-size:24px;color:var(--firec);margin:4px 0;animation:pop .5s ease-out}
+.combo{font-family:var(--fh),sans-serif;font-size:24px;color:var(--firec);margin:4px 0;animation:pop .5s ease-out}
 .opt.ok{animation:pop .45s ease-out}
 
 /* 한 판 끝: 경험치 */
@@ -311,9 +311,9 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .xpbox .j{font-size:28px;margin:0 0 6px;color:var(--lv)}
 .xpbox ul{list-style:none;margin:0 0 8px;padding:0}
 .xpbox li{display:flex;justify-content:space-between;font-size:18px;padding:2px 0;border-bottom:1px dashed color-mix(in srgb,var(--line) 30%,transparent)}
-.xpbox li b{font-family:'Jua',sans-serif;font-weight:400;font-size:20px}
+.xpbox li b{font-family:var(--fh),sans-serif;font-weight:400;font-size:20px}
 .xpbox p{margin:4px 0 0;font-size:17px}
-.sline{font-family:'Jua',sans-serif;font-size:22px;margin:12px 0 0}
+.sline{font-family:var(--fh),sans-serif;font-size:22px;margin:12px 0 0}
 
 /* 축하 창 */
 .ov{position:fixed;inset:0;background:rgba(10,25,45,.6);display:grid;place-items:center;z-index:50;padding:18px;animation:fade .2s ease-out}
@@ -323,7 +323,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .ovc h2{font-size:clamp(28px,7vw,36px);margin:10px 0 6px;position:relative}
 .ovc p{font-size:19px;margin:0 0 18px;position:relative}
 .ovc button{position:relative}
-.tierlab{display:inline-block;font:400 20px 'Jua',sans-serif;border:3px solid var(--line);border-radius:999px;padding:2px 16px;background:var(--rc);color:#173049;position:relative}
+.tierlab{display:inline-block;font:400 20px var(--fh),sans-serif;border:3px solid var(--line);border-radius:999px;padding:2px 16px;background:var(--rc);color:#173049;position:relative}
 .tierlab.t4{background:linear-gradient(90deg,#ff8fa3,#ffd36b,#8fe08a,#7cc8f2,#c7a6ff)}
 .cf{position:absolute;top:-24px;width:12px;height:18px;border-radius:3px;animation:fall 2.4s linear infinite;opacity:.9}
 @keyframes fall{to{transform:translateY(560px) rotate(600deg)}}
@@ -336,16 +336,16 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .tabs button[aria-pressed=true]{background:var(--hot);color:#fff}
 @media(max-width:600px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sec{font-size:26px;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
-.sec small{font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--soft)}
+.sec small{font-family:var(--fb),sans-serif;font-size:15px;color:var(--soft)}
 .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
 .bg{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:14px 8px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
 .ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:48px;border:7px solid var(--rc);background:var(--pale);position:relative}
 .ring.t4{border-color:transparent;background:linear-gradient(var(--pale),var(--pale)) padding-box,conic-gradient(#ff5d73,#ffc21a,#5cbf6a,#4fb3e8,#b388ff,#ff5d73) border-box}
 .ring.t0 .em,.bg.lk .em{filter:grayscale(1);opacity:.3}
 .bg.lk{border-style:dashed}
-.bg b{font:400 20px/1.15 'Jua',sans-serif}
+.bg b{font:400 20px/1.15 var(--fh),sans-serif}
 .bg small{font-size:14px;color:var(--soft);line-height:1.35}
-.bg .tn{font:400 16px 'Jua',sans-serif;border:2px solid var(--line);border-radius:999px;padding:0 10px;background:var(--rc);color:#173049}
+.bg .tn{font:400 16px var(--fh),sans-serif;border:2px solid var(--line);border-radius:999px;padding:0 10px;background:var(--rc);color:#173049}
 .bg .tn.t4{background:linear-gradient(90deg,#ff8fa3,#ffd36b,#8fe08a,#7cc8f2,#c7a6ff)}
 .dots4{display:flex;gap:5px}
 .dots4 i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--pale)}
@@ -359,21 +359,21 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .pile .em:nth-child(2){transform:translate(-14px,8px) rotate(-12deg)}
 .pile .em:nth-child(3){transform:translate(14px,10px) rotate(12deg)}
 .pile.none .em{filter:grayscale(1);opacity:.25}
-.stk .cnt{font:400 40px/1 'Jua',sans-serif;color:var(--hot)}
-.stk b{display:block;font:400 22px 'Jua',sans-serif;margin-top:4px}
+.stk .cnt{font:400 40px/1 var(--fh),sans-serif;color:var(--hot)}
+.stk b{display:block;font:400 22px var(--fh),sans-serif;margin-top:4px}
 .stk small{font-size:15px;color:var(--soft)}
 /* 내 기록 */
 .recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .rec{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:12px}
 .rec .em{font-size:42px}
-.rec b{display:block;font:400 34px/1.05 'Jua',sans-serif}
+.rec b{display:block;font:400 34px/1.05 var(--fh),sans-serif}
 .rec small{font-size:15px;color:var(--soft)}
 /* 달력 */
 .calnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .calnav h3{font-size:30px}
 .calnav button{min-width:64px}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.calg .wd{text-align:center;font:400 17px 'Jua',sans-serif;color:var(--soft)}
+.calg .wd{text-align:center;font:400 17px var(--fh),sans-serif;color:var(--soft)}
 .calg .wd.sun{color:#e8517a}.calg .wd.sat{color:#1677c9}
 .cd{aspect-ratio:1;border:2px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3px;font-size:14px;position:relative;overflow:hidden}
 .cd .em{font-size:clamp(20px,5vw,34px);line-height:1.1}
@@ -388,7 +388,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .adm h3{font-size:24px;margin-bottom:8px}
 .adm p{margin:4px 0 10px}
 .adm textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;border:3px solid var(--line);border-radius:16px;padding:10px;background:var(--pale);color:var(--ink);margin-bottom:10px;word-break:break-all}
-.adm .msg{font-family:'Jua',sans-serif;font-size:19px;color:var(--lv)}
+.adm .msg{font-family:var(--fh),sans-serif;font-size:19px;color:var(--lv)}
 .adm .warn{background:#d64545;color:#fff}
 
 @media(prefers-reduced-motion:reduce){.kidc .av,.ovc,.ovemo,.cf,.mk.on b,.combo,.opt.ok{animation:none}.cf{display:none}}
@@ -407,16 +407,16 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .grow{font-size:15px!important;color:var(--soft)}
 .dbtn{margin-top:10px;font-size:20px;min-height:52px;display:inline-flex;align-items:center;gap:6px}
 .coin{width:1.1em;height:1.1em}
-.coinl{font-family:'Jua',sans-serif;font-size:21px!important;display:flex;align-items:center;gap:6px;margin-top:8px!important}
-.coinl small{font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--soft)}
+.coinl{font-family:var(--fh),sans-serif;font-size:21px!important;display:flex;align-items:center;gap:6px;margin-top:8px!important}
+.coinl small{font-family:var(--fb),sans-serif;font-size:15px;color:var(--soft)}
 .ovch{width:min(220px,60vw);margin:0 auto;border:4px solid var(--line);border-radius:30px;overflow:hidden;aspect-ratio:200/230;position:relative;animation:pop .8s ease-out}
 .chstage{border:4px solid var(--line);border-radius:32px;overflow:hidden;aspect-ratio:200/230;background:var(--pale);box-shadow:0 6px 0 var(--line);max-width:360px;margin:0 auto;width:100%}
 .chstage .chsvg{animation:bob 3s ease-in-out infinite}
 .pickw,.dressw{display:grid;gap:18px}
 @media(min-width:760px){.pickw,.dressw{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}.chside{position:sticky;top:12px}}
 .chside{text-align:center}
-.chname{font-family:'Jua',sans-serif;font-size:22px;margin:12px 0 8px}
-.dmsg{font-family:'Jua',sans-serif;font-size:19px;color:var(--hot);margin:10px 0 0}
+.chname{font-family:var(--fh),sans-serif;font-size:22px;margin:12px 0 8px}
+.dmsg{font-family:var(--fh),sans-serif;font-size:19px;color:var(--hot);margin:10px 0 0}
 .sps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .spb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:24px}
 .spb .chsvg{width:100%;height:auto;aspect-ratio:184/190}
@@ -431,18 +431,18 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .itm .ipv{width:100%;aspect-ratio:200/230;border-radius:18px;overflow:hidden;background:var(--pale);display:block}
 .itm .ipv.none{display:grid;place-items:center;font-size:48px;font-family:var(--emoji)}
 .itm b{font-weight:400;font-size:19px}
-.itm small{font-family:'Gowun Dodum',sans-serif;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:4px;justify-content:center}
+.itm small{font-family:var(--fb),sans-serif;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:4px;justify-content:center}
 .itm.on{background:light-dark(#e3f8ea,#14432b);outline:4px solid var(--okline);outline-offset:1px}
-.itm.on small{color:var(--okline);font-family:'Jua',sans-serif;font-size:16px}
+.itm.on small{color:var(--okline);font-family:var(--fh),sans-serif;font-size:16px}
 .itm.lk .ipv{filter:saturate(.25);opacity:.6}
 .itm.ask{outline:4px solid var(--hot);outline-offset:1px;animation:shake .4s}
-.itm.ask small{color:var(--hot);font-family:'Jua',sans-serif;font-size:15px}
+.itm.ask small{color:var(--hot);font-family:var(--fh),sans-serif;font-size:15px}
 @media(prefers-reduced-motion:reduce){.chstage .chsvg,.ovch,.itm.ask{animation:none}}
 /* 난이도 · 중학교 수학 기호 (12/26 추가) */
 .difsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:-4px 0 16px}
 .difsel button{display:flex;flex-direction:column;align-items:center;padding:8px 6px;line-height:1.2;font-size:21px;min-height:76px}
 .difsel .de{font-size:26px}
-.difsel small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--soft)}
+.difsel small{font-family:var(--fb),sans-serif;font-size:13px;color:var(--soft)}
 .difsel button[aria-pressed=true]{background:var(--sc);color:#fff}
 .difsel button[aria-pressed=true] small{color:#fff}
 .rvtag.ext{background:light-dark(#fff8d6,#3d3412);color:light-dark(#8a5a00,#ffd86b)}
@@ -455,13 +455,13 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .ebox{display:inline-block;width:.9em;height:1em;border:.08em dashed currentColor;border-radius:.15em;vertical-align:middle}
 .sys{display:inline-block;text-align:left;border-left:.12em solid currentColor;padding-left:.4em;line-height:1.4}
 .q.math sup{font-size:.6em}
-.rvtag{display:inline-block;font-family:'Jua',sans-serif;font-size:16px;background:light-dark(#fff1e6,#4a2414);color:var(--firec);border:2px solid var(--line);border-radius:999px;padding:0 10px;margin-right:4px}
+.rvtag{display:inline-block;font-family:var(--fh),sans-serif;font-size:16px;background:light-dark(#fff1e6,#4a2414);color:var(--firec);border:2px solid var(--line);border-radius:999px;padding:0 10px;margin-right:4px}
 .mode.rvm{background:light-dark(#fff1e6,#3b2416);grid-column:1/-1}
 .mode.rvm b{color:var(--firec)}
-.rvc{font-family:'Jua',sans-serif;font-size:16px;color:var(--firec)}
-.mastl{font-family:'Jua',sans-serif;font-size:22px;color:var(--lv);margin:4px 0;animation:pop .5s ease-out}
+.rvc{font-family:var(--fh),sans-serif;font-size:16px;color:var(--firec)}
+.mastl{font-family:var(--fh),sans-serif;font-size:22px;color:var(--lv);margin:4px 0;animation:pop .5s ease-out}
 /* =====================================================================
-   별정원 공부방 — 들어가는 문(가족 비밀번호 → 아이 고르기 → 숫자 4개)과 우리집 별·상점
+   별정원 공부방 — 들어가는 문(앱 여는 비밀번호 → 아이 고르기 → 숫자 4개)과 우리집 별·상점
    ===================================================================== */
 .door{max-width:620px;margin:0 auto}
 .door .hero{margin-bottom:14px}
@@ -471,7 +471,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .door input[type=password]{width:100%;font-size:22px;min-height:56px;border:3px solid var(--line);border-radius:16px;padding:8px 14px;background:var(--pale);color:var(--ink)}
 .door .chk{display:flex;align-items:center;gap:10px;font-size:18px;margin:12px 0}
 .door .chk input{width:26px;height:26px}
-.door .err{color:#d64545;font-family:'Jua',sans-serif;font-size:19px;margin:8px 0;text-align:center}
+.door .err{color:#d64545;font-family:var(--fh),sans-serif;font-size:19px;margin:8px 0;text-align:center}
 .door .tip{color:var(--soft);font-size:16px;text-align:center;margin:10px 0}
 .door .kemo{font-size:46px;line-height:1;width:72px;height:72px;display:grid;place-items:center;border:3px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--kc) 30%,var(--card));flex:none}
 .pinbox{text-align:center}
@@ -479,24 +479,24 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .pindots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);background:var(--card)}
 .pindots i.on{background:var(--star)}
 .pinpad{display:grid;grid-template-columns:repeat(3,minmax(0,96px));gap:12px;justify-content:center}
-.pinpad button{font-size:30px;min-height:76px;font-family:'Jua',sans-serif}
+.pinpad button{font-size:30px;min-height:76px;font-family:var(--fh),sans-serif}
 .door .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
 /* 우리집 별(가족 ⭐): 금색 큰 별 + 이름표. 과목 별(작은 별)과 모양·색으로 구분 */
-.homestar{display:inline-flex;align-items:center;gap:8px;font-family:'Jua',sans-serif;font-size:21px;min-height:52px;padding:4px 14px;border-radius:999px;
+.homestar{display:inline-flex;align-items:center;gap:8px;font-family:var(--fh),sans-serif;font-size:21px;min-height:52px;padding:4px 14px;border-radius:999px;
   background:linear-gradient(180deg,#fff3c4,#ffd24a);color:#5a3d00;border-color:#8a6100;box-shadow:0 4px 0 #8a6100}
 .homestar .hs{font-size:28px;line-height:1}
-.homestar small{font-family:'Gowun Dodum',sans-serif;font-size:13px;font-weight:700;background:#fff;border:2px solid #8a6100;border-radius:999px;padding:0 8px}
+.homestar small{font-family:var(--fb),sans-serif;font-size:13px;font-weight:700;background:#fff;border:2px solid #8a6100;border-radius:999px;padding:0 8px}
 .impc{border-color:var(--lv)}
 .impc h3{margin-bottom:6px}
 .impl{display:grid;gap:12px}
 .impl button{display:flex;align-items:center;gap:14px;text-align:left}
 .impl .av{width:84px;height:84px}
-.impl b{font-family:'Jua',sans-serif;font-size:23px;display:block}
+.impl b{font-family:var(--fh),sans-serif;font-size:23px;display:block}
 /* 섬 창(원래 영단어 저금통·논술홈런을 공부방 안에서 열기) */
 body.islon{overflow:hidden}
 .isl{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--bg)}
 .islbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:3px solid var(--line);background:var(--card)}
-.islbar b{font-family:'Jua',sans-serif;font-size:22px}
+.islbar b{font-family:var(--fh),sans-serif;font-size:22px}
 .islbar .islnote{flex:1;font-size:15px;color:var(--soft)}
 .islbar .back{min-height:48px;font-size:18px}
 .isl iframe{flex:1;width:100%;border:0;background:#fff}
@@ -506,16 +506,16 @@ body.islon{overflow:hidden}
 .rvc h3{font-size:24px;margin-bottom:4px}
 .rvc .tip{color:var(--soft);font-size:16px;margin:4px 0 10px}
 .rvrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:2px dashed var(--pale)}
-.rvrow .badge{font-family:'Jua',sans-serif;font-size:22px;min-width:52px;height:52px;display:grid;place-items:center;border:3px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--sc,#ffc21a) 30%,var(--card))}
+.rvrow .badge{font-family:var(--fh),sans-serif;font-size:22px;min-width:52px;height:52px;display:grid;place-items:center;border:3px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--sc,#ffc21a) 30%,var(--card))}
 .rvt{flex:1;min-width:0}.rvt b{display:block;font-size:20px}.rvt small{font-size:16px;color:var(--soft)}
 .rvrow button{min-height:52px;font-size:19px}
 /* 영단어·논술·상점 (별정원 모양) */
 .wdsm{font-size:15px;color:var(--soft);margin:6px 0}
 .wdnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
 .wdnums span{display:flex;flex-direction:column;align-items:center;background:var(--pale);border:2px solid var(--line);border-radius:16px;padding:8px 4px;font-size:14px}
-.wdnums b{font-family:'Jua',sans-serif;font-size:30px;font-weight:400}
+.wdnums b{font-family:var(--fh),sans-serif;font-size:30px;font-weight:400}
 .wdstep{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}
-.wdstep b{font-family:'Jua',sans-serif;font-size:22px;font-weight:400}
+.wdstep b{font-family:var(--fh),sans-serif;font-size:22px;font-weight:400}
 .wdstep button{min-width:52px;min-height:48px;font-size:24px}
 .wdstep input{width:110px;min-height:48px;font-size:20px;border:3px solid var(--line);border-radius:14px;padding:0 10px;background:var(--card);color:var(--ink)}
 .wdchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -524,8 +524,8 @@ body.islon{overflow:hidden}
 .wdchips small{font-size:13px;color:var(--soft)}
 .wdhave{display:inline-flex;align-items:center;min-height:44px;padding:4px 12px;border:2px dashed var(--line);border-radius:14px;color:var(--soft);font-size:16px}
 .wdflip{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:220px;justify-content:center;border-radius:24px;padding:16px}
-.wdword{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(40px,10vw,64px);letter-spacing:.5px}
-.wdmean{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px)}
+.wdword{font-family:var(--fh),sans-serif;font-weight:400;font-size:clamp(40px,10vw,64px);letter-spacing:.5px}
+.wdmean{font-family:var(--fh),sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px)}
 .wdemo{font-family:var(--emoji);font-size:48px}
 .wdexm{font-size:18px;color:var(--soft)}
 .wdq{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -535,19 +535,19 @@ body.islon{overflow:hidden}
 .wdspell input{text-align:center;letter-spacing:1px}
 .wdlab{display:block;margin:10px 0;font-size:18px}
 .wdlab textarea,.thcm textarea{font-size:18px}
-.wdmask{font-family:'Jua',monospace;font-size:34px;letter-spacing:6px;text-align:center;margin:6px 0}
-.wdxp{font-family:'Jua',sans-serif;font-size:22px;color:var(--lv)}
+.wdmask{font-family:var(--fh),monospace;font-size:34px;letter-spacing:6px;text-align:center;margin:6px 0}
+.wdxp{font-family:var(--fh),sans-serif;font-size:22px;color:var(--lv)}
 .wdgot{list-style:none;padding:0;margin:10px auto;max-width:420px;text-align:left}
 .wdgot li{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 4px}
 .wderr{color:#c0392b;font-weight:700}
 .wdlines{display:grid;gap:10px;margin:12px 0}
 .wdline{position:relative;height:96px;border:3px solid var(--line);border-radius:18px;background:repeating-linear-gradient(transparent 0 46px,var(--pale) 46px 50px);overflow:hidden}
 .wdline canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:2}
-.wdline .ghost{position:absolute;left:14px;top:12px;font-family:'Jua',sans-serif;font-size:56px;color:var(--soft);opacity:.35;z-index:1;pointer-events:none}
+.wdline .ghost{position:absolute;left:14px;top:12px;font-family:var(--fh),sans-serif;font-size:56px;color:var(--soft);opacity:.35;z-index:1;pointer-events:none}
 .wdline button{position:absolute;right:6px;top:6px;z-index:3;min-height:40px;min-width:40px;font-size:18px;padding:0}
 .thpart{display:block;margin:12px 0}
 .thph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.thph b{font-family:'Jua',sans-serif;font-weight:400;font-size:21px}
+.thph b{font-family:var(--fh),sans-serif;font-weight:400;font-size:21px}
 .thph small{color:var(--soft);font-size:14px}
 .thpaper{width:100%;font-size:21px;line-height:1.7;border:3px solid var(--line);border-radius:18px;padding:10px 14px;background:var(--card);color:var(--ink);font-family:inherit;resize:vertical}
 .thpaper.big{min-height:180px}
@@ -563,9 +563,9 @@ body.islon{overflow:hidden}
 .shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .shitem{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px}
 .shem{font-family:var(--emoji);font-size:46px}
-.shcost{font-family:'Jua',sans-serif;font-size:24px;color:#b8860b}
+.shcost{font-family:var(--fh),sans-serif;font-size:24px;color:#b8860b}
 .shwallet{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.shwallet>b{font-family:'Jua',sans-serif;font-weight:400;font-size:40px}
+.shwallet>b{font-family:var(--fh),sans-serif;font-weight:400;font-size:40px}
 .shmsg{background:var(--ok);border:2px solid var(--okline);border-radius:16px;padding:10px 14px;font-weight:700}
 .shmsg.err{background:#fdecec;border-color:#c0392b;color:#b42318}
 button.arm{background:#c2185b;color:#fff}
@@ -668,6 +668,24 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .diftip .tipacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
 .pinwait{margin:6px 0 0;font-weight:800;color:var(--ink2,#5b6b7b);text-align:center;animation:pw 1.2s ease-in-out infinite}
 @keyframes pw{50%{opacity:.45}}
+/* 12-29 연습장: 넓은 화면은 문제 아래 하얀 판 · 펜/지우개 굵기 */
+#memo.dock{position:relative;inset:auto;z-index:auto;display:block;margin-top:14px;height:max(340px,46vh);background:#fff;border-radius:18px;box-shadow:0 2px 0 var(--line),0 8px 18px rgba(0,0,0,.10);background-image:radial-gradient(#E3E6EA 1.4px,transparent 1.4px);background-size:28px 28px;overflow:hidden}
+#memo.dock .memot{top:10px;bottom:auto}
+.memolab{display:none}#memo.dock .memolab{display:block;position:absolute;left:14px;bottom:10px;font-family:var(--fh),sans-serif;font-size:18px;color:#8a8f98;pointer-events:none}
+.inkws{display:inline-flex;gap:4px;align-items:center}.inksep{width:2px;align-self:stretch;background:var(--line,#ccc);margin:0 2px;opacity:.5}
+button.inkdot{min-width:42px;width:42px;min-height:42px;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+.inkdot i{display:block;border-radius:50%;background:#1b2a4a}
+.inkdot.on,.inkbar button.on{background:#fff0a8;color:#173049}
+/* 12-29 영단어 써 보기: 하얀 종이 */
+.wdpaper{background:#fff;border-radius:16px;box-shadow:0 2px 0 var(--line),0 8px 18px rgba(0,0,0,.10);overflow:hidden;margin:12px 0}
+.wdpaper .wdline{height:118px;border:0;border-radius:0;border-bottom:2px solid #E6E8EC;background:#fff}
+.wdpaper .wdline::before{content:'';position:absolute;left:0;right:0;top:42px;border-top:1px dashed #E6E8EC}
+.wdpaper .wdline .ghost{top:auto;bottom:14px;left:22px;font-size:82px;line-height:1;color:#C9CDD3;opacity:1;letter-spacing:6px}
+.wdpaper .wdline .lab{position:absolute;right:56px;top:8px;font-size:13px;color:#8a8f98;z-index:1;pointer-events:none}
+.wdpaper .wdline button{background:#fff;color:#173049}
+.inkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border-radius:16px;padding:6px 10px;margin-top:10px}
+.inkbar button{min-height:44px;font-size:17px;padding:2px 12px}
+.wdwchips button.done{opacity:.7}.wdwchips button.cur{outline:3px solid var(--hot)}
 .nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
 /* 지인 배포판(기기 저장판) */
 .welcome{margin-top:14px}.welcome h2{margin-bottom:6px}
@@ -680,6 +698,95 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .bkwarn{background:#fff6d6;border-color:#f0c400}.bkwarn p{margin:0 0 8px;font-weight:800}
 .lpfilein{display:block;margin:8px 0;padding:10px 12px;border:2px dashed var(--line,#c9d6e2);border-radius:12px;font-weight:800;cursor:pointer}
 .lpfilein input{display:block;margin-top:6px;font-size:14px}
+
+.rfkid{border-top:2px dashed var(--pale);padding:8px 0}.rfkid b{font-size:20px}.rfkid ul{margin:4px 0 0;padding-left:20px;font-size:16px;line-height:1.6}
+
+/* ===== 12/29 앱 디자인 테마 (운용샘: 기본은 C 종이 스티커북, E·F·G·H는 어른 메뉴에서 고르기) =====
+   보기만 바뀌어요. 기록·별·꾸미기·동물 친구는 그대로예요. 고른 테마는 이 기기에만 저장돼요.
+   html[data-at=…] 는 원래 색(:root)보다 앞서고, 아이가 고른 프로필 색(:root[data-kt])보다는 뒤예요.
+   어두운 테마(F·H)는 프로필 색보다도 앞서요(글자가 안 보이지 않게). */
+:root{--fh:'Jua';--fb:'Gowun Dodum'}
+
+/* --- C 종이 스티커북 (기본) --- */
+html[data-at=C]{color-scheme:light;--fh:'Gaegu';--fb:'Gothic A1';
+  --bg:#F6EBDD;--card:#FFFDF8;--ink:#3B2A1E;--soft:#6E5644;--line:#5B4636;--pale:#F3E6D4;--hot:#E2553F;--star:#FFC21A;
+  --ok:#E3F4E8;--okline:#3E8E7E;--sky1:#CDE8F2;--sky2:#EEF7F4;--sun:#FFD45C;--hill1:#B9DB9A;--hill2:#8CC47A;--sea:#7CC3D8;--sand:#F2D9A8;
+  --fireb:#FFF1E6;--firec:#B8410C;--lv:#2F7D6E;--st-b:4px solid #FFFFFF;--st-sh:0 3px 0 #E4D3BF,0 8px 18px rgba(59,42,30,.14)}
+html[data-at=C] body{background-image:radial-gradient(circle at 2px 2px,rgba(91,70,54,.08) 1.4px,transparent 0)}
+
+/* --- E 바다 섬 지도 --- */
+html[data-at=E]{color-scheme:light;--fh:'Sunflower';--fb:'Nanum Gothic';
+  --bg:#D7F0F8;--card:#FFFFFF;--ink:#12384A;--soft:#3E6475;--line:#1F5A73;--pale:#EAF8FC;--hot:#D9472F;--star:#FFC21A;
+  --ok:#E0F5EF;--okline:#138F8A;--sky1:#9ADCF0;--sky2:#E8F8FC;--sun:#FFD45C;--hill1:#F4D58E;--hill2:#E8C06A;--sea:#4FB3E8;--sand:#FFE9B8;
+  --fireb:#FFEDE8;--firec:#B8381F;--lv:#0E7C78;--st-b:0 solid transparent;--st-sh:0 8px 20px rgba(18,56,74,.16)}
+html[data-at=E] body{background-image:radial-gradient(ellipse 900px 520px at 50% 60%,#FFF3D6 0 60%,transparent 61%)}
+
+/* --- F 칠판과 분필 --- */
+html[data-at=F][data-at]{color-scheme:dark;--fh:'Hi Melody';--fb:'Nanum Gothic';
+  --bg:#234A3A;--card:#2A5442;--ink:#F4F1E6;--soft:#C9D8CC;--line:#0F241B;--pale:#2D5A47;--hot:#FFD45C;--star:#FFD45C;
+  --ok:#2F6B4F;--okline:#8BE08F;--sky1:#1C3D30;--sky2:#2D5A47;--sun:#F4F1E6;--hill1:#3B6E57;--hill2:#2F5E49;--sea:#3F7A86;--sand:#8A7A55;
+  --fireb:#3A5A2F;--firec:#FFD45C;--lv:#FFD45C;--st-b:2px dashed #6F9480;--st-sh:none}
+html[data-at=F] body{background-image:none;border:14px solid #8A5A35;min-height:100vh;box-sizing:border-box}
+html[data-at=F] button.main{color:#173049}
+
+/* --- G 말랑 젤리 --- */
+html[data-at=G]{color-scheme:light;--fh:'Yeon Sung';--fb:'Noto Sans KR';
+  --bg:#FFF0F6;--card:#FFFFFF;--ink:#3D2350;--soft:#6E5880;--line:#5A3A70;--pale:#FFE3F0;--hot:#D6337A;--star:#FFC21A;
+  --ok:#E6F8EF;--okline:#1E9E6A;--sky1:#FFD1E6;--sky2:#FFF5FA;--sun:#FFE14D;--hill1:#C9F0D8;--hill2:#9EE3BC;--sea:#A9D8FF;--sand:#FFE3C2;
+  --fireb:#FFE6F1;--firec:#B0215E;--lv:#7A4FE0;--st-b:0 solid transparent;--st-sh:0 8px 0 #F3D1E3,0 14px 24px rgba(61,35,80,.10)}
+html[data-at=G] body{background-image:none}
+
+/* --- H 8비트 게임 --- */
+html[data-at=H][data-at]{color-scheme:dark;--fh:'Black Han Sans';--fb:'Nanum Gothic Coding';
+  --bg:#1B1033;--card:#2E1F57;--ink:#FFFFFF;--soft:#CFC3F0;--line:#0B0617;--pale:#2A1B4D;--hot:#FFE14D;--star:#FFE14D;
+  --ok:#1F4A42;--okline:#4DE1C1;--sky1:#2A1B4D;--sky2:#4B2E85;--sun:#FFE14D;--hill1:#3C2A70;--hill2:#2E1F57;--sea:#2F5FB3;--sand:#6B4FA8;
+  --fireb:#3A2A10;--firec:#FFE14D;--lv:#4DE1C1;--st-b:0 solid transparent;--st-sh:4px 0 0 #FFE14D,-4px 0 0 #FFE14D,0 4px 0 #FFE14D,0 -4px 0 #FFE14D,8px 8px 0 #0B0617}
+html[data-at=H] body{background-image:none}
+html[data-at=H] *{border-radius:0!important}
+html[data-at=H] button.main{color:#1B1033}
+
+/* 테마 공통: 카드·버튼 모양 (스티커 테두리·그림자) */
+html[data-at] :is(button,.card,.kidc,.subc):not(.chbig):not(.isl *){border:var(--st-b);box-shadow:var(--st-sh)}
+html[data-at] button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+html[data-at] .hero{border:var(--st-b);box-shadow:var(--st-sh)}
+
+/* ===== 아이패드 가로처럼 넓은 화면: 양옆 빈 공간 쓰기 ===== */
+@media (min-width:1000px){
+  html[data-at] #app{max-width:1320px}
+}
+@media (min-width:1000px) and (orientation:landscape){
+  /* 첫 화면: 왼쪽에 정원 그림·가족 정원, 오른쪽에 아이 카드 (C 시안 배치) */
+  html[data-at] .pickhome{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:28px;row-gap:12px;align-content:stretch}
+  html[data-at] .pickhome>.hero{grid-column:1;grid-row:1/4;align-self:stretch;display:flex;flex-direction:column}
+  html[data-at] .pickhome>.hero svg{height:100%!important;min-height:260px;flex:1}
+  html[data-at] .pickhome>.h2{grid-column:2;grid-row:1;margin:4px 2px 0}
+  html[data-at] .pickhome>p.err{grid-column:2}
+  html[data-at] .pickhome>.kids{grid-column:2;grid-row:2/5;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px}
+  html[data-at] .pickhome>.fam{grid-column:1;grid-row:4;margin-top:0}
+  html[data-at] .pickhome>.note{grid-column:1;grid-row:5;margin:0 2px}
+  html[data-at] .pickhome>.foot{grid-column:1/-1;grid-row:6}
+  /* 아이 카드: 카드는 작게, 동물 친구는 크게, 정보는 연속일·과목 참여만 알맞게 */
+  html[data-at] .pickhome .kidc{padding:10px 16px;gap:16px;min-height:0}
+  html[data-at] .pickhome .kidc .av,html[data-at] .pickhome .kidc .kemo{width:118px;height:118px;font-size:56px}
+  html[data-at] .pickhome .kt b{font-size:32px}
+  html[data-at=C] .pickhome .kids>.kidc:nth-child(3n+1){transform:rotate(-.6deg)}
+  html[data-at=C] .pickhome .kids>.kidc:nth-child(3n+2){transform:rotate(.5deg)}
+  html[data-at=C] .pickhome .kids>.kidc:nth-child(3n){transform:rotate(-.3deg)}
+  /* 아이 화면: 왼쪽에 큰 친구 카드, 오른쪽에 나머지 */
+  html[data-at] .dash{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+  html[data-at] .lvcard{grid-template-columns:minmax(0,190px) minmax(0,1fr)}
+  html[data-at] .subs{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+}
+
+/* 어른 메뉴: 테마 고르기 칸 */
+.atrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.atrow button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:10px 12px;min-height:84px}
+.atrow button i{display:flex;gap:4px}.atrow button i b{width:20px;height:20px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.2)}
+.atrow button.on{outline:4px solid var(--hot);outline-offset:2px}
+.atrow small{font-size:13px;color:var(--soft)}
+html[data-at=F] .tabs button[aria-pressed=true],html[data-at=H] .tabs button[aria-pressed=true],html[data-at=F] .shtabs button[aria-pressed=true],html[data-at=H] .shtabs button[aria-pressed=true]{color:#173049}
+/* 테마 글꼴이 넓어서 그림 위 한 줄 소개가 두 줄로 넘치지 않게 */
+html[data-at] .hero p{font-size:clamp(14px,2.4vw,19px);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 
 </style>
 </head>
@@ -2779,7 +2886,7 @@ function doImport(){
 
 /* =====================================================================
    9) 들어가는 문 — 가족앱 서버(논술홈런·챙김이·영단어 저금통과 같은 서버)로 잠가요.
-      · 가족 비밀번호(기기에 기억할 수 있음) → 아이 고르기 → 아이 숫자 4개(입장권 12시간, 기기에 저장 안 함)
+      · 앱 여는 비밀번호(기기에 기억할 수 있음) → 아이 고르기 → 아이 숫자 4개(입장권 12시간, 기기에 저장 안 함)
       · 아이 이름·학년은 서버 프로필에서 받아요. 이 파일(공개 코드)에는 아이 이름을 넣지 않아요.
       · 우리집 별(가족 ⭐)과 상점·쿠폰·적금은 세 앱이 같이 쓰는 공용 상점(common/shop-kit.js)을 그대로 열어요.
       · 서버는 바꾸지 않아요. 지금 있는 서버 기능(login·profiles·enterProfile·fShop…)만 불러요.
@@ -2837,7 +2944,7 @@ async function doorBootNet(){
 /* 12/28 빠르게 열기: 지난번에 받은 프로필 목록을 이 기기에 적어 두고, 다음에 열 때는 그걸로 첫 화면을 바로 보여 줘요.
    서버에서 새 목록을 받으면 조용히 바꿔요. 서버를 미리 깨워 두는 효과도 있어서 숫자 4개 확인도 덜 기다려요. */
 const PCACHE='sr_pcache_v1';
-function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&c.fam===GATE.fam&&Array.isArray(c.profiles)?c:null}catch(e){return null}}
+function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&GATE.fam&&Array.isArray(c.profiles)&&c.profiles.length?c:null}catch(e){return null}}   // 12/29: 가족 입장권이 바뀌어도(다른 앱에서 다시 로그인) 적어 둔 목록으로 먼저 열고 뒤에서 확인
 function pcWrite(d){try{localStorage.setItem(PCACHE,JSON.stringify({fam:GATE.fam,profiles:(d&&d.profiles)||[],parents:(d&&d.parents)||[]}))}catch(e){}}
 function pcApply(d){GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart()}
 async function loadProfiles(){
@@ -2877,8 +2984,8 @@ function doorView0(){
   const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방<small class="nmx">(국영수+@)_share</small></h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
   const err=GATE.err?`<p class="err" role="alert">${esc(GATE.err)}</p>`:'';
   if(GATE.view==='loading')return `<div class="door">${top}<p class="tip">여는 중…</p></div>`;
-  if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>우리 가족 비밀번호</h2>
-    <form id="lockf"><label for="fpw">논술홈런·챙김이·영단어 저금통과 같은 가족 비밀번호예요.</label>
+  if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>앱 여는 비밀번호</h2>
+    <form id="lockf"><label for="fpw">논술홈런·챙김이·영단어 저금통과 같은 앱 여는 비밀번호예요.</label>
     <input type="password" id="fpw" autocomplete="current-password" required>
     <label class="chk"><input type="checkbox" id="keep" checked> 이 기기에서 기억하기</label>
     ${err}<button class="main wide" type="submit">들어가기</button></form></section>
@@ -2963,7 +3070,7 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
       · 아이 기록 지우기: 이 기기의 공부방 기록(레벨·코인·꾸미기·달력)과 서버의 정원 백업만 지워요.
         우리집 별(⭐)·논술·영단어 기록은 그대로예요. 두 번 눌러야 지워져요.
       · 아이 숫자 4개 바꾸기: 부모가 새 숫자를 두 번 넣으면 바로 바뀌어요.
-      · 가족 비밀번호·부모 비밀번호 바꾸기: 세 앱과 같은 비밀번호예요 (서버 기능 changePassword 그대로).
+      · 앱 여는 비밀번호·부모 비밀번호 바꾸기: 세 앱과 같은 비밀번호예요 (서버 기능 changePassword 그대로).
       · 서버는 바꾸지 않아요. 지금 있는 기능(enterParent·wResetPin·enterProfile·changePassword)만 불러요.
    ===================================================================== */
 const PAR={tok:'',who:'',pick:'',err:'',busy:false,wipeAsk:'',pinFor:'',msg:{}};
@@ -2998,11 +3105,11 @@ function parCards(){
   const pw=w=>`<div class="parpw"><input type="password" id="${w}c" autocomplete="current-password" aria-label="지금 비밀번호" placeholder="지금 비밀번호">
     <input type="password" id="${w}n" autocomplete="new-password" aria-label="새 비밀번호" placeholder="새 비밀번호 (6자 이상)">
     <input type="password" id="${w}a" autocomplete="new-password" aria-label="새 비밀번호 한 번 더" placeholder="새 비밀번호 한 번 더">
-    <button class="main" data-act="parpw" data-v="${w}">${w==='family'?'가족 비밀번호 바꾸기':'내 부모 비밀번호 바꾸기'}</button></div>${pmsg(w)}`;
+    <button class="main" data-act="parpw" data-v="${w}">${w==='family'?'앱 여는 비밀번호 바꾸기':'내 부모 비밀번호 바꾸기'}</button></div>${pmsg(w)}`;
   return `<section class="card"><h3>🧹 아이 기록 지우기</h3><p>이 기기의 공부방 기록(레벨·씨앗 코인·꾸미기·달력·배지)과 서버의 정원 백업을 지워요. 우리집 별(⭐)·상점·논술·영단어 기록은 그대로 남아요. 다른 기기에 남은 기록은 그 기기에서 따로 지워야 해요.</p>${kids}${pmsg('wipe')}</section>
   <section class="card"><h3>🔢 아이 숫자 4개 바꾸기</h3><p>새 숫자를 두 번 넣으면 바로 바뀌어요. 세 앱에서도 이 숫자로 들어가요.</p>${pins}${pmsg('pin')}</section>
-  <section class="card"><h3>🔑 가족 비밀번호 바꾸기</h3><p>처음 들어올 때 넣는 비밀번호예요. 바꾸면 이 기기와 다른 기기, 세 앱 모두 새 비밀번호로 다시 들어와야 해요.</p>${pw('family')}</section>
-  <section class="card"><h3>🛡️ 부모 비밀번호 바꾸기</h3><p>지금 들어온 ${esc(((GATE.parents||[]).find(p=>p.id===PAR.who)||{}).name||'부모')}의 비밀번호를 바꿔요. 가족 비밀번호와 달라야 해요.</p>${pw('parent')}</section>`;
+  <section class="card"><h3>🔑 앱 여는 비밀번호 바꾸기</h3><p>처음 들어올 때 넣는 비밀번호예요. 바꾸면 이 기기와 다른 기기, 세 앱 모두 새 비밀번호로 다시 들어와야 해요.</p>${pw('family')}</section>
+  <section class="card"><h3>🛡️ 부모 비밀번호 바꾸기</h3><p>지금 들어온 ${esc(((GATE.parents||[]).find(p=>p.id===PAR.who)||{}).name||'부모')}의 비밀번호를 바꿔요. 앱 여는 비밀번호와 달라야 해요.</p>${pw('parent')}</section>`;
 }
 function adminViewFam(){
   if(!PAR.tok)return parGateView();
@@ -3034,7 +3141,7 @@ const PAR_ACT={
     PAR.busy=true;PAR.msg[w]='';render();
     parApi('changePassword',{which:w,currentPassword:c,newPassword:n}).then(d=>{PAR.busy=false;
       if(d&&d.relogin){[TOKEN_KEY].concat(SHARED_KEYS).forEach(k=>ls.del(k));PAR.tok='';GATE.fam='';GATE.kid='';S={scr:'home'};GATE.view='lock';
-        GATE.err='가족 비밀번호를 바꿨어요. 새 비밀번호로 들어와 주세요. 다른 기기와 세 앱도 다시 들어와야 해요.';render();return}
+        GATE.err='앱 여는 비밀번호를 바꿨어요. 새 비밀번호로 들어와 주세요. 다른 기기와 세 앱도 다시 들어와야 해요.';render();return}
       PAR.msg[w]='부모 비밀번호를 바꿨어요. 세 앱 부모 모드에서도 새 비밀번호를 써요.';render()})
     .catch(e=>{PAR.busy=false;parErr(e,w)})}
 };
@@ -3091,48 +3198,72 @@ function freshStartNet(){
 })();
 window.__studyT={get S(){return S},sd:(k,s)=>sd(k,s),difTip:r=>difTip(r),tip:v=>ACT.tip(v),save:()=>save(),render:()=>render()};   // 시험·점검용
 
-/* ===== 수학 연습장 (문제 위에 겹치는 투명 판) =====
+/* ===== 수학 연습장 + 펜·지우개 굵기 (12-29) =====
    - 수학 문제 화면의 ✏️ 연습장 버튼으로 열고 닫아요
-   - 투명도 3단계: 문제가 비쳐 보이게 (맑게 · 중간 · 진하게)
+   - 화면이 넓으면(패드 가로) 문제 아래에 하얀 연습장이 펼쳐져서, 계산하면서 바로 위 보기를 누를 수 있어요
+   - 화면이 좁으면(폰) 예전처럼 문제 위에 겹치는 투명 판 (맑게 · 중간 · 진하게)
+   - 펜·지우개 굵기 3가지씩. 고른 굵기는 이 기기에 남아요 (영단어 써 보기와 같이 써요)
    - 같은 문제 안에서는 닫았다 열어도 그대로, 다음 문제로 넘어가면 저절로 지워져요
-   - 연필 · 지우개 · 전체 지우기. 손가락도 되고, 애플펜슬을 쓰면 손바닥이 닿아도 안 그려져요
+   - 손가락도 되고, 애플펜슬을 쓰면 손바닥이 닿아도 안 그려져요
    - 서버나 기록에는 남기지 않아요 */
-const MEMO={open:false,tool:'pen',op:1,strokes:[],key:null,pen:false,el:null,cv:null,cur:null};
+const INK={tool:'pen',pw:1,ew:1};
+const INK_PEN=[2.5,4.5,8],INK_ERA=[14,28,48];
+try{const o=JSON.parse(localStorage.getItem('starStudyRoom.ink')||'{}');if(o.tool==='pen'||o.tool==='eraser')INK.tool=o.tool;if(o.pw>=0&&o.pw<=2)INK.pw=o.pw;if(o.ew>=0&&o.ew<=2)INK.ew=o.ew}catch(e){}
+function inkSave(){try{localStorage.setItem('starStudyRoom.ink',JSON.stringify(INK))}catch(e){}}
+function inkW(t){return t==='eraser'?INK_ERA[INK.ew]:INK_PEN[INK.pw]}
+/* 펜·지우개 도구줄 (attr: 버튼에 붙일 data 이름, 예: data-m / data-ink) */
+function inkBar(attr,extra){const dot=(k,i,px)=>`<button ${attr}="${k}" data-i="${i}" class="inkdot${(k==='pw'?INK.tool==='pen'&&INK.pw===i:INK.tool==='eraser'&&INK.ew===i)?' on':''}" aria-label="${k==='pw'?'펜':'지우개'} 굵기 ${i+1}"><i style="width:${px}px;height:${px}px"></i></button>`;
+  return `<button ${attr}="pen" class="${INK.tool==='pen'?'on':''}">✏️ 펜</button><span class="inkws">${INK_PEN.map((w,i)=>dot('pw',i,[5,9,15][i])).join('')}</span><span class="inksep"></span>
+  <button ${attr}="eraser" class="${INK.tool==='eraser'?'on':''}">🧽 지우개</button><span class="inkws">${INK_ERA.map((w,i)=>dot('ew',i,[10,17,26][i])).join('')}</span><span class="inksep"></span>${extra||''}`}
+/* 도구줄 버튼 하나 누름 → true면 처리함 */
+function inkPick(k,i){if(k==='pen'||k==='eraser'){INK.tool=k;inkSave();return true}
+  if(k==='pw'){INK.tool='pen';INK.pw=i;inkSave();return true}if(k==='ew'){INK.tool='eraser';INK.ew=i;inkSave();return true}return false}
+
+const MEMO={open:false,op:1,strokes:[],key:null,pen:false,el:null,cv:null,cur:null,dock:false};
 const MEMO_OP=[{n:'맑게',a:.12},{n:'중간',a:.45},{n:'진하게',a:.85}];
 try{const o=+localStorage.getItem('starStudyRoom.memoOp');if(o>=0&&o<=2)MEMO.op=o}catch(e){}
-function memoBtn(){return `<button class="memob${MEMO.open?' on':''}" data-act="memo" aria-label="연습장 ${MEMO.open?'닫기':'열기'}">✏️ 연습장</button>`}
+function memoWide(){return window.innerWidth>=900&&window.innerHeight>=600}
+function memoBtn(){return `<button class="memob${MEMO.open?' on':''}" data-act="memo" aria-label="연습장 ${MEMO.open?'닫기':'열기'}">✏️ 연습장${MEMO.open?' 닫기':''}</button>`}
+function memoBar(){return inkBar('data-m',`<button data-m="clear">🗑 모두 지우기</button>${MEMO.dock?'':`<span class="memoop">${MEMO_OP.map((o,i)=>`<button data-m="op" data-i="${i}" class="${i===MEMO.op?'on':''}">${o.n}</button>`).join('')}</span>`}<button data-m="close" class="main">닫기 ✕</button>`)}
 function memoBuild(){if(MEMO.el)return;const d=document.createElement('div');d.id='memo';d.hidden=true;
-  d.innerHTML=`<canvas aria-label="연습장"></canvas><div class="memot" role="toolbar" aria-label="연습장 도구">
-    <button data-m="pen">✏️ 연필</button><button data-m="eraser">🧽 지우개</button><button data-m="clear">🗑 전체 지우기</button>
-    <span class="memoop">${MEMO_OP.map((o,i)=>`<button data-m="op" data-i="${i}">${o.n}</button>`).join('')}</span><button data-m="close" class="main">닫기 ✕</button></div>`;
-  document.body.appendChild(d);MEMO.el=d;MEMO.cv=d.querySelector('canvas');
+  d.innerHTML=`<canvas aria-label="연습장"></canvas><span class="memolab">연습장</span><div class="memot" role="toolbar" aria-label="연습장 도구"></div>`;
+  MEMO.el=d;MEMO.cv=d.querySelector('canvas');
   d.querySelector('.memot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;sfx('tap');
-    if(m==='pen'||m==='eraser')MEMO.tool=m;else if(m==='clear'){MEMO.strokes=[];memoDraw()}
+    if(inkPick(m,+b.dataset.i)){}else if(m==='clear'){MEMO.strokes=[];memoDraw()}
     else if(m==='op'){MEMO.op=+b.dataset.i;try{localStorage.setItem('starStudyRoom.memoOp',MEMO.op)}catch(x){}}
     else if(m==='close'){memoShow(false);return}memoTools()});
   const cv=MEMO.cv,pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')MEMO.pen=true;if(MEMO.pen&&e.pointerType==='touch')return;   // 펜슬을 쓰면 손바닥은 무시
-    e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}MEMO.cur={t:MEMO.tool,id:e.pointerId,p:[pt(e)]};MEMO.strokes.push(MEMO.cur);memoDraw()});
+    e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}MEMO.cur={t:INK.tool,w:inkW(INK.tool),id:e.pointerId,p:[pt(e)]};MEMO.strokes.push(MEMO.cur);memoDraw()});
   cv.addEventListener('pointermove',e=>{const c=MEMO.cur;if(!c||c.id!==e.pointerId)return;e.preventDefault();c.p.push(pt(e));memoDraw()});
   const end=e=>{if(MEMO.cur&&MEMO.cur.id===e.pointerId)MEMO.cur=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  window.addEventListener('resize',()=>{if(MEMO.open)memoSize()});
+  window.addEventListener('resize',()=>{if(MEMO.open){memoPlace();memoSize()}});
 }
-function memoSize(){const cv=MEMO.cv,dpr=window.devicePixelRatio||1;cv.width=Math.round(window.innerWidth*dpr);cv.height=Math.round(window.innerHeight*dpr);memoDraw()}
-function memoDraw(){const cv=MEMO.cv;if(!cv)return;const g=cv.getContext('2d'),dpr=window.devicePixelRatio||1;if(!g)return;
+function memoSize(){const cv=MEMO.cv;if(!cv)return;const dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect(),w=r.width||window.innerWidth,h=r.height||window.innerHeight;
+  cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));memoDraw()}
+function memoDraw(){const cv=MEMO.cv;if(!cv)return;const g=cv.getContext&&cv.getContext('2d'),dpr=window.devicePixelRatio||1;if(!g)return;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';
-  MEMO.strokes.forEach(s=>{g.globalCompositeOperation=s.t==='eraser'?'destination-out':'source-over';g.strokeStyle='#1b2a4a';g.lineWidth=s.t==='eraser'?28:3.5;
+  MEMO.strokes.forEach(s=>{g.globalCompositeOperation=s.t==='eraser'?'destination-out':'source-over';g.strokeStyle='#1b2a4a';g.lineWidth=s.w||(s.t==='eraser'?28:3.5);
     g.beginPath();s.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(s.p.length===1)g.lineTo(s.p[0][0]+.1,s.p[0][1]+.1);g.stroke()});
   g.globalCompositeOperation='source-over'}
-function memoTools(){const d=MEMO.el;if(!d)return;d.style.setProperty('--ma',MEMO_OP[MEMO.op].a);
-  d.querySelectorAll('[data-m]').forEach(b=>{const m=b.dataset.m;b.classList.toggle('on',m===MEMO.tool||(m==='op'&&+b.dataset.i===MEMO.op))})}
-function memoShow(on){memoBuild();MEMO.open=on;MEMO.el.hidden=!on;if(on){memoSize();memoTools()}const b=document.querySelector('.memob');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label','연습장 '+(on?'닫기':'열기'))}}
-/* 화면을 그린 뒤마다: 수학 문제가 아니면 숨기고, 다른 문제로 바뀌었으면 지워요 */
+function memoTools(){const d=MEMO.el;if(!d)return;d.style.setProperty('--ma',MEMO_OP[MEMO.op].a);d.querySelector('.memot').innerHTML=memoBar()}
+/* 넓은 화면은 문제 아래에, 좁은 화면은 화면 위에 겹쳐서 */
+function memoPlace(){const d=MEMO.el;if(!d||!MEMO.open)return;const want=memoWide();
+  if(want){const host=app.querySelector('.play');if(host){if(d.previousElementSibling!==host||!host.isConnected)host.after(d)}else if(d.parentNode!==document.body)document.body.appendChild(d)}
+  else if(d.parentNode!==document.body)document.body.appendChild(d);
+  const dock=want&&d.parentNode!==document.body;
+  if(dock!==MEMO.dock){MEMO.dock=dock;MEMO.strokes=[];memoTools()}   // 모양이 바뀌면 자리가 달라져서 비워요
+  d.classList.toggle('dock',dock)}
+function memoShow(on){memoBuild();MEMO.open=on;MEMO.el.hidden=!on;if(on){memoPlace();memoTools();memoSize()}else if(MEMO.el.parentNode&&MEMO.dock){MEMO.el.remove()}
+  const b=document.querySelector('.memob');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label','연습장 '+(on?'닫기':'열기'));b.textContent='✏️ 연습장'+(on?' 닫기':'')}}
+/* 화면을 그린 뒤마다: 수학 문제가 아니면 숨기고, 다른 문제로 바뀌었으면 지우고, 넓은 화면이면 문제 아래에 다시 붙여요 */
 function memoSync(){const R=S.R,inQ=S.scr==='quiz'&&S.sub==='math'&&R;
   const key=inQ?R.qs[R.i]:null;
   if(key!==MEMO.key){MEMO.key=key;MEMO.strokes=[];MEMO.cur=null;if(MEMO.open)memoDraw()}
-  if(!inQ&&MEMO.open)memoShow(false)}
+  if(!inQ&&MEMO.open){memoShow(false);return}
+  if(MEMO.open){const was=MEMO.el.isConnected&&MEMO.el.parentNode!==document.body;memoPlace();if(MEMO.dock&&!was)memoSize()}}
 const MEMO_ACT={memo:()=>memoShow(!MEMO.open)};
-window.__studyMemo=MEMO;   // 시험·점검용
+window.__studyMemo=MEMO;window.__studyInk={INK,inkW};   // 시험·점검용
 
 /* ===== 별정원 공부방 서버 연결 (가족앱 서버 v22) =====
    - 문제 별: 한 판 끝 ⭐2, 모두 첫 번에 ⭐1, 무지개 도장 ⭐5 → 우리집 별(공용 지갑). 하루 상한은 서버가 계산
@@ -3349,7 +3480,21 @@ function wdActive(){const d=WD.d;if(!d)return [];const a={};(d.decks||[]).forEac
 function wdPlan(){const d=WD.d,ws=wdActive(),S=d.settings;
   const nw=ws.filter(w=>w.box===0).slice(0,S.newMax);
   const rv=ws.filter(w=>w.box>0&&!w.grad&&w.due&&w.due<=d.today).sort((a,b)=>(b.note-a.note)||(a.due<b.due?-1:1)).slice(0,S.dailyMax);
-  return {nw,rv}}
+  // 12-29 오답 노트 단어는 복습 날이 아니어도 하루 3개까지 오늘 저금에 섞어요 (오늘 틀린 것·오늘 이미 맞힌 것은 빼고)
+  const tmr=wdNextDay(d.today),nt=ws.filter(w=>w.note&&!w.grad&&w.box>0&&!(w.due&&w.due<=d.today)&&w.due!==tmr&&(w.overDays||[]).slice(-1)[0]!==d.today&&rv.indexOf(w)<0)
+    .sort((a,b)=>(a.overDays||[]).length-(b.overDays||[]).length).slice(0,3);
+  return {nw,rv,nt}}
+function wdNextDay(t){const x=new Date(String(t||'')+'T00:00:00Z');if(isNaN(x))return '';x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)}
+/* 12-29 오늘 저금할 단어 (써 보기 목록): 아직 안 한 새 단어 + 오늘 저금을 시작할 때 받은 새 단어 */
+function wdTodayKey(){return 'starStudyRoom.wdToday.'+(S.kid||'')}
+function wdTodayIds(){try{const o=JSON.parse(localStorage.getItem(wdTodayKey())||'{}');return o.d===WD.d.today&&Array.isArray(o.ids)?o.ids:[]}catch(e){return []}}
+function wdTodayKeep(ids){try{const all=[...new Set(wdTodayIds().concat(ids))];localStorage.setItem(wdTodayKey(),JSON.stringify({d:WD.d.today,ids:all.slice(0,60)}))}catch(e){}}
+function wdTodayWords(){const ws=wdActive(),p=wdPlan(),ids=[...new Set(p.nw.map(w=>w.id).concat(wdTodayIds()))];return ids.map(id=>ws.find(w=>w.id===id)).filter(Boolean)}
+/* 12-30 써 보기 단어: 오늘 저금 단어 → 없으면 막 저금한 단어(내일 복습할 1단계) → 없으면 최근 저금한 단어 8개 */
+function wdWriteWords(){const t=wdTodayWords();if(t.length)return {list:t,why:'today'};const ws=wdActive(),tmr=wdNextDay(WD.d.today);
+  const fresh=ws.filter(w=>w.box===1&&!w.grad&&w.due===tmr);if(fresh.length)return {list:fresh.slice(0,10),why:'fresh'};
+  const old=ws.filter(w=>w.box>0&&!w.grad).slice(-8).reverse();return {list:old,why:old.length?'recent':'none'}}
+function wdWriteFirst(){const L=wdWriteWords().list,wr=(WD.d.today_||{}).writes||{};return (L.find(w=>!wr[w.id])||L[0]||{}).id}
 function wdLatestDeck(){return ((WD.d&&WD.d.decks)||[]).filter(x=>x.status==='active').sort((a,b)=>(a.lesson||a.created)<(b.lesson||b.created)?1:-1)[0]}
 function wdCoin(){const d=WD.d;return Math.max(0,((d&&d.coins&&d.coins.balance)||0)-(WD.ses?WD.ses.spent:0))}
 function wdPassLeft(){const d=WD.d;return d.rule.passMax-d.today_.pass-(WD.ses?WD.ses.passUsed:0)}
@@ -3396,27 +3541,29 @@ function wdBar(back,title){return `<div class="bar" style="--sc:${WD_COLOR}"><bu
 function wdView(){
   const d=WD.d;
   if(!d)return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><p>${WD.err?`😢 ${esc(WD.err)}`:'단어 저금통을 여는 중…'}</p>${WD.err?'<div class="acts"><button class="main" data-act="wdreload">다시 해 보기</button></div>':''}</section>`;
-  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note&&!w.writeNeeded).length,wn=ws.filter(w=>w.writeNeeded),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
+  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note).length,wn=wdTodayWords(),WW=wdWriteWords(),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
   if(S2.status!=='active')return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><h3>🐷 단어 저금통이 아직 쉬는 중이야</h3><p>부모님이 어른 메뉴에서 켜 주면 바로 시작할 수 있어.</p></section>`;
-  const todo=p.nw.length+p.rv.length;
+  const todo=p.nw.length+p.rv.length+p.nt.length;
   return wdBar(['kid','← 과목 고르기'],'단어 저금')+`
   <div class="dash">
     <section class="card wdtoday"><h3>${T.daily?'✔ 오늘 저금 끝!':'오늘의 저금'}</h3>
-      <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
-      ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:T.daily?'<p>오늘 분량을 다 했어. 내일 또 만나!</p>':`<button class="wide main" data-act="wdfill">🌱 새 단어 채우고 오늘 저금 시작</button><p class="tip">학년에 맞는 단어 창고에서 새 단어를 채워 줘. 창고에서 직접 골라도 돼.</p>`}</section>
+      <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length+p.nt.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
+      ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:T.daily?'<p>오늘 분량을 다 했어. 내일 또 만나!</p>':`<button class="wide main" data-act="wdfill">🌱 새 단어 채우고 오늘 저금 시작</button><p class="tip">학년에 맞는 단어 창고에서 새 단어를 채워 줘. 창고에서 직접 골라도 돼.</p>`}
+      ${WW.list.length?`<button class="wide wdwbtn" data-act="wdwgo" style="margin-top:10px">✏️ 단어 써 보기 · ${WW.list.length}개</button>`:''}</section>
     <section class="card"><h3>🪙 코인 ${d.coins.balance}개</h3><p class="wdsm">오늘 받은 코인 ${T.coins||0} / ${d.rule.capDay} · 이번 주 ${d.coins.week}</p>
       ${X.mode==='shop'?`<div class="wdex"><p>🪙${X.unit} → ⭐${X.stars} 바꾸기 <small>(오늘 ⭐${X.dayUsed}/${X.dayMax} · 이번 주 ⭐${X.weekUsed}/${X.weekMax})</small></p>
       ${X.maxUnits>0?`<div class="wdstep"><button data-act="wdexs" data-v="-1" aria-label="줄이기">−</button><b>🪙${Math.min(WD.ex,X.maxUnits)*X.unit} → ⭐${Math.min(WD.ex,X.maxUnits)*X.stars}</b><button data-act="wdexs" data-v="1" aria-label="늘리기">+</button></div><button class="main" data-act="wdexgo">바꾸기</button>`:`<p class="wdsm">${X.coins<X.unit?`🪙${X.unit}개를 모으면 바꿀 수 있어.`:'오늘은 더 못 바꿔. 코인은 그대로 있어!'}</p>`}</div>`:''}</section>
   </div>
   <h2 class="h2">더 해 보기</h2>
   <div class="subs">
+    <button class="subc wdwtile" data-act="wdwgo" style="--sc:#ff7a3d"${WW.list.length?'':' disabled'}><span class="badge">✏️</span><b>써 보기</b><small>${WW.why==='today'?`오늘 저금 단어 ${WW.list.length}개`:WW.why==='fresh'?`방금 저금한 단어 ${WW.list.length}개`:WW.why==='recent'?`저금한 단어 ${WW.list.length}개`:'저금한 단어가 생기면 열려'} · 손으로 쓰기</small><span class="meta"><span>첫 줄은 따라 쓰고, 나머지는 안 보고 써</span></span></button>
     <button class="subc" data-act="wdgo" data-v="repeat" style="--sc:#2f9e4f"><span class="badge">🔁</span><b>반복 연습</b><small>${saved?`저금한 단어 ${Math.min(10,saved)}개 다시`:'오늘 저금을 먼저 하면 열려'} · 오늘 ${T.repeat}번 했어</small><span class="meta"><span>하루 2번까지 코인을 받아</span></span></button>
     <button class="subc" data-act="wdgo" data-v="wrong" style="--sc:#e8517a"><span class="badge">📕</span><b>오답 복습</b><small>틀린 단어 ${noteN}개 · 오늘 ${T.wrong}번 했어</small><span class="meta"><span>서로 다른 날 ${d.rule.overNeed}번 맞히면 오답 극복!</span></span></button>
     <button class="subc" data-act="wdgo" data-v="test" style="--sc:#1677c9"><span class="badge">📝</span><b>모의 시험</b><small>${deck?esc(deck.title):'단어장이 없어'}</small><span class="meta"><span>90점 넘으면 코인 보너스</span></span></button>
     <button class="subc" data-act="wdstore" style="--sc:#e0a100"><span class="badge">📚</span><b>단어 창고</b><small>학년·주제별 단어를 골라 저금</small><span class="meta"><span>골라 담으면 바로 오늘 저금에 들어가</span></span></button>
     ${S2.canAdd?`<button class="subc" data-act="wdadd" style="--sc:#7a5cff"><span class="badge">✍️</span><b>단어 넣기</b><small>학교·학원 단어장 넣기</small><span class="meta"><span>부모님이 확인하면 저금 시작</span></span></button>`:''}
   </div>
-  ${wn.length?`<h2 class="h2">✏️ 써 보기 (${wn.length})</h2><section class="card"><p class="wdsm">틀린 단어는 손으로 써 봐야 오답 복습에 들어가. 쓰면 코인도 받아.</p><div class="wdchips">${wn.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}">✏️ ${esc(w.word)}</button>`).join('')}</div></section>`:''}`;
+  ${WW.list.length?`<h2 class="h2">✏️ 써 보기 (${WW.list.length})</h2><section class="card"><p class="wdsm">오늘 저금할 단어를 손으로 써 봐. 첫 줄은 보고 따라 쓰고, 나머지 줄은 안 보고 써. 단어 하나에 하루 ${d.rule.writePerWordDay||3}번까지 코인을 받아.</p><div class="wdchips wdwchips">${WW.list.map(w=>{const n=(T.writes||{})[w.id]||0;return `<button data-act="wdwrite" data-v="${esc(w.id)}" class="${n?'done':''}">✏️ ${esc(w.word)}${n?` ✓${n>1?n:''}`:''}</button>`}).join('')}</div></section>`:''}`;
 }
 /* ---------- 공부 한 판 ---------- */
 function wdQ(w,kind){const mode=WD.d.settings.quizMode;let type;
@@ -3428,9 +3575,9 @@ function wdSayQ(q){if(q&&(q.type==='listen'||q.type==='choice'))speak(q.w.word)}
 function wdStart(kind,ids,round){
   const ws0=wdActive();let cards=[],ws=[],testKey='';
   if(ids)ws=ids.map(id=>ws0.find(w=>w.id===id)).filter(Boolean);
-  else if(kind==='daily'){const p=wdPlan();cards=p.nw;ws=wdShuf([...p.nw,...p.rv])}
+  else if(kind==='daily'){const p=wdPlan();cards=p.nw;ws=wdShuf([...p.nw,...p.rv,...p.nt]);wdTodayKeep(p.nw.map(w=>w.id))}
   else if(kind==='repeat'){const sv=ws0.filter(w=>w.box>0);ws=wdShuf(wdShuf(sv.filter(w=>w.note)).concat(wdShuf(sv.filter(w=>!w.note))).slice(0,10))}
-  else if(kind==='wrong'){ws=wdShuf(ws0.filter(w=>w.note&&!w.writeNeeded)).slice(0,15);if(!ws.length){toast2('✏️ 쓰기를 먼저 끝낸 오답 단어만 복습할 수 있어');return}}
+  else if(kind==='wrong'){ws=wdShuf(ws0.filter(w=>w.note)).slice(0,15);if(!ws.length){toast2('오답 노트가 비었어. 멋져!');return}}
   else if(kind==='test'){const dd=wdLatestDeck();if(!dd){toast2('시험 볼 단어장이 없어');return}ws=wdShuf(ws0.filter(w=>w.deckId===dd.id)).slice(0,20)}
   if(kind==='test'){const dd=wdLatestDeck();testKey=(WD.ses&&WD.ses.testKey)||`${dd?dd.id:'x'}|${WD.d.today}`}
   if(!ws.length){toast2('지금은 풀 단어가 없어');return}
@@ -3440,8 +3587,11 @@ function wdStart(kind,ids,round){
 }
 function wdAnswer(out,extra){const s=WD.ses;if(!s||s.ans)return;const q=s.qs[s.qi];
   if(q.passed&&(out==='right'||out==='hint'))out='passRight';
-  s.ans=Object.assign({out},extra);s.log.push({wordId:q.w.id,result:out,hints:s.hints,given:(extra&&extra.given)||''});
-  const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
+  s.ans=Object.assign({out},extra);
+  if(!q.retry){s.log.push({wordId:q.w.id,result:out,hints:s.hints,given:(extra&&extra.given)||''});const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
+    if((out==='wrong'||out==='unknown')&&s.kind!=='test'){   // 12-29 틀린 단어는 두세 문제 뒤에 두 번 더 나와요 (연습이라 기록·코인에는 안 들어가요)
+      const mk=n=>Object.assign({},wdQ(q.w,s.kind),{retry:n,rv:false,passed:false});
+      const a=Math.min(s.qi+3,s.qs.length);s.qs.splice(a,0,mk(1));const b=Math.min(a+3,s.qs.length);s.qs.splice(b,0,mk(2))}}
   if(out==='pass'){s.passUsed++;s.qs.push(Object.assign({},q,{passed:true}))}
   sfx({right:'first',hint:'ok',passRight:'ok',wrong:'no',unknown:'no',pass:'hint'}[out]||'tap');
   render();if(out==='right'||out==='hint'||out==='passRight')speak(q.w.word);
@@ -3480,40 +3630,48 @@ function wdQView(){const s=WD.ses;if(!s||!WD.d){S.scr='wd';return wdView()}
   let area='';
   if(q.type==='choice'||q.type==='listen'){area=`<div class="opts">${q.opts.map((o,i)=>{const cls=A?(o.id===w.id?' ok':A.pick===i?' x':' x'):'';return `<button class="opt${cls}" data-act="wdpick" data-v="${i}"${A?' disabled':''}><span class="n">${i+1}</span>${o.emoji?`<span class="emo">${esc(o.emoji)}</span> `:''}${esc(o.text)}</button>`}).join('')}</div>`}
   else{const L=w.word.replace(/ /g,''),hn=Math.max(0,Math.min(3,L.length-(q.type==='hint'?1:0)-1)),show=q.type==='hint'?1+s.hints:s.hints,mask=w.word.split('').map((c,i)=>c===' '?' ':i<show?c:'_').join('');
-    const cost=WD.d.rule.hintCost[s.hints+1]||0;
+    const cost=q.retry?0:(WD.d.rule.hintCost[s.hints+1]||0);
     area=A?'':`<div class="wdspell"><p class="wdmask" aria-label="힌트">${esc(mask)}</p><input id="wdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써 봐" aria-label="영어 단어 쓰기"><div class="acts"><button class="main" data-act="wdspell">확인</button></div>
-      <div class="tools">${s.hints<hn?`<button data-act="wdhint">💡 한 글자 보기${cost?` 🪙${cost}`:' (무료)'}</button>`:''}<button data-act="wdunk">모르겠어</button>${wdPassLeft()>0&&!q.passed?`<button data-act="wdpass">⏭ 패스 (${wdPassLeft()})</button>`:''}</div></div>`}
+      <div class="tools">${s.hints<hn?`<button data-act="wdhint">💡 한 글자 보기${cost?` 🪙${cost}`:' (무료)'}</button>`:''}<button data-act="wdunk">모르겠어</button>${wdPassLeft()>0&&!q.passed&&!q.retry?`<button data-act="wdpass">⏭ 패스 (${wdPassLeft()})</button>`:''}</div></div>`}
   const fb=A?`<div class="${ok?'good':'fb'}">${ok?`<div class="gs">🪙</div><div class="j">${A.out==='right'?'딩동댕! 한 번에!':'맞았어!'}</div>`:A.out==='pass'?'<b class="t">⏭ 나중에 다시 나와</b>':`<b class="t">${A.out==='unknown'?'괜찮아, 이번에 외우자':'아쉬워!'}</b>`}
     <div class="ex"><b>${esc(w.word)}</b> = ${esc(w.meaning)}${A.given&&!ok?` · 내가 쓴 답: ${esc(A.given)}`:''}</div>
     <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button><button class="main" data-act="wdnextq">${s.qi+1<s.qs.length?'다음 ▶':'다 풀었어! ▶'}</button></div></div>`:'';
   return top+`<div style="--sc:${WD_COLOR}"><div class="prog">${s.qs.map((_,j)=>`<i class="${j<s.qi?'on':j===s.qi?'now':''}"></i>`).join('')}</div>
-  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.rv?' · <span class="wdrv">🔁 복습</span>':s.kind==='daily'&&!q.passed?' · <span class="wdnew">✨ 새 단어</span>':''}${q.passed?' · ⏭ 패스했던 단어':''}${w.note?' · 📕 오답 노트':''}</div>${s.qi===0&&!s.ans&&s.kind==='daily'&&s.nRv?`<p class="wdplan">새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개가 섞여 나와.</p>`:''}
+  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.retry?` · <span class="wdrv">📕 아까 틀린 단어 · 다시 ${q.retry}/2</span>`:q.rv?' · <span class="wdrv">🔁 복습</span>':s.kind==='daily'&&!q.passed?' · <span class="wdnew">✨ 새 단어</span>':''}${q.passed?' · ⏭ 패스했던 단어':''}${w.note&&!q.retry?' · 📕 오답 노트':''}</div>${s.qi===0&&!s.ans&&s.kind==='daily'&&s.nRv?`<p class="wdplan">새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개가 섞여 나와.</p>`:''}
     ${q.type==='listen'?`<button class="wdbig" data-say="${esc(w.word)}">🔊 듣고 뜻 고르기</button>`:q.type==='choice'?`<div class="wdq"><b class="wdword">${esc(w.word)}</b><button data-say="${esc(w.word)}" aria-label="듣기">🔊</button></div><p>뜻을 골라 봐</p>`:`<div class="wdq"><span class="wdemo">${esc(w.emoji||'')}</span><b class="wdmean">${esc(w.meaning)}</b></div><p>영어로 써 봐${q.type==='hint'?' (첫 글자를 보여 줄게)':''}</p>`}
     ${fb}</section><section>${area}</section></div></div>`;
 }
 /* ---------- 쓰기 연습 (줄마다 손가락으로 쓰고 마지막에 쳐 보기) ---------- */
-function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;const S2=WD.d.settings,n=Math.max(1,S2.traceLines)+Math.max(0,S2.writeLines);
-  WD.pad={w,trace:Math.max(1,S2.traceLines),inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0)}
+function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;const S2=WD.d.settings,n=1+Math.max(3,S2.writeLines||0);
+  WD.pad={w,trace:1,inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0);speak(w.word)}
+/* 12-29 써 보기: 하얀 종이 · 첫 줄은 연한 글자 따라 쓰기 · 나머지는 안 보고 · 펜/지우개 굵기 */
 function wdPadView(){const P=WD.pad;if(!P){S.scr='wd';return wdView()}
+  const list=wdWriteWords().list,T=WD.d.today_||{},wr=T.writes||{};
   const top=`<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdpadx">← 단어 저금</button><h2>✏️ 써 보기</h2>${sndBtn()}</div>`;
-  if(P.step==='check')return top+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
+  const chips=list.length>1?`<div class="wdchips wdwchips">${list.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}" class="${w.id===P.w.id?'cur':''}${wr[w.id]?' done':''}">${esc(w.word)}${wr[w.id]?' ✓':''}</button>`).join('')}</div>`:'';
+  if(P.step==='check')return top+chips+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
     <input id="wdPadIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="영어 단어 치기">${P.err?`<p class="wderr">${esc(P.err)}</p>`:''}
     <div class="acts"><button data-act="wdpadback">다시 쓰기</button><button class="main" data-act="wdpadok">확인</button></div></section>`;
   const all=P.inked.every(Boolean);
-  return top+`<section class="card"><div class="wdq"><b class="wdword">${esc(P.w.word)}</b><button data-say="${esc(P.w.word)}" aria-label="듣기">🔊</button><span class="wdmean">${esc(P.w.meaning)}</span></div>
-    <p class="wdsm">위 ${P.trace}줄은 보고 따라 쓰고, 아래 줄은 안 보고 써 봐. 다 쓰면 확인!</p>
-    <div class="wdlines">${P.inked.map((d,i)=>`<div class="wdline${i<P.trace?' tr':''}"><canvas data-line="${i}" aria-label="${i+1}번째 줄"></canvas>${i<P.trace?`<span class="ghost">${esc(P.w.word)}</span>`:''}<button data-act="wdpadclr" data-v="${i}" aria-label="${i+1}번째 줄 지우기">↺</button></div>`).join('')}</div>
-    <div class="acts"><button class="main" data-act="wdpadnext"${all?'':' disabled'}>다 썼어 ▶</button></div></section>`;
+  return top+chips+`<section class="card"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdword">${esc(P.w.word)}</b><button data-say="${esc(P.w.word)}" aria-label="듣기">🔊</button><span class="wdmean">${esc(P.w.meaning)}</span></div>
+    <p class="wdsm">첫 줄은 연한 글자를 보고 따라 쓰고, 아래 ${P.inked.length-1}줄은 안 보고 써 봐. 다 쓰면 확인!</p>
+    <div class="inkbar" role="toolbar" aria-label="펜과 지우개">${wdInkBar()}</div>
+    <div class="wdpaper"><div class="wdlines">${P.inked.map((d,i)=>`<div class="wdline${i<P.trace?' tr':''}"><canvas data-line="${i}" aria-label="${i+1}번째 줄"></canvas>${i<P.trace?`<span class="ghost">${esc(P.w.word)}</span>`:''}<span class="lab">${i+1}줄 · ${i<P.trace?'보고 따라 쓰기':'안 보고 쓰기'}</span><button data-act="wdpadclr" data-v="${i}" aria-label="${i+1}번째 줄 지우기">↺</button></div>`).join('')}</div></div>
+    <div class="acts"><button data-act="wdpadall">🗑 모두 지우기</button><button class="main" data-act="wdpadnext"${all?'':' disabled'}>다 썼어 ▶</button></div></section>`;
 }
-function wdInitPad(){const P=WD.pad;if(!P||P.step!=='lines')return;
+function wdInkBar(){return inkBar('data-act="wdink" data-v').replace(/data-v="(pw|ew)" data-i="(\d)"/g,'data-v="$1:$2"')}
+function wdInitPad(){const P=WD.pad;if(!P||P.step!=='lines')return;let penSeen=false;
   app.querySelectorAll('.wdline canvas').forEach(cv=>{const i=+cv.dataset.line,r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-    cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);const g=cv.getContext&&cv.getContext('2d');if(!g)return;g.scale(dpr,dpr);g.lineWidth=4;g.lineCap='round';g.strokeStyle='#173049';
+    cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);const g=cv.getContext&&cv.getContext('2d');if(!g)return;g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#1b2a4a';
     let on=false;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
-    const down=e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const [x,y]=pt(e);g.beginPath();g.moveTo(x,y)};
-    const move=e=>{if(!on)return;e.preventDefault&&e.preventDefault();const [x,y]=pt(e);g.lineTo(x,y);g.stroke();if(!P.inked[i]){P.inked[i]=true;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=!P.inked.every(Boolean)}};
-    const up=()=>{on=false};
+    const down=e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;   // 펜슬을 쓰면 손바닥은 무시
+      on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const [x,y]=pt(e);const er=INK.tool==='eraser';
+      g.globalCompositeOperation=er?'destination-out':'source-over';g.lineWidth=inkW(INK.tool)*(er?1:1.4);g.beginPath();g.moveTo(x,y);g.lineTo(x+.1,y+.1);g.stroke()};
+    const move=e=>{if(!on)return;e.preventDefault&&e.preventDefault();const [x,y]=pt(e);g.lineTo(x,y);g.stroke();
+      if(INK.tool!=='eraser'&&!P.inked[i]){P.inked[i]=true;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=!P.inked.every(Boolean)}};
+    const up=()=>{on=false;g.globalCompositeOperation='source-over'};
     cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-    cv._clear=()=>{g.clearRect(0,0,cv.width,cv.height);P.inked[i]=false;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=true}})}
+    cv._clear=()=>{g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.restore();P.inked[i]=false;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=true}})}
 /* ---------- 단어 창고 ---------- */
 function wdStoreView(){const T=WD.st||{};
   const top=`<div class="bar" style="--sc:#e0a100"><button class="back" data-act="${T.level?'wdstlv':'wdhome'}">${T.level?'← 학년 고르기':'← 단어 저금'}</button><h2>📚 단어 창고</h2>${sndBtn()}</div>`;
@@ -3548,7 +3706,7 @@ const WD_ACT={
   wdpick:v=>{const s=WD.ses,q=s.qs[s.qi],i=+v;wdAnswer(q.opts[i].id===q.w.id?'right':'wrong',{pick:i})},
   wdspell:()=>{const s=WD.ses,el=document.getElementById('wdIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 써 줘');return}
     const ok=wdNorm(v)===wdNorm(s.qs[s.qi].w.word);if(!ok&&el){el.classList.add('shake')}wdAnswer(ok?(s.hints?'hint':'right'):'wrong',{given:v})},
-  wdhint:()=>{const s=WD.ses,cost=WD.d.rule.hintCost[s.hints+1]||0;if(cost>wdCoin()){toast2(`코인이 모자라 (🪙${cost} 필요). 「모르겠어」를 눌러도 괜찮아`);return}
+  wdhint:()=>{const s=WD.ses,cost=s.qs[s.qi].retry?0:(WD.d.rule.hintCost[s.hints+1]||0);if(cost>wdCoin()){toast2(`코인이 모자라 (🪙${cost} 필요). 「모르겠어」를 눌러도 괜찮아`);return}
     const el=document.getElementById('wdIn'),v=el?el.value:'';s.spent+=cost;s.hints++;sfx('hint');render();const e2=document.getElementById('wdIn');if(e2){e2.value=v;e2.focus()}},
   wdunk:()=>wdAnswer('unknown',{given:''}),
   wdpass:()=>{if(wdPassLeft()<=0){toast2('오늘 패스를 다 썼어');return}wdAnswer('pass',{given:''})},
@@ -3562,15 +3720,19 @@ const WD_ACT={
     famApi('eExchange',{units:n}).then(r=>{WD.d.coins.balance=r.balance;WD.d.exchange=r.exchange;GATE.stars=r.myStars;WD.ex=1;sfx('badge');toast2(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어! 우리집 별 상점에서 써`);render()})
     .catch(e=>{sfx('no');toast2(e.message||'바꾸지 못했어')})},
   wdwrite:v=>{sfx('tap');wdOpenPad(v)},
+  wdwgo:()=>{sfx('tap');const id=wdWriteFirst();if(id)wdOpenPad(id)},
   wdpadx:()=>{WD.pad=null;S.scr='wd';render()},
   wdpadclr:v=>{const cv=app.querySelector(`canvas[data-line="${v}"]`);if(cv&&cv._clear)cv._clear()},
+  wdpadall:()=>{app.querySelectorAll('.wdline canvas').forEach(cv=>{if(cv._clear)cv._clear()})},
+  wdink:v=>{const [k,i]=String(v).split(':');inkPick(k,+i||0);const b=app.querySelector('.inkbar');if(b)b.innerHTML=wdInkBar()},   // 다시 그리지 않아서 쓴 글씨는 그대로
   wdpadnext:()=>{WD.pad.step='check';WD.pad.err='';render();const el=document.getElementById('wdPadIn');if(el)el.focus()},
   wdpadback:()=>{const P=WD.pad;P.step='lines';P.inked=P.inked.map(()=>false);render()},
   wdpadok:()=>{const P=WD.pad,el=document.getElementById('wdPadIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 쳐 줘');return}
     if(wdNorm(v)!==wdNorm(P.w.word)){sfx('no');P.err='조금 달라. 다시 보고 써 볼까?';render();return}
     famApi('eWriteDone',{wordId:P.w.id,lines:P.inked.length,typed:v}).then(r=>{const w=WD.d.words.find(x=>x.id===P.w.id);if(w)w.writeNeeded=false;
-      WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
-      toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');render()})
+      WD.d.today_.writes=WD.d.today_.writes||{};WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
+      toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');
+      const nx=wdWriteWords().list.find(w=>w.id!==P.w.id&&!(WD.d.today_.writes||{})[w.id]);if(nx){wdOpenPad(nx.id);return}render()})
     .catch(e=>{sfx('no');P.err=e.message||'보내지 못했어';render()})},
   wdfill:()=>{if(WD.busy)return;WD.busy=true;sfx('tap');render();wdAutoFill(WD.d,true).then(d=>{WD.busy=false;WD.d=d;rvCache.eng={at:Date.now(),d};const p=wdPlan();if(p.nw.length+p.rv.length){wdStart('daily')}else{toast2('창고에서 채울 새 단어를 못 찾았어. 창고에서 골라 봐!');render()}})},
   wdstore:()=>{WD.st={busy:true};S.scr='wdst';render();famApi('eBankList',{}).then(d=>{WD.st={levels:d.levels||[]};render()}).catch(e=>{WD.st={err:e.message||'창고를 못 열었어',levels:null};render()})},
@@ -3602,6 +3764,7 @@ function subjCards(){const kr=kd(S.kid),c=kr.cal[dk()]||{};
     <span class="meta"><span>${c.nw?`오늘 ${c.nw}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>주제를 골라 쓰고, 코치 힌트로 고쳐 써</span></span></button>
   <button class="subc" data-act="wd" style="--sc:${WD_COLOR}"><span class="badge">🐷</span><b>영단어</b><small>단어 저금${E?` · 🪙${E.coins.balance}`:''}</small>
     <span class="meta"><span>${c.ew?`오늘 ${c.ew}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>${P?`오늘 저금 ${P.nw.length+P.rv.length}개${E.today_.daily?' · 끝냈어':''}`:'새 단어 + 복습을 저금통에 쏙'}</span></span></button>`}
+window.__studyWD=WD;   // 시험·점검용
 
 /* =====================================================================
    11) 오늘의 복습 — 세 가지 복습을 한 화면에 모아요
@@ -3984,7 +4147,7 @@ const Utilities = {
 
 /**
  * 논술홈런 서버 (Google Apps Script) — 가족 공용 서버 v1.8 (⚡ 빠르게: 스프레드시트 한 번만 열기, 저장하면서 새 화면 데이터 같이 받기) · v1.7 (👨👩 부모 계정 엄마·아빠, 누가 했는지 기록, 설정 처음 값)
- * - 챙김이와 "같은 집"을 쓰기 위한 서버. 가족 비밀번호·프로필·포인트·뱃지는 공용,
+ * - 챙김이와 "같은 집"을 쓰기 위한 서버. 앱 여는 비밀번호·프로필·포인트·뱃지는 공용,
  *   논술홈런 전용 시트는 이름 앞에 W_ 를 붙임. 챙김이는 나중에 이 스크립트에 시트·action을 더한다.
  *
  * ▶ 설치 순서 (자세한 그림 안내는 논술홈런_설치안내.md)
@@ -3992,10 +4155,10 @@ const Utilities = {
  *   2) 이 코드를 Code.gs에 붙여 넣고 저장 → 함수 선택에서 setup 실행 → 권한 허용.
  *   3) 스크립트 속성에 GEMINI_API_KEY, GEMINI_MODEL을 넣는다. (없어도 앱은 기본 코치로 동작)
  *   4) [배포 → 새 배포 → 웹 앱] 실행: 나 / 액세스: 모든 사용자 → 배포.
- *   5) 웹앱 주소를 app.js의 CONFIG.GAS_URL에 넣고, 앱을 열어 가족 비밀번호·부모 비밀번호를 만든다.
+ *   5) 웹앱 주소를 app.js의 CONFIG.GAS_URL에 넣고, 앱을 열어 앱 여는 비밀번호·부모 비밀번호를 만든다.
  *
  * ▶ 입장권(세션) 3종류
- *   family : 가족 비밀번호로 받음. 프로필 목록만 볼 수 있음 (기기에 기억)
+ *   family : 앱 여는 비밀번호로 받음. 프로필 목록만 볼 수 있음 (기기에 기억)
  *   child  : 아이 숫자 비밀번호(PIN)로 받음. 자기 글만 보고 쓸 수 있음 (12시간)
  *   parent : 부모 비밀번호로 받음. 모든 아이 글·쿠폰·단계 관리 (2시간)
  *            v1.7: 부모 계정 2개(아빠·엄마). 입장권에 누가 들어왔는지(dad/mom) 저장 →
@@ -4130,7 +4293,7 @@ const REWARD_SETS = {
 };
 
 /** ===== 잠금 설정 ===== */
-const MIN_PASSWORD = 6, MAX_FAILS = 5, LOCK_MINUTES = 10, HASH_ROUNDS = 1000, MAX_SESSIONS = 40;
+const MIN_PASSWORD = 6, MAX_FAILS = 5, LOCK_MINUTES = 10, HASH_ROUNDS = 1000, MAX_SESSIONS = 60;   // 12-30 잠금 화면 앱들도 같은 입장권을 써서 40 → 60
 const SESSION_HOURS = { family: 24 * 30, child: 12, parent: 2 };
 
 /** ===== 요청 목록: [실행 함수, 필요한 입장권 종류] ===== */
@@ -4201,6 +4364,7 @@ function doPost(e) {
     let req;
     try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
     catch (err) { return json_({ ok: false, error: '요청 형식이 올바르지 않아요.' }); }
+    if (typeof setLockApp_ === 'function') setLockApp_(req.app);   // 12-30 앱 여는 비밀번호 하나로: 잠금 화면 앱 이름 (LockApps.gs)
     const route = ROUTES[String(req.action || '')];
     if (!route) return json_({ ok: false, error: '알 수 없는 요청이에요: ' + req.action });
     let session = null;
@@ -4378,9 +4542,9 @@ function updateRow_(name, id, patch) {
 
 /** ===== 비밀번호·입장권 ===== */
 function setupPasswords_(familyPw, parentPw) {
-  if (getProp_('PASSWORD_HASH')) throw new Error('비밀번호가 이미 있어요. 가족 비밀번호를 입력해 주세요.');
+  if (getProp_('PASSWORD_HASH')) throw new Error('비밀번호가 이미 있어요. 앱 여는 비밀번호를 입력해 주세요.');
   checkRule_(familyPw); checkRule_(parentPw);
-  if (familyPw === parentPw) throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요. (아이들이 부모 모드에 못 들어가게)');
+  if (familyPw === parentPw) throw new Error('앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요. (아이들이 부모 모드에 못 들어가게)');
   savePw_('PASSWORD', familyPw); savePw_('PARENT', parentPw);
   return { token: createSession_('family', '') };
 }
@@ -4388,7 +4552,7 @@ function login_(pw) {
   if (!getProp_('PASSWORD_HASH')) throw new Error('아직 비밀번호가 없어요. 먼저 만들어 주세요.');
   return withLock_(() => {
     guardFails_();
-    if (!checkPw_('PASSWORD', pw)) failOnce_('가족 비밀번호가 맞지 않아요.');
+    if (!checkPw_('PASSWORD', pw)) failOnce_('앱 여는 비밀번호가 맞지 않아요.');
     setProp_('FAIL_COUNT', '0');
     return { token: createSession_('family', '') };
   });
@@ -4483,9 +4647,9 @@ function changePassword_(which, cur, next) {
   if (!curOk) throw new Error('지금 비밀번호가 맞지 않아요.');
   checkRule_(next);
   if (isParent ? checkPw_('PASSWORD', next) : (checkPw_('PARENT', next) || parents_().some(x => hasOwnPw_(x.id) && checkPw_(pwKey_(x.id), next))))
-    throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
+    throw new Error('앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
   savePw_(key, next);
-  if (key === 'PASSWORD') setProp_('SESSIONS', '{}'); // 가족 비밀번호를 바꾸면 모든 기기 다시 로그인
+  if (key === 'PASSWORD') setProp_('SESSIONS', '{}'); // 앱 여는 비밀번호를 바꾸면 모든 기기 다시 로그인
   return { done: true, relogin: key === 'PASSWORD' };
 }
 function guardFails_() {
@@ -5676,7 +5840,7 @@ function eSubmit_(pid, p) {
         if (box >= 5) P.graduated = true; else box++;
         P.box = box; P.dueDate = addDays_(t, E_RULE.GAP[Math.min(box, 5)]); coinWord += E_RULE.COIN.right; ups.push(a.wordId);
       }
-      if (bool_(w.inWrongNote) && !bool_(w.writeNeeded)) { // 오답 극복 세기 (쓰기를 끝낸 뒤부터, 다른 날만)
+      if (bool_(w.inWrongNote)) { P.writeNeeded = false; // 오답 극복 세기 (다른 날만, 12-29 쓰기 조건 뺌)
         const days = String(w.overDays || '').split(',').filter(String);
         if (days[days.length - 1] !== t) days.push(t);
         if (days.length >= E_RULE.OVER_NEED) { P.inWrongNote = false; P.overDays = ''; P.overcomeCount = eNum_(w.overcomeCount) + 1; overs.push(a.wordId); }
@@ -5688,7 +5852,7 @@ function eSubmit_(pid, p) {
       if (isDue) { coinWord += E_RULE.COIN.hint; P.dueDate = tmr; } else if (due > tmr) P.dueDate = tmr; // 단계는 그대로, 내일 다시
     } else { // wrong / unknown → 1단계부터, 오답 노트, 쓰기 필수
       if (res === 'wrong') { o.wrong++; P.wrongCount = eNum_(w.wrongCount) + 1; } else { o.unknown++; P.unknownCount = eNum_(w.unknownCount) + 1; }
-      P.box = 1; P.graduated = false; P.dueDate = tmr; P.inWrongNote = true; P.wrongTag = res; P.overDays = ''; P.writeNeeded = true;
+      P.box = 1; P.graduated = false; P.dueDate = tmr; P.inWrongNote = true; P.wrongTag = res; P.overDays = ''; P.writeNeeded = false; // 12-29 쓰기 없이 바로 오답 복습
     }
     if (kind === 'test' && round > 0 && (res === 'right' || res === 'hint')) retestCoins += E_RULE.COIN.retest;
     P.lastResult = res; P.lastDate = t;
@@ -5878,7 +6042,7 @@ function eOral_(pid, results) {
   (Array.isArray(results) ? results : []).slice(0, 50).forEach(r => {
     const w = my[r.wordId]; if (!w) return;
     if (r.ok) { right++; patches[w.id] = { rightCount: eNum_(w.rightCount) + 1, box: Math.max(1, eNum_(w.box)), lastResult: 'right', lastDate: t }; }
-    else { wrong++; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'wrong', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t }; }
+    else { wrong++; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'wrong', overDays: '', writeNeeded: false, lastResult: 'wrong', lastDate: t }; }
   });
   ePatchMany_('E_Words', patches);
   eInsert_('E_Sessions', { id: 'oral' + Utilities.getUuid().slice(0, 12), profileId: pid, date: t, kind: 'oral', round: 0, right, hint: 0, wrong, unknown: 0, pass: 0, coins: 0, by: eActor_() });
@@ -7142,6 +7306,118 @@ document.addEventListener('change',e=>{const el=e.target;if(!el||el.id!=='lpfile
   if(f.size>5e6){LP.msg.imp='파일이 너무 커요. 공부방 백업 파일이 맞는지 봐 주세요.';render();return}
   const r=new FileReader();r.onload=()=>{LP.imp=String(r.result||'').trim();LP.impAsk=false;LP.msg.imp=`${f.name} 파일을 읽었어요. 아래 '되살리기'를 두 번 누르면 바뀌어요.`;render()};
   r.onerror=()=>{LP.msg.imp='파일을 읽지 못했어요.';render()};r.readAsText(f)});
+
+/* =====================================================================
+   12/29 어른 메뉴 '기록 찾기' (읽기만)
+   · 이 기기(이 아이콘)에 남은 별정원 기록을 아이별로 보여 줘요.
+     공부방 기록, 서버로 보낼 대기 목록, 기기 안 서버 사본, 이름이 다른 별정원 앱 기록까지 다 찾아요.
+   · 할 수 있는 건 '보기', '백업 파일로 저장', '복사'뿐이에요.
+     기록을 지우거나 바꾸거나 서버로 보내는 일은 하지 않아요.
+   · 비밀번호·입장권·숫자 4개 같은 값은 화면에도 백업 파일에도 넣지 않아요.
+   ===================================================================== */
+const RF={on:false,list:null,msg:''};
+const RF_SECRET=/token|family|pin|cred|pass|pw|auth|secret|session/i;   // 이런 이름의 저장 칸은 건드리지도, 보여 주지도 않아요
+function rfKeys(){const ks=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)ks.push(k)}}catch(e){}return ks.sort()}
+function rfWhere(k){
+  if(k==='starStudyRoom.v1')return '공부방 기록';
+  if(k==='starHome.out1')return '서버로 보낼 대기 목록';
+  if(k==='starHome.srv1')return '기기 안 서버 사본';
+  if(k==='starShare.srv1')return '_share판 기기 안 서버';
+  if(k==='banjjakStarGarden.public.v1')return '별정원 공부방(국영수)_share 기록';
+  if(/^hahaStarGarden/.test(k))return '예전 하하하 별 정원 기록';
+  return '저장 칸 '+k;
+}
+function rfKidName(pid){const k=(typeof KIDS!=='undefined'?KIDS:[]).find(x=>x.id===pid);return k?(k.emoji||'')+' '+k.name:(pid?'모르는 아이 ('+String(pid).slice(0,6)+')':'누구 것인지 모름')}
+function rfUuid(s){const m=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(String(s||''));return m?m[0]:''}
+// 정원 기록처럼 생긴 것(경험치 + 과목·캐릭터·달력)을 찾아요. 문자열 속 JSON도 열어 봐요.
+function rfWalk(v,ctx,depth,out){
+  if(depth>7||v==null)return;
+  if(typeof v==='string'){if(v.length>2&&v.length<400000&&(v[0]==='{'||v[0]==='[')){try{rfWalk(JSON.parse(v),ctx,depth+1,out)}catch(e){}}return}
+  if(typeof v!=='object')return;
+  if(Array.isArray(v)){v.forEach((x,i)=>rfWalk(x,ctx,depth+1,out));return}
+  const pid=(typeof v.profileId==='string'&&v.profileId)||(typeof v.pid==='string'&&v.pid)||ctx.pid;
+  const c={key:ctx.key,pid,act:v.action||ctx.act,at:v.at||v.savedAt||v.updatedAt||ctx.at};
+  if(typeof v.xp==='number'&&(v.subs||v.ch||v.cal)){
+    const days=Object.keys(v.cal||{}).sort();
+    out.push({key:c.key,pid:c.pid,act:c.act,at:c.at,xp:v.xp,coin:Number(v.coin)||0,days:days.length,last:days[days.length-1]||'',sp:(v.ch&&v.ch.sp)||'',wiped:false});
+    return}
+  if(v.wiped&&Object.keys(v).length<=2&&typeof v.wiped==='number')out.push({key:c.key,pid:c.pid,act:c.act,at:c.at,wiped:v.wiped});
+  Object.keys(v).forEach(k=>{if(RF_SECRET.test(k))return;const sub=v[k];
+    const kp=rfUuid(k)||(/^G_/.test(k)?rfUuid(k):'');rfWalk(sub,Object.assign({},c,kp?{pid:kp}:{}),depth+1,out)});
+}
+function rfScan(){
+  const out=[],keys=rfKeys(),extra=[];
+  keys.forEach(k=>{if(RF_SECRET.test(k))return;let raw='';try{raw=localStorage.getItem(k)||''}catch(e){return}
+    const n0=out.length;rfWalk(raw,{key:k,pid:rfUuid(k)},0,out);if(out.length===n0)extra.push({key:k,size:raw.length})});
+  let wipedFlags={},fresh='';try{wipedFlags=(DB&&DB.wiped)||{};fresh=(DB&&DB.fresh)||''}catch(e){}
+  let waiting={};try{hOut().forEach(o=>{if(o.action!=='sSave')waiting[o.pid]=(waiting[o.pid]||0)+1})}catch(e){}
+  return {out,extra,keys:keys.filter(k=>!RF_SECRET.test(k)),wipedFlags,fresh,waiting,at:new Date().toISOString()};
+}
+const rfD=t=>{const n=Number(t)||Date.parse(t);if(!n)return '';const d=new Date(n);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function rfCard(){
+  if(!RF.on)return `<section class="card"><h3>🔎 이 기기에 남은 기록 찾기</h3><p>이 아이콘 안에 남아 있는 별정원 기록을 아이별로 보여 줘요. 보기와 백업 파일 저장만 해요. 지우거나 바꾸지 않아요.</p><button class="main" data-act="rfscan">기록 찾기</button></section>`;
+  const r=RF.list||rfScan();RF.list=r;
+  const by={};r.out.forEach(x=>{(by[x.pid||'']=by[x.pid||'']||[]).push(x)});
+  (typeof KIDS!=='undefined'?KIDS:[]).forEach(k=>{by[k.id]=by[k.id]||[]});
+  const rows=Object.keys(by).map(pid=>{const xs=by[pid].slice().sort((a,b)=>(b.xp||0)-(a.xp||0));
+    const items=xs.length?xs.map(x=>x.wiped!==false&&x.xp==null?`<li>🧹 ${esc(rfWhere(x.key))}: 지우기 표시 (${esc(rfD(x.wiped))})</li>`
+      :`<li><b>${esc(rfWhere(x.key))}</b>${x.act?` · ${esc(x.act)}`:''}: Lv.${levelOf(x.xp).lv} · 경험치 ${x.xp} · 코인 ${x.coin} · 공부한 날 ${x.days}일${x.last?` (마지막 ${esc(x.last)})`:''}${x.at?` · 저장 ${esc(rfD(x.at))}`:''}</li>`).join(''):'<li>찾은 기록 없음</li>';
+    const w=r.wipedFlags[pid]?`<li>🧹 공부방 기록에 지우기 표시가 남아 있음 (${esc(rfD(r.wipedFlags[pid]))})</li>`:'';
+    const q=r.waiting[pid]?`<li>📮 서버로 아직 못 보낸 일 ${r.waiting[pid]}개</li>`:'';
+    return `<div class="rfkid"><b>${esc(rfKidName(pid))}</b><ul>${items}${w}${q}</ul></div>`}).join('');
+  const ex=r.extra.length?`<details><summary>다른 저장 칸 ${r.extra.length}개 (정원 기록 아님)</summary><p class="tip">${r.extra.map(e=>esc(e.key)+' ('+e.size+'자)').join(', ')}</p></details>`:'';
+  return `<section class="card rf"><h3>🔎 이 기기에 남은 기록</h3><p class="tip">${esc(rfD(r.at))}에 찾았어요. 같은 아이 기록이 여러 줄이면 경험치가 많은 순서예요. 이 화면은 보기만 해요.</p>${rows}${ex}
+    <div class="acts"><button class="main" data-act="rfsave">📁 백업 파일로 저장</button><button data-act="rfcopy">📋 복사</button><button data-act="rfscan">다시 찾기</button></div>
+    ${RF.msg?`<p class="msg">${esc(RF.msg)}</p>`:''}<p class="tip">파일이 안 내려가면 복사를 누르고 메모 앱에 붙여 둬요. 비밀번호·숫자 4개는 넣지 않아요.</p></section>`;
+}
+// 백업 내용: 비밀 칸을 뺀 저장 칸을 그대로 담아요 (되살릴 때 쓰는 원본)
+function rfDump(){const keys={};rfKeys().forEach(k=>{if(RF_SECRET.test(k))return;try{keys[k]=localStorage.getItem(k)}catch(e){}});
+  const r=RF.list||rfScan();
+  return JSON.stringify({app:'별정원 공부방(국영수+@) 기록 찾기',ver:1,at:new Date().toISOString(),href:location.pathname,
+    summary:r.out.map(x=>({where:rfWhere(x.key),kid:rfKidName(x.pid),pid:x.pid||'',xp:x.xp,coin:x.coin,days:x.days,last:x.last,wiped:x.xp==null?x.wiped:undefined})),keys})}
+Object.assign(ACT_EXTRA,{
+  rfscan:()=>{RF.on=true;RF.list=rfScan();RF.msg='';render()},
+  rfsave:()=>{try{const txt=rfDump(),d=new Date(),nm=`starStudy-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`;
+      const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      RF.msg='백업 파일을 만들었어요: '+nm+' (파일 앱의 다운로드에서 찾을 수 있어요)'}catch(e){RF.msg='파일을 못 만들었어요. 복사를 눌러 주세요.'}render()},
+  rfcopy:()=>{const txt=rfDump();const done=()=>{RF.msg='복사했어요. 메모 앱에 붙여 둬요.';render()};
+    try{navigator.clipboard.writeText(txt).then(done,()=>{rfCopyOld(txt);done()})}catch(e){rfCopyOld(txt);done()}}
+});
+function rfCopyOld(t){try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}}
+const adminViewRF0=adminView;
+adminView=function(){const h=adminViewRF0();if(!PAR.tok)return h;return h.replace('<div class="adm">','<div class="adm">'+rfCard())};
+
+/* =====================================================================
+   12/29 앱 디자인 테마: 기본 C 종이 스티커북, 어른 메뉴에서 E·F·G·H로 바꾸기
+   · 이 기기에만 저장해요(저장 칸 starStudyRoom.appTheme). 기록·별·꾸미기는 건드리지 않아요.
+   · 고른 테마의 글꼴만 불러와요.
+   ===================================================================== */
+const AT_KEY='starStudyRoom.appTheme';
+const AT_LIST={
+  C:{name:'종이 스티커북',tip:'기본',font:'Gaegu:wght@700&family=Gothic+A1:wght@400;700',sw:['#F6EBDD','#E2553F','#3E8E7E']},
+  E:{name:'바다 섬 지도',tip:'파란 바다',font:'Sunflower:wght@700&family=Nanum+Gothic:wght@400;700',sw:['#D7F0F8','#D9472F','#138F8A']},
+  F:{name:'칠판과 분필',tip:'어두운 초록',font:'Hi+Melody&family=Nanum+Gothic:wght@400;700',sw:['#234A3A','#FFD45C','#8A5A35']},
+  G:{name:'말랑 젤리',tip:'분홍 사탕',font:'Yeon+Sung&family=Noto+Sans+KR:wght@400;700',sw:['#FFF0F6','#D6337A','#7A4FE0']},
+  H:{name:'8비트 게임',tip:'어두운 보라',font:'Black+Han+Sans&family=Nanum+Gothic+Coding:wght@400;700',sw:['#1B1033','#FFE14D','#4DE1C1']},
+};
+function atGet(){let v='';try{v=localStorage.getItem(AT_KEY)||''}catch(e){}return AT_LIST[v]?v:'C'}
+function atApply(v){
+  if(!AT_LIST[v])v='C';
+  document.documentElement.dataset.at=v;
+  let l=document.getElementById('atfont');
+  const href='https://fonts.googleapis.com/css2?family='+AT_LIST[v].font+'&display=swap';
+  if(!l){l=document.createElement('link');l.id='atfont';l.rel='stylesheet';document.head.appendChild(l)}
+  if(l.getAttribute('href')!==href)l.setAttribute('href',href);
+}
+atApply(atGet());
+function atCard(){
+  const cur=atGet();
+  const bs=Object.keys(AT_LIST).map(k=>{const t=AT_LIST[k];return `<button type="button" data-act="atpick" data-v="${k}" class="${k===cur?'on':''}" aria-pressed="${k===cur}"><i aria-hidden="true">${t.sw.map(c=>`<b style="background:${c}"></b>`).join('')}</i><span>${k}. ${esc(t.name)}</span><small>${esc(t.tip)}${k===cur?' · 지금 쓰는 중':''}</small></button>`}).join('');
+  return `<section class="card"><h3>🎨 앱 디자인</h3><p>이 기기의 공부방 모양을 바꿔요. 기록·별·꾸미기·동물 친구는 그대로예요. 다른 기기는 그 기기에서 따로 골라요.</p><div class="atrow">${bs}</div></section>`;
+}
+Object.assign(ACT_EXTRA,{atpick:v=>{if(!AT_LIST[v])return;try{localStorage.setItem(AT_KEY,v)}catch(e){}atApply(v);if(typeof sfx==='function')sfx('ok');render()}});
+const adminViewAT0=adminView;
+adminView=function(){const h=adminViewAT0();if(!PAR.tok)return h;return h.replace('<div class="adm">','<div class="adm">'+atCard())};
 
 Object.assign(ACT_EXTRA,LP_ACT,{parlock:PAR_ACT.parlock});
 doorBoot();
