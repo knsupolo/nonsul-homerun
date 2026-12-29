@@ -11,7 +11,7 @@
   const C = { paper: '#F3E7D3', cream: '#FFF8EC', wood: '#E8BE84', woodD: '#B98B57', line: '#7A5426', green: '#2F7D5B', greenL: '#9CC77A', honey: '#E9A23B', ink: '#3B2A1A', ink2: '#7A6450', red: '#C23B2E', blue: '#3E7CA8', sky: '#CFE7F0', sand: '#E9CE95' };
   const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const imgCache = {};
-  function svgImg(svg) { if (imgCache[svg]) return imgCache[svg]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); imgCache[svg] = im; return im; }
+  function svgImg(svg) { if (imgCache[svg]) return imgCache[svg]; const im = new Image(); const src = svg.indexOf('xmlns=') > 0 ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); imgCache[svg] = im; return im; }
 
   /* ---------- 무대: 캔버스 하나와 그리기 반복 ---------- */
   function Stage(host) {
@@ -235,7 +235,7 @@
       const X = m => (m - cam) * px;
       ctx.fillStyle = C.sky; ctx.fillRect(0, 0, W, H * 0.22); ctx.fillStyle = '#D9C9A8'; ctx.fillRect(0, H * 0.16, W, H * 0.06);
       for (let i = 0; i < 40; i++) { const x = ((i * 70 - cam * px * 0.4) % (W + 70) + W + 70) % (W + 70) - 35; ctx.fillStyle = ['#C8623F', '#3E7CA8', '#E9A23B', '#2F7D5B'][i % 4]; ctx.beginPath(); ctx.arc(x, H * 0.18, 7, 0, 7); ctx.fill(); }
-      const top = H * 0.24, bot = H * 0.98, n = jump ? 1 : runners.length, lh = (bot - top) / n;
+      const top = H * 0.24, bot = Math.max(H * 0.6, H - 118), n = jump ? 1 : runners.length, lh = (bot - top) / n;
       ctx.fillStyle = '#C8623F'; ctx.fillRect(0, top, W, bot - top);
       if (jump) { ctx.fillStyle = 'rgba(233,162,59,.55)'; ctx.fillRect(X(DIST - 5), top, X(DIST) - X(DIST - 5), bot - top); label(ctx, '여기서 꾹!', X(DIST - 2.5), bot - 22, 15, '#fff'); const p0 = X(DIST + 0.2); ctx.fillStyle = C.sand; ctx.fillRect(p0, top, W, bot - top); ctx.fillStyle = '#fff'; ctx.fillRect(X(DIST) - 4, top, 8, bot - top); label(ctx, '발구름판', X(DIST), top + 16, 14, '#fff'); for (let m = 1; m <= 9; m++) { ctx.fillStyle = 'rgba(59,42,26,.35)'; ctx.fillRect(X(DIST + m), bot - 18, 2, 18); label(ctx, m + 'm', X(DIST + m), bot - 28, 12, C.ink, 'center', false); } }
       for (let i = 0; i <= n; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(0, top + i * lh - 1.5, W, 3); }
