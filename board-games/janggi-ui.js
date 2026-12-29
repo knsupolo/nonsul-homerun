@@ -53,7 +53,7 @@
     s += '<path d="' + oct(cx, cy, r) + '" fill="url(#' + gid + ')" stroke="' + (c === 'w' ? col : sk.edge) + '" stroke-width="' + (c === 'w' ? 2.6 : 2) + '"/>';
     if (c === 'b') s += '<path d="' + oct(cx, cy, r - 4) + '" fill="none" stroke="' + col + '" stroke-width="1.6"/>';   // 한은 두 줄 테두리
     s += '<text x="' + cx + '" y="' + (cy + fs * 0.32 - (r > 18 ? 3 : 2)) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + col + '" style="font-family:\'Apple SD Gothic Neo\',\'Noto Serif KR\',\'Noto Sans KR\',serif">' + big + '</text>';
-    s += '<text x="' + cx + '" y="' + (cy + r * 0.78) + '" text-anchor="middle" font-size="' + Math.max(8, Math.round(r * 0.36)) + '" font-weight="700" fill="' + col + '" opacity=".75">' + small + '</text>';
+    s += '<text x="' + cx + '" y="' + (cy + r * 0.78) + '" text-anchor="middle" font-size="' + Math.max(9, Math.round(r * 0.42)) + '" font-weight="700" fill="' + col + '" opacity=".75">' + small + '</text>';
     return s + '</g>';
   }
   function defs() {
