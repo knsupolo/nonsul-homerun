@@ -669,6 +669,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @keyframes pw{50%{opacity:.45}}
 .nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
 
+.rfkid{border-top:2px dashed var(--pale);padding:8px 0}.rfkid b{font-size:20px}.rfkid ul{margin:4px 0 0;padding-left:20px;font-size:16px;line-height:1.6}
 .hsave{border:0;cursor:pointer;font-weight:800}.hsave.on{background:#fff3c4;color:#8a5a00}
 </style>
 </head>
@@ -7124,6 +7125,86 @@ ACT_EXTRA.hsave=()=>{const pid=GATE.pid;if(!pid)return;
   hSync(pid).then(r=>{if(r&&r.skipped)toast2('인터넷이 연결되면 저장할게. 기록은 이 기기에 잘 있어');else if(!((r&&r.results)||[]).some(x=>!x.ok&&!x.dup))toast2('💾 저장했어! 다른 기기에서도 이어서 할 수 있어')})
     .catch(()=>toast2('지금은 저장하지 못했어. 기록은 이 기기에 잘 있고, 인터넷이 되면 다시 할게'))};
 window.__home={famApi:(...a)=>famApi(...a),hOut,hSync,run:(a,p,pid)=>LSRV.run(a,p,{pid})};   // 시험용 손잡이
+
+/* =====================================================================
+   12/29 어른 메뉴 '기록 찾기' (읽기만)
+   · 이 기기(이 아이콘)에 남은 별정원 기록을 아이별로 보여 줘요.
+     공부방 기록, 서버로 보낼 대기 목록, 기기 안 서버 사본, 이름이 다른 별정원 앱 기록까지 다 찾아요.
+   · 할 수 있는 건 '보기', '백업 파일로 저장', '복사'뿐이에요.
+     기록을 지우거나 바꾸거나 서버로 보내는 일은 하지 않아요.
+   · 비밀번호·입장권·숫자 4개 같은 값은 화면에도 백업 파일에도 넣지 않아요.
+   ===================================================================== */
+const RF={on:false,list:null,msg:''};
+const RF_SECRET=/token|family|pin|cred|pass|pw|auth|secret|session/i;   // 이런 이름의 저장 칸은 건드리지도, 보여 주지도 않아요
+function rfKeys(){const ks=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)ks.push(k)}}catch(e){}return ks.sort()}
+function rfWhere(k){
+  if(k==='starStudyRoom.v1')return '공부방 기록';
+  if(k==='starHome.out1')return '서버로 보낼 대기 목록';
+  if(k==='starHome.srv1')return '기기 안 서버 사본';
+  if(k==='starShare.srv1')return '_share판 기기 안 서버';
+  if(k==='banjjakStarGarden.public.v1')return '별정원 공부방(국영수)_share 기록';
+  if(/^hahaStarGarden/.test(k))return '예전 하하하 별 정원 기록';
+  return '저장 칸 '+k;
+}
+function rfKidName(pid){const k=(typeof KIDS!=='undefined'?KIDS:[]).find(x=>x.id===pid);return k?(k.emoji||'')+' '+k.name:(pid?'모르는 아이 ('+String(pid).slice(0,6)+')':'누구 것인지 모름')}
+function rfUuid(s){const m=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(String(s||''));return m?m[0]:''}
+// 정원 기록처럼 생긴 것(경험치 + 과목·캐릭터·달력)을 찾아요. 문자열 속 JSON도 열어 봐요.
+function rfWalk(v,ctx,depth,out){
+  if(depth>7||v==null)return;
+  if(typeof v==='string'){if(v.length>2&&v.length<400000&&(v[0]==='{'||v[0]==='[')){try{rfWalk(JSON.parse(v),ctx,depth+1,out)}catch(e){}}return}
+  if(typeof v!=='object')return;
+  if(Array.isArray(v)){v.forEach((x,i)=>rfWalk(x,ctx,depth+1,out));return}
+  const pid=(typeof v.profileId==='string'&&v.profileId)||(typeof v.pid==='string'&&v.pid)||ctx.pid;
+  const c={key:ctx.key,pid,act:v.action||ctx.act,at:v.at||v.savedAt||v.updatedAt||ctx.at};
+  if(typeof v.xp==='number'&&(v.subs||v.ch||v.cal)){
+    const days=Object.keys(v.cal||{}).sort();
+    out.push({key:c.key,pid:c.pid,act:c.act,at:c.at,xp:v.xp,coin:Number(v.coin)||0,days:days.length,last:days[days.length-1]||'',sp:(v.ch&&v.ch.sp)||'',wiped:false});
+    return}
+  if(v.wiped&&Object.keys(v).length<=2&&typeof v.wiped==='number')out.push({key:c.key,pid:c.pid,act:c.act,at:c.at,wiped:v.wiped});
+  Object.keys(v).forEach(k=>{if(RF_SECRET.test(k))return;const sub=v[k];
+    const kp=rfUuid(k)||(/^G_/.test(k)?rfUuid(k):'');rfWalk(sub,Object.assign({},c,kp?{pid:kp}:{}),depth+1,out)});
+}
+function rfScan(){
+  const out=[],keys=rfKeys(),extra=[];
+  keys.forEach(k=>{if(RF_SECRET.test(k))return;let raw='';try{raw=localStorage.getItem(k)||''}catch(e){return}
+    const n0=out.length;rfWalk(raw,{key:k,pid:rfUuid(k)},0,out);if(out.length===n0)extra.push({key:k,size:raw.length})});
+  let wipedFlags={},fresh='';try{wipedFlags=(DB&&DB.wiped)||{};fresh=(DB&&DB.fresh)||''}catch(e){}
+  let waiting={};try{hOut().forEach(o=>{if(o.action!=='sSave')waiting[o.pid]=(waiting[o.pid]||0)+1})}catch(e){}
+  return {out,extra,keys:keys.filter(k=>!RF_SECRET.test(k)),wipedFlags,fresh,waiting,at:new Date().toISOString()};
+}
+const rfD=t=>{const n=Number(t)||Date.parse(t);if(!n)return '';const d=new Date(n);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function rfCard(){
+  if(!RF.on)return `<section class="card"><h3>🔎 이 기기에 남은 기록 찾기</h3><p>이 아이콘 안에 남아 있는 별정원 기록을 아이별로 보여 줘요. 보기와 백업 파일 저장만 해요. 지우거나 바꾸지 않아요.</p><button class="main" data-act="rfscan">기록 찾기</button></section>`;
+  const r=RF.list||rfScan();RF.list=r;
+  const by={};r.out.forEach(x=>{(by[x.pid||'']=by[x.pid||'']||[]).push(x)});
+  (typeof KIDS!=='undefined'?KIDS:[]).forEach(k=>{by[k.id]=by[k.id]||[]});
+  const rows=Object.keys(by).map(pid=>{const xs=by[pid].slice().sort((a,b)=>(b.xp||0)-(a.xp||0));
+    const items=xs.length?xs.map(x=>x.wiped!==false&&x.xp==null?`<li>🧹 ${esc(rfWhere(x.key))}: 지우기 표시 (${esc(rfD(x.wiped))})</li>`
+      :`<li><b>${esc(rfWhere(x.key))}</b>${x.act?` · ${esc(x.act)}`:''}: Lv.${levelOf(x.xp).lv} · 경험치 ${x.xp} · 코인 ${x.coin} · 공부한 날 ${x.days}일${x.last?` (마지막 ${esc(x.last)})`:''}${x.at?` · 저장 ${esc(rfD(x.at))}`:''}</li>`).join(''):'<li>찾은 기록 없음</li>';
+    const w=r.wipedFlags[pid]?`<li>🧹 공부방 기록에 지우기 표시가 남아 있음 (${esc(rfD(r.wipedFlags[pid]))})</li>`:'';
+    const q=r.waiting[pid]?`<li>📮 서버로 아직 못 보낸 일 ${r.waiting[pid]}개</li>`:'';
+    return `<div class="rfkid"><b>${esc(rfKidName(pid))}</b><ul>${items}${w}${q}</ul></div>`}).join('');
+  const ex=r.extra.length?`<details><summary>다른 저장 칸 ${r.extra.length}개 (정원 기록 아님)</summary><p class="tip">${r.extra.map(e=>esc(e.key)+' ('+e.size+'자)').join(', ')}</p></details>`:'';
+  return `<section class="card rf"><h3>🔎 이 기기에 남은 기록</h3><p class="tip">${esc(rfD(r.at))}에 찾았어요. 같은 아이 기록이 여러 줄이면 경험치가 많은 순서예요. 이 화면은 보기만 해요.</p>${rows}${ex}
+    <div class="acts"><button class="main" data-act="rfsave">📁 백업 파일로 저장</button><button data-act="rfcopy">📋 복사</button><button data-act="rfscan">다시 찾기</button></div>
+    ${RF.msg?`<p class="msg">${esc(RF.msg)}</p>`:''}<p class="tip">파일이 안 내려가면 복사를 누르고 메모 앱에 붙여 둬요. 비밀번호·숫자 4개는 넣지 않아요.</p></section>`;
+}
+// 백업 내용: 비밀 칸을 뺀 저장 칸을 그대로 담아요 (되살릴 때 쓰는 원본)
+function rfDump(){const keys={};rfKeys().forEach(k=>{if(RF_SECRET.test(k))return;try{keys[k]=localStorage.getItem(k)}catch(e){}});
+  const r=RF.list||rfScan();
+  return JSON.stringify({app:'별정원 공부방(국영수+@) 기록 찾기',ver:1,at:new Date().toISOString(),href:location.pathname,
+    summary:r.out.map(x=>({where:rfWhere(x.key),kid:rfKidName(x.pid),pid:x.pid||'',xp:x.xp,coin:x.coin,days:x.days,last:x.last,wiped:x.xp==null?x.wiped:undefined})),keys})}
+Object.assign(ACT_EXTRA,{
+  rfscan:()=>{RF.on=true;RF.list=rfScan();RF.msg='';render()},
+  rfsave:()=>{try{const txt=rfDump(),d=new Date(),nm=`starStudy-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`;
+      const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      RF.msg='백업 파일을 만들었어요: '+nm+' (파일 앱의 다운로드에서 찾을 수 있어요)'}catch(e){RF.msg='파일을 못 만들었어요. 복사를 눌러 주세요.'}render()},
+  rfcopy:()=>{const txt=rfDump();const done=()=>{RF.msg='복사했어요. 메모 앱에 붙여 둬요.';render()};
+    try{navigator.clipboard.writeText(txt).then(done,()=>{rfCopyOld(txt);done()})}catch(e){rfCopyOld(txt);done()}}
+});
+function rfCopyOld(t){try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}}
+const adminViewRF0=adminView;
+adminView=function(){const h=adminViewRF0();if(!PAR.tok)return h;return h.replace('<div class="adm">','<div class="adm">'+rfCard())};
 
 doorBoot();
 }
