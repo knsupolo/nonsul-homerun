@@ -215,7 +215,7 @@
       }
       if (sc.phase === 'ready' && sc.human) bubble(ctx, '화면을 톡 눌러 출발!', W / 2, H * 0.3, 20);
       if (sc.phase === 'inrun' && sc.human) bubble(ctx, '끝 초록 칸에 오면 톡!', W / 2, H * 0.22, 18);
-      if (sc.wind) label(ctx, '바람 ' + (sc.wind > 0 ? '앞바람 ' : '뒷바람 ') + Math.abs(sc.wind).toFixed(1), 70, 26, 15, C.ink);
+      if (sc.wind) label(ctx, (sc.wind > 0 ? '앞바람 ' : '뒷바람 ') + Math.abs(sc.wind).toFixed(1) + (sc.wind > 0 ? ' (조금 더 멀리)' : ' (조금 덜 멀리)'), 16, 26, 15, C.ink, 'left');
       if (sc.phase === 'landed' && sc.res && sc.res.J) {
         const J = sc.res.J, sorted = J.slice().sort((a, b) => a - b); let lo = false, hi = false;
         const bw = 54, x0 = W / 2 - (bw + 8) * 2.5; label(ctx, '심판 5명 (가장 높은·낮은 점수는 빼요)', W / 2, H * 0.62, 15, C.ink);
@@ -325,9 +325,9 @@
     sc.setHelpLevel = h => { sc.help = h; };
     function pushPad() {
       ctl.innerHTML = ''; const pad = document.createElement('div'); pad.className = 'runpad solo'; ctl.appendChild(pad);
-      mkBtn(pad, 'foot', '왼쪽 밀기', () => { if (sc.phase === 'go') B.push(sc.st, 'L'); });
+      mkBtn(pad, 'foot', '◀ 밀기', () => { if (sc.phase === 'go') B.push(sc.st, 'L'); });
       sc.boardBtn = mkBtn(pad, 'lean', '타기!', () => { if (sc.phase === 'go' && !sc.st.boarded) { B.board(sc.st); sc.msg = sc.st.x >= B.BOARD_BEST[0] ? '딱 좋게 탔어요!' : '조금 일찍 탔어요'; setTimeout(() => sc.msg = '', 900); ctl.innerHTML = ''; } });
-      mkBtn(pad, 'foot', '오른쪽 밀기', () => { if (sc.phase === 'go') B.push(sc.st, 'R'); });
+      mkBtn(pad, 'foot', '밀기 ▶', () => { if (sc.phase === 'go') B.push(sc.st, 'R'); });
     }
     sc.update = dt => {
       sc.t += dt;
@@ -343,7 +343,7 @@
       const tw = Math.min(W * 0.52, 460), tx = (W - tw) / 2, sy = H * 0.74, ppm = 7, st = sc.st;
       // 얼음 길 (한 줄씩 그려 코너 색과 초록 선을 보여 줌)
       for (let y = 0; y < H; y += 6) {
-        const xm = st.x + (sy - y) / ppm; if (xm < 0) continue; const tg = B.target(xm), cn = tg !== 0.5;
+        const xm = st.x + (sy - y) / ppm; if (xm < 0) { ctx.fillStyle = '#EFE3CF'; ctx.fillRect(tx, y, tw, 6); continue; } const tg = B.target(xm), cn = tg !== 0.5;
         ctx.fillStyle = cn ? '#E6F0F4' : '#F4F9FB'; ctx.fillRect(tx, y, tw, 6);
         ctx.fillStyle = cn ? '#9FC3D6' : '#C9DCE4'; ctx.fillRect(tx - 14, y, 14, 6); ctx.fillRect(tx + tw, y, 14, 6);
         if (sc.help !== 'low' || cn) { ctx.fillStyle = 'rgba(47,125,91,.45)'; ctx.fillRect(tx + tw * (tg - 0.1), y, tw * 0.2, 6); }
@@ -380,7 +380,7 @@
   function Hockey(opts) {
     const S = opts.stage, HK = E.Hockey, r = opts.rng, sides = opts.sides;
     const sc = { kind: 'hockey', g: HK.newGame(), msg: '', pause: 1.2, ptr: {}, think: [0, 0], ai: [{}, {}], over: false, timeLeft: opts.practice ? HK.PRACTICE : null };
-    HK.serve(sc.g, r() < 0.5 ? 0 : 1); sc.msg = opts.practice ? '1분 동안 골을 많이 넣어요!' : '7점 먼저 넣으면 이겨요';
+    HK.serve(sc.g, opts.practice ? 0 : (r() < 0.5 ? 0 : 1)); sc.msg = opts.practice ? '1분 동안 골을 많이 넣어요!' : '7점 먼저 넣으면 이겨요';
     const geo = (W, H) => { const rw = Math.min(W - 24, (H - 24) * 2), rh = rw / 2; return { rw, rh, ox: (W - rw) / 2, oy: (H - rh) / 2, s: rw / HK.W }; };
     sc.update = dt => {
       if (sc.over) return;
@@ -392,6 +392,7 @@
         for (let i = 0; i < 2; i++) if (!sides[i].human && g.t >= sc.think[i]) { HK.aiThink(g, i, sides[i].lv, r, sc.ai[i], opts.practice && i === 1); sc.think[i] = g.t + HK.AI[sides[i].lv].think; }
         for (let i = 0; i < 2; i++) HK.moveMallet(g.m[i], i, h, sides[i].human ? 6 : HK.AI[sides[i].lv].v);
         const ev = HK.step(g, h);
+        if (opts.practice && ev !== -1) HK.serve(g, 0);
         if (ev >= 0) { sc.msg = '골! ' + sides[ev].name; sc.pause = 1.1; opts.onGoal && opts.onGoal(g.score.slice()); if (!opts.practice && g.score[ev] >= HK.WIN) return finish(); break; }
         if (ev === -2) { sc.msg = '7초 넘게 잡고 있어서 상대 공'; sc.pause = 1.0; break; }
       }
