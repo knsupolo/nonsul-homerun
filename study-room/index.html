@@ -3478,6 +3478,11 @@ function wdTodayKey(){return 'starStudyRoom.wdToday.'+(S.kid||'')}
 function wdTodayIds(){try{const o=JSON.parse(localStorage.getItem(wdTodayKey())||'{}');return o.d===WD.d.today&&Array.isArray(o.ids)?o.ids:[]}catch(e){return []}}
 function wdTodayKeep(ids){try{const all=[...new Set(wdTodayIds().concat(ids))];localStorage.setItem(wdTodayKey(),JSON.stringify({d:WD.d.today,ids:all.slice(0,60)}))}catch(e){}}
 function wdTodayWords(){const ws=wdActive(),p=wdPlan(),ids=[...new Set(p.nw.map(w=>w.id).concat(wdTodayIds()))];return ids.map(id=>ws.find(w=>w.id===id)).filter(Boolean)}
+/* 12-30 써 보기 단어: 오늘 저금 단어 → 없으면 막 저금한 단어(내일 복습할 1단계) → 없으면 최근 저금한 단어 8개 */
+function wdWriteWords(){const t=wdTodayWords();if(t.length)return {list:t,why:'today'};const ws=wdActive(),tmr=wdNextDay(WD.d.today);
+  const fresh=ws.filter(w=>w.box===1&&!w.grad&&w.due===tmr);if(fresh.length)return {list:fresh.slice(0,10),why:'fresh'};
+  const old=ws.filter(w=>w.box>0&&!w.grad).slice(-8).reverse();return {list:old,why:old.length?'recent':'none'}}
+function wdWriteFirst(){const L=wdWriteWords().list,wr=(WD.d.today_||{}).writes||{};return (L.find(w=>!wr[w.id])||L[0]||{}).id}
 function wdLatestDeck(){return ((WD.d&&WD.d.decks)||[]).filter(x=>x.status==='active').sort((a,b)=>(a.lesson||a.created)<(b.lesson||b.created)?1:-1)[0]}
 function wdCoin(){const d=WD.d;return Math.max(0,((d&&d.coins&&d.coins.balance)||0)-(WD.ses?WD.ses.spent:0))}
 function wdPassLeft(){const d=WD.d;return d.rule.passMax-d.today_.pass-(WD.ses?WD.ses.passUsed:0)}
@@ -3524,27 +3529,29 @@ function wdBar(back,title){return `<div class="bar" style="--sc:${WD_COLOR}"><bu
 function wdView(){
   const d=WD.d;
   if(!d)return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><p>${WD.err?`😢 ${esc(WD.err)}`:'단어 저금통을 여는 중…'}</p>${WD.err?'<div class="acts"><button class="main" data-act="wdreload">다시 해 보기</button></div>':''}</section>`;
-  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note).length,wn=wdTodayWords(),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
+  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note).length,wn=wdTodayWords(),WW=wdWriteWords(),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
   if(S2.status!=='active')return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><h3>🐷 단어 저금통이 아직 쉬는 중이야</h3><p>부모님이 영단어 저금통 부모 화면에서 켜 주면 여기서 바로 시작할 수 있어.</p></section>`;
   const todo=p.nw.length+p.rv.length+p.nt.length;
   return wdBar(['kid','← 과목 고르기'],'단어 저금')+`
   <div class="dash">
     <section class="card wdtoday"><h3>${T.daily?'✔ 오늘 저금 끝!':'오늘의 저금'}</h3>
       <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length+p.nt.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
-      ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:T.daily?'<p>오늘 분량을 다 했어. 내일 또 만나!</p>':`<button class="wide main" data-act="wdfill">🌱 새 단어 채우고 오늘 저금 시작</button><p class="tip">학년에 맞는 단어 창고에서 새 단어를 채워 줘. 창고에서 직접 골라도 돼.</p>`}</section>
+      ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:T.daily?'<p>오늘 분량을 다 했어. 내일 또 만나!</p>':`<button class="wide main" data-act="wdfill">🌱 새 단어 채우고 오늘 저금 시작</button><p class="tip">학년에 맞는 단어 창고에서 새 단어를 채워 줘. 창고에서 직접 골라도 돼.</p>`}
+      ${WW.list.length?`<button class="wide wdwbtn" data-act="wdwgo" style="margin-top:10px">✏️ 단어 써 보기 · ${WW.list.length}개</button>`:''}</section>
     <section class="card"><h3>🪙 코인 ${d.coins.balance}개</h3><p class="wdsm">오늘 받은 코인 ${T.coins||0} / ${d.rule.capDay} · 이번 주 ${d.coins.week}</p>
       ${X.mode==='shop'?`<div class="wdex"><p>🪙${X.unit} → ⭐${X.stars} 바꾸기 <small>(오늘 ⭐${X.dayUsed}/${X.dayMax} · 이번 주 ⭐${X.weekUsed}/${X.weekMax})</small></p>
       ${X.maxUnits>0?`<div class="wdstep"><button data-act="wdexs" data-v="-1" aria-label="줄이기">−</button><b>🪙${Math.min(WD.ex,X.maxUnits)*X.unit} → ⭐${Math.min(WD.ex,X.maxUnits)*X.stars}</b><button data-act="wdexs" data-v="1" aria-label="늘리기">+</button></div><button class="main" data-act="wdexgo">바꾸기</button>`:`<p class="wdsm">${X.coins<X.unit?`🪙${X.unit}개를 모으면 바꿀 수 있어.`:'오늘은 더 못 바꿔. 코인은 그대로 있어!'}</p>`}</div>`:''}</section>
   </div>
   <h2 class="h2">더 해 보기</h2>
   <div class="subs">
+    <button class="subc wdwtile" data-act="wdwgo" style="--sc:#ff7a3d"${WW.list.length?'':' disabled'}><span class="badge">✏️</span><b>써 보기</b><small>${WW.why==='today'?`오늘 저금 단어 ${WW.list.length}개`:WW.why==='fresh'?`방금 저금한 단어 ${WW.list.length}개`:WW.why==='recent'?`저금한 단어 ${WW.list.length}개`:'저금한 단어가 생기면 열려'} · 손으로 쓰기</small><span class="meta"><span>첫 줄은 따라 쓰고, 나머지는 안 보고 써</span></span></button>
     <button class="subc" data-act="wdgo" data-v="repeat" style="--sc:#2f9e4f"><span class="badge">🔁</span><b>반복 연습</b><small>${saved?`저금한 단어 ${Math.min(10,saved)}개 다시`:'오늘 저금을 먼저 하면 열려'} · 오늘 ${T.repeat}번 했어</small><span class="meta"><span>하루 2번까지 코인을 받아</span></span></button>
     <button class="subc" data-act="wdgo" data-v="wrong" style="--sc:#e8517a"><span class="badge">📕</span><b>오답 복습</b><small>틀린 단어 ${noteN}개 · 오늘 ${T.wrong}번 했어</small><span class="meta"><span>서로 다른 날 ${d.rule.overNeed}번 맞히면 오답 극복!</span></span></button>
     <button class="subc" data-act="wdgo" data-v="test" style="--sc:#1677c9"><span class="badge">📝</span><b>모의 시험</b><small>${deck?esc(deck.title):'단어장이 없어'}</small><span class="meta"><span>90점 넘으면 코인 보너스</span></span></button>
     <button class="subc" data-act="wdstore" style="--sc:#e0a100"><span class="badge">📚</span><b>단어 창고</b><small>학년·주제별 단어를 골라 저금</small><span class="meta"><span>골라 담으면 바로 오늘 저금에 들어가</span></span></button>
     ${S2.canAdd?`<button class="subc" data-act="wdadd" style="--sc:#7a5cff"><span class="badge">✍️</span><b>단어 넣기</b><small>학교·학원 단어장 넣기</small><span class="meta"><span>부모님이 확인하면 저금 시작</span></span></button>`:''}
   </div>
-  ${wn.length?`<h2 class="h2">✏️ 써 보기 (${wn.length})</h2><section class="card"><p class="wdsm">오늘 저금할 단어를 손으로 써 봐. 첫 줄은 보고 따라 쓰고, 나머지 줄은 안 보고 써. 단어 하나에 하루 ${d.rule.writePerWordDay||3}번까지 코인을 받아.</p><div class="wdchips wdwchips">${wn.map(w=>{const n=(T.writes||{})[w.id]||0;return `<button data-act="wdwrite" data-v="${esc(w.id)}" class="${n?'done':''}">✏️ ${esc(w.word)}${n?` ✓${n>1?n:''}`:''}</button>`}).join('')}</div></section>`:''}`;
+  ${WW.list.length?`<h2 class="h2">✏️ 써 보기 (${WW.list.length})</h2><section class="card"><p class="wdsm">오늘 저금할 단어를 손으로 써 봐. 첫 줄은 보고 따라 쓰고, 나머지 줄은 안 보고 써. 단어 하나에 하루 ${d.rule.writePerWordDay||3}번까지 코인을 받아.</p><div class="wdchips wdwchips">${WW.list.map(w=>{const n=(T.writes||{})[w.id]||0;return `<button data-act="wdwrite" data-v="${esc(w.id)}" class="${n?'done':''}">✏️ ${esc(w.word)}${n?` ✓${n>1?n:''}`:''}</button>`}).join('')}</div></section>`:''}`;
 }
 /* ---------- 공부 한 판 ---------- */
 function wdQ(w,kind){const mode=WD.d.settings.quizMode;let type;
@@ -3627,7 +3634,7 @@ function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;
   WD.pad={w,trace:1,inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0);speak(w.word)}
 /* 12-29 써 보기: 하얀 종이 · 첫 줄은 연한 글자 따라 쓰기 · 나머지는 안 보고 · 펜/지우개 굵기 */
 function wdPadView(){const P=WD.pad;if(!P){S.scr='wd';return wdView()}
-  const list=wdTodayWords(),T=WD.d.today_||{},wr=T.writes||{};
+  const list=wdWriteWords().list,T=WD.d.today_||{},wr=T.writes||{};
   const top=`<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdpadx">← 단어 저금</button><h2>✏️ 써 보기</h2>${sndBtn()}</div>`;
   const chips=list.length>1?`<div class="wdchips wdwchips">${list.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}" class="${w.id===P.w.id?'cur':''}${wr[w.id]?' done':''}">${esc(w.word)}${wr[w.id]?' ✓':''}</button>`).join('')}</div>`:'';
   if(P.step==='check')return top+chips+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
@@ -3701,6 +3708,7 @@ const WD_ACT={
     famApi('eExchange',{units:n}).then(r=>{WD.d.coins.balance=r.balance;WD.d.exchange=r.exchange;GATE.stars=r.myStars;WD.ex=1;sfx('badge');toast2(`🔄 🪙${r.coins} → ⭐${r.stars} 바꿨어! 우리집 별 상점에서 써`);render()})
     .catch(e=>{sfx('no');toast2(e.message||'바꾸지 못했어')})},
   wdwrite:v=>{sfx('tap');wdOpenPad(v)},
+  wdwgo:()=>{sfx('tap');const id=wdWriteFirst();if(id)wdOpenPad(id)},
   wdpadx:()=>{WD.pad=null;S.scr='wd';render()},
   wdpadclr:v=>{const cv=app.querySelector(`canvas[data-line="${v}"]`);if(cv&&cv._clear)cv._clear()},
   wdpadall:()=>{app.querySelectorAll('.wdline canvas').forEach(cv=>{if(cv._clear)cv._clear()})},
@@ -3712,7 +3720,7 @@ const WD_ACT={
     famApi('eWriteDone',{wordId:P.w.id,lines:P.inked.length,typed:v}).then(r=>{const w=WD.d.words.find(x=>x.id===P.w.id);if(w)w.writeNeeded=false;
       WD.d.today_.writes=WD.d.today_.writes||{};WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
       toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');
-      const nx=wdTodayWords().find(w=>w.id!==P.w.id&&!(WD.d.today_.writes||{})[w.id]);if(nx){wdOpenPad(nx.id);return}render()})
+      const nx=wdWriteWords().list.find(w=>w.id!==P.w.id&&!(WD.d.today_.writes||{})[w.id]);if(nx){wdOpenPad(nx.id);return}render()})
     .catch(e=>{sfx('no');P.err=e.message||'보내지 못했어';render()})},
   wdfill:()=>{if(WD.busy)return;WD.busy=true;sfx('tap');render();wdAutoFill(WD.d,true).then(d=>{WD.busy=false;WD.d=d;rvCache.eng={at:Date.now(),d};const p=wdPlan();if(p.nw.length+p.rv.length){wdStart('daily')}else{toast2('창고에서 채울 새 단어를 못 찾았어. 창고에서 골라 봐!');render()}})},
   wdstore:()=>{WD.st={busy:true};S.scr='wdst';render();famApi('eBankList',{}).then(d=>{WD.st={levels:d.levels||[]};render()}).catch(e=>{WD.st={err:e.message||'창고를 못 열었어',levels:null};render()})},
