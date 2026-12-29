@@ -2,10 +2,10 @@
 const fs=require('fs'), {JSDOM}=require('jsdom');
 const D='/home/claude/nonsul-homerun/summer-olympics/';
 let html=fs.readFileSync(D+'index.html','utf8');
-const inl=(src,file)=>{html=html.replace(new RegExp('<script src="'+src.replace(/[.?]/g,'\\$&')+'"[^>]*></script>'),'<script>'+fs.readFileSync(file,'utf8')+'</script>');};
+const inl=(src,file)=>{const n=src.split('?')[0].replace(/[.\/]/g,'\\$&');html=html.replace(new RegExp('<script src="'+n+'\\?v=[0-9.]+"[^>]*></script>'),()=>'<script>'+fs.readFileSync(file,'utf8')+'</script>');};
 html=html.replace(/<script src="https:\/\/knsupolo[^>]*><\/script>/,'');
-inl('../board-games/avatars.js?v=1.0','/home/claude/nonsul-homerun/board-games/avatars.js');
-inl('friends.js?v=1.0',D+'friends.js'); inl('events.js?v=1.1',D+'events.js'); inl('play.js?v=1.2',D+'play.js');
+inl('../board-games/avatars.js','/home/claude/nonsul-homerun/board-games/avatars.js');
+inl('friends.js',D+'friends.js'); inl('events.js',D+'events.js'); inl('play.js',D+'play.js');
 const errs=[];
 const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://knsupolo.github.io/nonsul-homerun/summer-olympics/',
  beforeParse(w){
@@ -41,13 +41,14 @@ const bot=setInterval(()=>{
     }
   }
   const rd=q('#rDone'); if(rd){ log.push(q('.sheet').textContent.replace(/\s+/g,' ').slice(0,260)); click(rd); }
-  const cd=q('#cDone'); if(cd){ log.push('CEREMONY '+q('.sheet').textContent.replace(/\s+/g,' ').slice(0,300)); click(cd); }
+  const cd=q('#cDone'); if(cd){ log.push('CEREMONY cere='+q('.ov').classList.contains('cere')+' '+q('.sheet').textContent.replace(/\s+/g,' ').slice(0,300)); click(cd); }
 },60);
 async function until(f,ms){const t=Date.now();while(!f()){if(Date.now()-t>ms) throw new Error('timeout');await sleep(100);}}
 (async()=>{
   try{
   await sleep(300);
-  console.log('home?', !!q('.evgrid'));
+  console.log('home?', !!q('.evgrid'), 'cards', doc.querySelectorAll('.ev').length, 'on', doc.querySelectorAll('.ev.on').length, 'side', [...doc.querySelectorAll('.side .btn')].map(b=>b.textContent).join('/'));
+  click(doc.querySelectorAll('.ev')[2]); console.log('sel after tap', q('.ev.on b').textContent);
   for(const [ev,mode,arg] of (process.argv[2]==='tour'?[]:[['archery','solo'],['archery','ai',4],['shooting','solo'],['sprint','ai',3],['jump','solo'],['lift','pvp','kB']])){
     const t0=Date.now(); w.eval(`quick('${ev}','${mode}',${typeof arg==='string'?"'"+arg+"'":arg})`);
     await sleep(300); await until(()=>!w.eval('PLAY') && !q('.ov'),240000);
@@ -61,7 +62,9 @@ async function until(f,ms){const t=Date.now();while(!f()){if(Date.now()-t>ms) th
   console.log('tour log:'); log.slice(-5).forEach(l=>console.log(' -',l));
   console.log('OLY',w.localStorage.getItem('summerOlympics_v1'));
   const bg=JSON.parse(w.localStorage.getItem('boardGames_v1')); console.log('stars',bg.kids.map(k=>k.name+':'+JSON.stringify(k.stars)).join(' '));
-  w.eval("go('board')"); console.log('board rows', doc.querySelectorAll('table.rk tr').length);
+  w.eval("go('board')"); console.log('rank tabs', doc.querySelectorAll('.tabs .btn').length, 'rows', doc.querySelectorAll('.rkrow').length, '|', q('.rklist').textContent.replace(/\s+/g,' ').slice(0,160));
+  click([...doc.querySelectorAll('.tabs .btn')][3]); console.log('sprint tab', q('.rklist').textContent.replace(/\s+/g,' ').slice(0,160));
+  const O2=JSON.parse(w.localStorage.getItem('summerOlympics_v1')); console.log('oly stars', Object.entries(O2.kids).map(([k,v])=>k+':'+JSON.stringify(v.stars)).join(' '));
   }catch(e){console.log('FAIL',e.message);}
   console.log('errors',errs.slice(0,10)); clearInterval(bot); process.exit(0);
 })();

@@ -1,8 +1,8 @@
 /* 별정원 하계 올림픽 — 오프라인용 서비스 워커
    - 처음 열 때 앱 파일을 기기에 저장해 두고, 인터넷이 없어도 열려요.
    - 앱 파일을 고치면 아래 VERSION 숫자를 하나 올려 주세요. */
-const VERSION = 'so-v4';
-const CORE = ['./', 'index.html', 'events.js?v=1.1', 'play.js?v=1.3', 'friends.js?v=1.0', '../board-games/avatars.js?v=1.0', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'so-v5';
+const CORE = ['./', 'index.html', 'events.js?v=1.2', 'play.js?v=1.4', 'friends.js?v=1.0', '../board-games/avatars.js?v=1.0', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('so-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

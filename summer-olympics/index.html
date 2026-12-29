@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <script src="../board-games/avatars.js?v=1.0"></script>
 <script src="friends.js?v=1.0"></script>
-<script src="events.js?v=1.1"></script>
-<script src="play.js?v=1.3"></script>
+<script src="events.js?v=1.2"></script>
+<script src="play.js?v=1.4"></script>
 <!--
   별정원 하계 올림픽 v1.0 (2026-12-30)
   ─────────────────────────────────────
@@ -31,8 +31,8 @@
   --gold:#D4A017;--silver:#9AA3AD;--bronze:#B5743C;--head:"Jua","Apple SD Gothic Neo","Noto Sans KR",sans-serif;--fs:17px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
-body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);font-size:var(--fs);
-  background:repeating-linear-gradient(90deg,rgba(122,84,38,.035) 0 2px,transparent 2px 26px),linear-gradient(180deg,#F6EBDA,#F3E7D3 55%,#EEDDC2);
+body{font-family:var(--head);color:var(--ink);font-size:var(--fs);
+  background:#F6EAD4;
   -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
 #app{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 16px);display:flex;flex-direction:column;gap:10px;overflow:auto}
 h1,h2,h3,p{margin:0}
@@ -40,8 +40,8 @@ h1,h2,h3,p{margin:0}
 .ttl{flex:1;font-family:var(--head);font-size:26px;color:var(--green);line-height:1.1}
 .ttl small{display:block;font-size:14px;color:var(--ink2);font-family:inherit}
 .chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:999px;background:var(--cream);border:2px solid var(--woodD);font-weight:800;font-size:15px;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:48px;padding:8px 16px;border-radius:18px;border:0;font:inherit;font-weight:900;font-size:var(--fs);cursor:pointer;
-  background:var(--green);color:#fff;box-shadow:0 5px 0 var(--greenD);transition:transform .08s,box-shadow .08s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:48px;padding:8px 16px;border-radius:18px;border:0;font:inherit;font-weight:400;font-size:var(--fs);cursor:pointer;
+  background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greenD);transition:transform .08s,box-shadow .08s}
 .btn.down,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--greenD)}
 .btn.white{background:var(--cream);color:var(--ink);border:2px solid var(--woodD);box-shadow:0 4px 0 #C9A774}
 .btn.white:active,.btn.white.down{box-shadow:0 1px 0 #C9A774}
@@ -56,16 +56,19 @@ h1,h2,h3,p{margin:0}
 .muted{color:var(--ink2);font-size:15px;font-weight:600}
 .say{font-weight:800;line-height:1.45}
 .home{flex:1;display:flex;gap:14px;min-height:0}
-.evgrid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
-.ev{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:20px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:min(56vh,380px)}
-.ev:active{transform:translateY(3px);box-shadow:0 1px 0 #D8BF95}
-.ev .ic{width:clamp(48px,9vh,84px);height:clamp(48px,9vh,84px);border-radius:18px;display:flex;align-items:center;justify-content:center}
-.ev b{font-family:var(--head);font-size:clamp(20px,3.2vh,28px);font-weight:400}
-.ev .how{font-size:14px;font-weight:700;line-height:1.4;color:var(--ink)}
-.ev small{font-size:13px;color:var(--ink2);font-weight:700;line-height:1.35}
-.ev .rec{margin-top:auto;font-size:13px;font-weight:800;color:var(--green)}
-.side{width:210px;display:flex;flex-direction:column;gap:10px}
-.medals{display:flex;justify-content:space-between;font-weight:900;font-size:15px}
+.evgrid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ev{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:18px;background:var(--cream);border:2px solid #D8BF95;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:0;transition:transform .12s}
+.ev.on{background:#FFF2D6;border:3px solid var(--green);padding:13px}
+.ev:active{transform:scale(.97)}
+.ev .ic{width:clamp(46px,10vh,84px);height:clamp(46px,10vh,84px);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.ev b{font-family:var(--head);font-size:clamp(18px,3.4vh,30px);font-weight:400}
+.ev .how{font-size:clamp(13px,2.2vh,17px);line-height:1.4;color:var(--ink)}
+.ev small{font-size:clamp(12px,2vh,16px);color:var(--ink2);opacity:.9;line-height:1.35}
+.ev .rec{margin-top:auto;font-size:clamp(12px,2vh,16px);color:var(--green)}
+.side{width:210px;display:flex;flex-direction:column;gap:8px}
+.side .btn{justify-content:center}
+.side .btn.big{min-height:58px;font-size:20px}
+.medals{display:flex;justify-content:space-between;font-size:15px}
 .m-g{color:#8A6508}.m-s{color:#5B6570}.m-b{color:#8B4E1E}
 .kids{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center;flex:1}
 .kidbtn{width:clamp(140px,18vw,190px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:22px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;font-weight:900;font-size:18px;color:var(--ink);cursor:pointer}
@@ -102,7 +105,24 @@ h1,h2,h3,p{margin:0}
 .btn.liftbtn{width:180px;height:84px;font-size:26px;margin-left:auto}
 .btn.breath{margin-left:auto}
 .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--cream);border:3px solid var(--woodD);border-radius:18px;padding:10px 18px;font-weight:900;z-index:80;max-width:90vw;text-align:center}
+/* 경기 위 줄 (시안 B: 양쪽 선수, 가운데 점수 칩) */
+#hud .score{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;padding:3px 16px;border-radius:18px;background:var(--cream);border:2px solid var(--woodD)}
+#hud .score b{font-family:var(--head);font-weight:400;font-size:24px}
+#hud .score small{font-size:13px;color:var(--ink2)}
+#hud .who.r{flex-direction:row-reverse;padding:3px 3px 3px 10px}
+.arrows{position:absolute;left:58px;top:10px;z-index:2;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.arrows span{width:32px;height:32px;border-radius:16px;background:var(--cream);border:2px solid var(--woodD);display:flex;align-items:center;justify-content:center;font-size:15px}
+/* 순위판 */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs .btn{min-height:44px;font-size:16px}
+.rkrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:var(--cream);border:2px solid #D8BF95;font-size:18px}
+.rkrow.me{border:3px solid var(--green);background:#FFF2D6}
+.rkrow .n{width:34px;text-align:center;font-size:20px}
+.rkrow .v{margin-left:auto;font-size:20px;color:var(--green)}
+.rklist{display:flex;flex-direction:column;gap:8px}
 /* 시상식 */
+.ov.cere{background:linear-gradient(#DFEEF3,#F7F1E6)}
+.ov.cere .sheet{background:transparent;border:0;max-width:760px}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;min-height:220px}
 .pod{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:900}
 .pod .blk{width:110px;border-radius:14px 14px 0 0;background:#C8945C;border:3px solid #8A5F3A;color:var(--cream);font-family:var(--head);font-size:30px;display:flex;justify-content:center;padding-top:6px}
@@ -115,7 +135,7 @@ table.rk td,table.rk th{padding:7px 6px;border-bottom:2px dashed #E6D3B3;text-al
 table.rk th{font-size:13px;color:var(--ink2)}
 #rot{display:none}
 @media (orientation:portrait){#rot{display:flex;position:fixed;inset:0;z-index:99;background:var(--paper);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-weight:900;font-size:20px}}
-@media (max-height:430px){.ev{min-height:0;padding:10px}.ev .how{display:none}.ev .ic{width:42px;height:42px}.ev b{font-size:19px}.ttl{font-size:22px}.side{width:180px}.btn{min-height:44px}.btn.foot{height:78px;width:104px}}
+@media (max-height:430px){.ev{min-height:0;padding:10px}.ev.on{padding:9px}.ev .how{display:none}.ev .ic{width:42px;height:42px}.ev b{font-size:19px}.ttl{font-size:22px}.side{width:180px}.btn{min-height:44px}.btn.foot{height:78px;width:104px}}
 </style>
 </head>
 <body>
@@ -152,17 +172,15 @@ function makeKid(name, avatar, age) {
     set: { confirm: age === 'low', helper: age === 'low' ? 2 : age === 'mid' ? 1 : 0, small: age === 'low', big: age === 'low' } };
   d.kids.push(k); d.cur = d.cur || k.id; if (!bgSave(d)) return null; return k;
 }
-/* ===== 별 (보드게임방 지갑에 같이 쌓임, 게임 별 하루 10개까지) ===== */
+/* ===== 별 (하계 올림픽 안에서 따로 모여요, 하루 10개까지. 보드게임방 별은 건드리지 않아요) ===== */
+function oStars(kidId) { const ok = oKid(kidId); ok.stars = ok.stars || { total: 0, day: '', got: 0 }; if (ok.stars.day !== today()) { ok.stars.day = today(); ok.stars.got = 0; } return ok.stars; }
 function giveStars(kidId, n) {
-  if (!kidId || n <= 0) return 0;
-  const d = bgLoad(), k = d.kids.find(x => x.id === kidId); if (!k) return 0;
-  k.stars = k.stars || { total: 0, day: '', got: 0, spent: 0 };
-  if (k.stars.day !== today()) { k.stars.day = today(); k.stars.got = 0; }
-  const can = Math.max(0, Math.min(n, DAY_STAR_CAP - k.stars.got)); k.stars.got += can; k.stars.total += can;
-  if (can) bgSave(d); return can;
+  if (!kidId || n <= 0 || !kidById(kidId)) return 0;
+  const st = oStars(kidId), can = Math.max(0, Math.min(n, DAY_STAR_CAP - st.got)); st.got += can; st.total += can;
+  if (can) oSave(); return can;
 }
-function starsLeft(k) { if (!k || !k.stars) return DAY_STAR_CAP; return k.stars.day !== today() ? DAY_STAR_CAP : Math.max(0, DAY_STAR_CAP - k.stars.got); }
-function wallet(k) { return k && k.stars ? k.stars.total - (k.stars.spent || 0) : 0; }
+function starsLeft(k) { if (!k) return DAY_STAR_CAP; return Math.max(0, DAY_STAR_CAP - oStars(k.id).got); }
+function wallet(k) { return k ? oStars(k.id).total : 0; }
 // 한 판 끝(하루 3판까지 ⭐1), 개인 신기록(종목마다 하루 1번 ⭐1)
 function playStar(kidId) { const ok = oKid(kidId); if (ok.plays.day !== today()) ok.plays = { day: today(), n: 0 }; if (ok.plays.n >= PLAY_STARS_PER_DAY) return 0; ok.plays.n++; oSave(); return giveStars(kidId, 1); }
 function better(ev, a, b) { const e = E.EVENTS.find(x => x.id === ev); return b == null || (e.better === 'low' ? a < b : a > b); }
@@ -221,40 +239,53 @@ function topbar(title, sub, back) {
   return '<div class="top">' + (back ? '<button class="btn white sq" data-a="go" data-v="' + back + '" aria-label="뒤로">' + ic(IC.back, 22) + '</button>' : '') +
     (k && !back ? '<button class="btn white sq" style="width:auto;padding:0 6px" data-a="go" data-v="kids" aria-label="친구 바꾸기">' + avatarSvg(k, 40) + '</button>' : '') +
     '<h1 class="ttl">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h1>' +
-    (k ? '<span class="chip">' + ic(IC.star, 18) + '오늘 게임 별 ' + (DAY_STAR_CAP - starsLeft(k)) + ' / ' + DAY_STAR_CAP + '</span><span class="chip">지갑 ⭐ ' + wallet(k) + '</span>' : '') +
-    (!back ? '<button class="btn white sq" data-a="go" data-v="board" aria-label="메달판">' + ic(IC.trophy, 22) + '</button><button class="btn white sq" data-a="go" data-v="adult" aria-label="설정">' + ic(IC.gear, 22) + '</button>' : '') + '</div>';
+    (k ? '<span class="chip" style="color:var(--ink)"><span style="color:#D4A017;display:flex">' + ic(IC.star, 18) + '</span>오늘 게임 별 ' + (DAY_STAR_CAP - starsLeft(k)) + ' / ' + DAY_STAR_CAP + '</span>' : '') +
+    (!back ? '<button class="btn white sq" data-a="go" data-v="board" aria-label="순위판">' + ic(IC.trophy, 22) + '</button><button class="btn white sq" data-a="go" data-v="adult" aria-label="설정">' + ic(IC.gear, 22) + '</button>' : '') + '</div>';
 }
 const SCREENS = {
   kids() {
     const list = kids();
-    return topbar('별정원 하계 올림픽', '누가 할까요? 보드게임방 친구들이 그대로 나와요') +
+    return topbar('별정원 하계 올림픽', '누가 할까요? 아이 아이디는 보드게임방과 하나로 써요') +
       '<div class="kids">' + list.map(k => '<button class="kidbtn' + (k.id === O.cur ? ' on' : '') + '" data-a="pickKid" data-v="' + k.id + '">' + avatarSvg(k, 104) + esc(k.name) + '</button>').join('') +
       '<button class="kidbtn" data-a="newKid"><svg aria-hidden="true" width="86" height="86" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#D8BF95" stroke-width="3" stroke-dasharray="8 6"/><path d="M50 32v36M32 50h36" stroke="#2F7D5B" stroke-width="7" stroke-linecap="round"/></svg>새 친구</button></div>';
   },
   home() {
     const k = cur(); if (!k) return SCREENS.kids();
-    const ok = oKid(k.id);
-    const cards = E.EVENTS.map(e => '<button class="ev" data-a="event" data-v="' + e.id + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small><span class="how">' + e.how + '</span><span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
+    const ok = oKid(k.id); if (!SEL || !E.EVENTS.some(e => e.id === SEL)) SEL = O.sel || 'archery';
+    const cards = E.EVENTS.map(e => '<button class="ev' + (e.id === SEL ? ' on' : '') + '" data-a="sel" data-v="' + e.id + '" aria-pressed="' + (e.id === SEL) + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small>' + (e.id === SEL ? '<span class="how">' + e.how + '</span>' : '') + '<span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
+    const two = kids().length > 1;
     return topbar('별정원 하계 올림픽', esc(k.name) + ', 종목을 골라 봐!') +
       '<div class="home"><div class="evgrid">' + cards + '</div><div class="side">' +
-      '<button class="btn honey" style="min-height:64px;font-size:20px" data-a="go" data-v="tour">' + ic(IC.trophy, 24) + '대회 열기</button>' +
-      '<p class="muted">종목 카드를 누르면 혼자 연습·컴퓨터랑·둘이서를 고를 수 있어요.</p>' +
-      '<div class="card"><div class="medals"><span class="m-g">금 ' + ok.medals.g + '</span><span class="m-s">은 ' + ok.medals.s + '</span><span class="m-b">동 ' + ok.medals.b + '</span></div></div>' +
-      '<a class="btn white" href="../board-games/" style="text-decoration:none">' + ic(IC.home, 22) + '보드게임방</a></div></div>';
+      '<button class="btn big" data-a="go" data-v="tour">' + ic(IC.trophy, 22) + '대회 열기</button>' +
+      '<button class="btn white" data-a="mode" data-v="solo">' + ic(IC.play, 20) + '혼자 연습</button>' +
+      '<button class="btn white" data-a="mode" data-v="ai">' + ic(IC.robot, 20) + '컴퓨터랑</button>' +
+      '<button class="btn white' + (two ? '' : ' off') + '" data-a="mode" data-v="pvp">' + ic(IC.user2, 20) + '둘이 하기</button>' +
+      '<div class="card" style="margin-top:auto;padding:8px 12px"><div class="medals"><span class="m-g">금 ' + ok.medals.g + '</span><span class="m-s">은 ' + ok.medals.s + '</span><span class="m-b">동 ' + ok.medals.b + '</span></div></div>' +
+      '</div></div>';
   },
   board() {
-    const list = kids(); const evs = E.EVENTS;
-    const rows = list.map(k => { const o = oKid(k.id); return '<tr><td><span class="row" style="gap:6px">' + avatarSvg(k, 34) + esc(k.name) + '</span></td><td class="m-g">' + o.medals.g + '</td><td class="m-s">' + o.medals.s + '</td><td class="m-b">' + o.medals.b + '</td>' + evs.map(e => '<td>' + fmt(e.id, o.best[e.id]) + '</td>').join('') + '</tr>'; }).join('');
-    const fam = evs.map(e => { const f = O.family[e.id], k = f && kidById(f.kid); return '<div class="pick"><span class="ic" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;' + EVC[e.id] + '">' + ic(IC[e.id], 24) + '</span><span>' + e.name + '<small>' + (f ? fmt(e.id, f.v) + ' · ' + esc(k ? k.name : '?') + ' · ' + f.at : '아직 기록 없음') + '</small></span></div>'; }).join('');
-    return topbar('메달판', '메달은 대회에서, 기록은 모든 경기에서', 'home') +
-      '<div class="card" style="overflow:auto"><table class="rk"><tr><th>친구</th><th>금</th><th>은</th><th>동</th>' + evs.map(e => '<th>' + e.name + '</th>').join('') + '</tr>' + rows + '</table></div>' +
-      '<h2 style="font-family:var(--head);font-weight:400;color:var(--green)">우리 집 최고 기록</h2><div class="grid3">' + fam + '</div>';
+    const list = kids(), me = O.cur, tab = O.rankTab || 'medal';
+    const tabs = '<div class="tabs">' + [['medal', '메달 순위']].concat(E.EVENTS.map(e => [e.id, e.name])).map(t => '<button class="btn ' + (t[0] === tab ? '' : 'white') + '" data-a="rankTab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    let rows;
+    if (tab === 'medal') {
+      const L = list.map(k => ({ k, m: oKid(k.id).medals, st: wallet(k) })).sort((a, b) => b.m.g - a.m.g || b.m.s - a.m.s || b.m.b - a.m.b || b.st - a.st);
+      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, L.length && (o.m.g + o.m.s + o.m.b) > 0) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v"><span class="m-g">금 ' + o.m.g + '</span> · <span class="m-s">은 ' + o.m.s + '</span> · <span class="m-b">동 ' + o.m.b + '</span></span><span class="muted" style="margin-left:10px">⭐ ' + o.st + '</span></div>');
+    } else {
+      const e = E.EVENTS.find(x => x.id === tab);
+      const L = list.map(k => ({ k, v: oKid(k.id).best[tab] })).sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (e.better === 'low' ? a.v - b.v : b.v - a.v));
+      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, o.v != null) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v">' + fmt(tab, o.v) + '</span></div>');
+      const f = O.family[tab], fk = f && kidById(f.kid);
+      if (f) rows.unshift('<p class="muted">우리 집 최고 기록: ' + fmt(tab, f.v) + ' · ' + esc(fk ? fk.name : '?') + ' · ' + f.at + '</p>');
+    }
+    return topbar('순위판', '우리 집 친구들 순위예요 (메달은 대회에서, 기록은 모든 경기에서)', 'home') + tabs +
+      '<div class="rklist">' + (rows.length ? rows.join('') : '<p class="muted">아직 친구가 없어요.</p>') + '</div>';
   },
   adult() {
     return topbar('설정', '어른이 바꾸는 곳이에요', 'home') +
       '<div class="card grid2"><button class="btn ' + (Sound.on() ? '' : 'white') + '" data-a="sound">소리 ' + (Sound.on() ? '켜짐' : '꺼짐') + '</button><span class="muted">소리 켜기·끄기는 다른 가족 앱과 같이 바뀌어요.</span>' +
       '<button class="btn white" data-a="backup">기록 파일로 저장</button><label class="btn white" style="position:relative">기록 파일 불러오기<input type="file" accept="application/json" data-a="restore" style="position:absolute;inset:0;opacity:0"></label></div>' +
-      '<p class="muted">올림픽 기록과 메달은 이 기기에만 저장돼요. 기기를 바꿀 때 파일로 옮겨요. 별과 아이 목록은 보드게임방과 같이 써요.</p>';
+      '<p class="muted">올림픽 기록·메달·별은 이 기기의 하계 올림픽 안에만 저장돼요. 기기를 바꿀 때 파일로 옮겨요. 아이 아이디(이름·캐릭터)는 보드게임방과 하나로 써요.</p>' +
+      '<a class="btn white" href="../board-games/" style="text-decoration:none;align-self:flex-start">' + ic(IC.home, 22) + '보드게임방 열기</a>';
   },
   tour() {
     const list = kids(); const T = TOURSET;
@@ -266,6 +297,7 @@ const SCREENS = {
   }
 };
 let TOURSET = { kids: [], ai: [2, 3], ev: E.EVENTS.map(e => e.id) };
+function rankBadge(i, has) { if (!has) return '·'; return i < 3 ? medalHtml(i) : String(i + 1); }
 function render() { if (VIEW !== 'kids' && !cur()) VIEW = 'kids'; app.innerHTML = (SCREENS[VIEW] || SCREENS.home)(); }
 function go(v) { VIEW = v; if (v === 'tour' && cur() && !TOURSET.kids.length) TOURSET.kids = [cur().id]; render(); }
 
@@ -302,7 +334,7 @@ let PLAY = null;
 function openPlay(title) {
   closeSheets();
   const el = document.createElement('div'); el.id = 'play';
-  el.innerHTML = '<div id="hud"><button class="btn white sq" id="quit" aria-label="그만하기">' + ic(IC.back, 22) + '</button><div class="mid" id="hudMid">' + esc(title) + '</div><div id="hudWho" style="display:flex;gap:6px"></div></div><div id="stagebox"><div id="ctl"></div></div>';
+  el.innerHTML = '<div id="hud"><button class="btn white sq" id="quit" aria-label="그만하기">' + ic(IC.back, 22) + '</button><div id="hudL"></div><div class="mid" id="hudMid">' + esc(title) + '</div><div id="hudWho" style="display:flex;gap:6px"></div></div><div id="stagebox"><div class="arrows" id="arrows"></div><div id="ctl"></div></div>';
   document.body.appendChild(el);
   const stage = P.Stage(el.querySelector('#stagebox'));
   PLAY = { el, stage, ctl: el.querySelector('#ctl'), quit: false, rng: E.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0) };
@@ -311,9 +343,19 @@ function openPlay(title) {
 }
 function closePlay() { if (!PLAY) return; PLAY.stage.destroy(); PLAY.el.remove(); PLAY = null; render(); }
 function hud(mid, ps, turn, vals) {
-  if (!PLAY) return; document.getElementById('hudMid').textContent = mid;
-  document.getElementById('hudWho').innerHTML = (ps || []).map((p, i) => '<span class="who' + (i === turn ? ' turn' : '') + '">' + svgSmall(p) + esc(p.name) + (vals && vals[i] != null ? ' <b>' + esc(vals[i]) + '</b>' : '') + '</span>').join('');
+  if (!PLAY) return; ps = ps || [];
+  const who = (p, i, right) => '<span class="who' + (right ? ' r' : '') + (i === turn ? ' turn' : '') + '">' + svgSmall(p) + esc(p.name) + '</span>';
+  const L = document.getElementById('hudL'), M = document.getElementById('hudMid'), R = document.getElementById('hudWho');
+  if (ps.length === 2) { // 시안 B: 왼쪽 선수 · 가운데 점수 칩 · 오른쪽 선수
+    L.innerHTML = who(ps[0], 0); R.innerHTML = who(ps[1], 1, true);
+    M.innerHTML = vals && vals[0] != null ? '<span class="score"><b>' + esc(vals[0]) + ' : ' + esc(vals[1]) + '</b><small>' + esc(mid) + '</small></span>' : '<span class="score"><b>' + esc(mid) + '</b></span>';
+  } else {
+    L.innerHTML = ''; M.innerHTML = '<span class="score"><b>' + esc(mid) + '</b></span>';
+    R.innerHTML = ps.map((p, i) => '<span class="who' + (i === turn ? ' turn' : '') + '">' + svgSmall(p) + esc(p.name) + (vals && vals[i] != null ? ' <b>' + esc(vals[i]) + '</b>' : '') + '</span>').join('');
+  }
 }
+// 왼쪽 화살 점수 칩 (시안 B)
+function arrowChips(list, n) { const el = PLAY && document.getElementById('arrows'); if (!el) return; if (!list) { el.innerHTML = ''; return; } let h = ''; for (let i = 0; i < (n || 3); i++) h += '<span>' + (list[i] != null ? esc(list[i]) : '') + '</span>'; el.innerHTML = h; }
 function svgSmall(p) { return p.svg.replace('<svg class="av-svg"', '<svg class="av-svg" width="36" height="36"'); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 class Quit extends Error { }
@@ -369,14 +411,15 @@ async function runEvent(ev, ps, mode) {
     if (mode === 'vs') {
       const sp = [0, 0]; let set = 0;
       while (!E.Archery.over(sp, set)) {
-        set++; const wind = E.Archery.newWind(PLAY.rng); sc.setWind(wind); sc.clear(); const tot = [0, 0];
+        set++; const wind = E.Archery.newWind(PLAY.rng); sc.setWind(wind); sc.clear(); const tot = [0, 0], ar = [[], []];
         for (let a = 0; a < 3; a++) for (let i = 0; i < 2; i++) {
-          hud(set + '세트 · ' + (a + 1) + '번째 화살', ps, i, ps.map((_, j) => '세트 ' + sp[j] + ' (' + tot[j] + ')'));
+          hud(set + '세트 · ' + (a + 1) + '번째 화살 · 이번 세트 ' + tot[0] + ' : ' + tot[1], ps, i, ['세트 ' + sp[0], sp[1]]);
+          arrowChips(ar[i]);
           if (ps[i].kidId) await turnStart(ps[i]);
-          setHelp(sc, ps[i]); const s = await archeryTurn(sc, ps[i], i, wind); chk(); tot[i] += s.score;
+          setHelp(sc, ps[i]); const s = await archeryTurn(sc, ps[i], i, wind); chk(); tot[i] += s.score; ar[i].push(s.score); arrowChips(ar[i]);
         }
         const pts = E.Archery.setPoints(tot[0], tot[1]); sp[0] += pts[0]; sp[1] += pts[1];
-        sc.say(set + '세트 ' + tot[0] + ' : ' + tot[1] + ' → 세트 점수 ' + sp[0] + ' : ' + sp[1]); hud('세트 점수', ps, -1, sp); await wait(1800); chk();
+        sc.say(set + '세트 ' + tot[0] + ' : ' + tot[1] + ' → 세트 점수 ' + sp[0] + ' : ' + sp[1]); hud('세트 점수', ps, -1, ['세트 ' + sp[0], sp[1]]); arrowChips(null); await wait(1800); chk();
       }
       let win = sp[0] > sp[1] ? 0 : sp[1] > sp[0] ? 1 : -1;
       if (win < 0) { // 슛오프
@@ -390,8 +433,9 @@ async function runEvent(ev, ps, mode) {
     const res = [];
     for (let i = 0; i < ps.length; i++) {
       let tot = 0; if (ps[i].kidId) await turnStart(ps[i]); setHelp(sc, ps[i]);
-      for (let a = 0; a < E.Archery.TOUR_ARROWS; a++) { if (a % 3 === 0) { sc.setWind(E.Archery.newWind(PLAY.rng)); sc.clear(); } hud(ps[i].name + ' · ' + (a + 1) + ' / 6발', ps, i, res.map(x => x.val).concat([tot])); const s = await archeryTurn(sc, ps[i], i, sc.getWind()); chk(); tot += s.score; }
-      res.push({ p: ps[i], val: tot }); await wait(800);
+      let grp = [];
+      for (let a = 0; a < E.Archery.TOUR_ARROWS; a++) { if (a % 3 === 0) { sc.setWind(E.Archery.newWind(PLAY.rng)); sc.clear(); grp = []; } arrowChips(grp); hud(ps[i].name + ' · ' + (a + 1) + ' / 6발', ps, i, res.map(x => x.val).concat([tot])); const s = await archeryTurn(sc, ps[i], i, sc.getWind()); chk(); tot += s.score; grp.push(s.score); arrowChips(grp); }
+      res.push({ p: ps[i], val: tot }); await wait(800); arrowChips(null);
     }
     return rank('archery', res);
   }
@@ -512,16 +556,19 @@ async function tournament() {
     order.forEach((o, i) => { if (!o.p.kidId) return; let st = giveStars(o.p.kidId, 2); if (o.m.g) st += giveStars(o.p.kidId, 1); if (st) notes.push(o.p.name + ' 대회 별 ⭐' + st + '개'); });
     await ceremony(order, notes);
   } catch (err) { if (!(err instanceof Quit)) { console.error(err); toast('문제가 생겨서 대회를 멈췄어요'); } closePlay(); }
-  render();
+  if (CERE_NEXT) { const n = CERE_NEXT; CERE_NEXT = null; go(n); } else render();
 }
+let CERE_NEXT = null;
 function ceremony(order, notes) {
   return new Promise(res => {
     Sound.fanfare(); confetti();
     const pod = (o, rank, h) => o ? '<div class="pod">' + o.p.svg.replace('<svg class="av-svg"', '<svg class="av-svg" width="' + (rank === 1 ? 92 : 76) + '" height="' + (rank === 1 ? 92 : 76) + '"') + medalHtml(rank - 1) + '<div class="blk" style="height:' + h + 'px">' + rank + '</div><span>' + esc(o.p.full || o.p.name) + '</span></div>' : '';
     const ov = sheet('<h2 style="text-align:center">시상식</h2><div class="podium">' + pod(order[1], 2, 80) + pod(order[0], 1, 120) + pod(order[2], 3, 56) + '</div>' +
       '<table class="rk"><tr><th>선수</th><th>금</th><th>은</th><th>동</th></tr>' + order.map(o => '<tr><td>' + esc(o.p.full || o.p.name) + '</td><td class="m-g">' + o.m.g + '</td><td class="m-s">' + o.m.s + '</td><td class="m-b">' + o.m.b + '</td></tr>').join('') + '</table>' +
-      (notes.length ? '<div class="card say">' + notes.map(esc).join('<br>') + '</div>' : '') + '<button class="btn wide" id="cDone">메달판에 걸기</button>');
-    ov.onclick = null; ov.querySelector('#cDone').addEventListener('click', () => { ov.remove(); res(); });
+      (notes.length ? '<div class="card say">' + notes.map(esc).join('<br>') + '</div>' : '') + '<div class="row" style="justify-content:center"><button class="btn" id="cDone">' + ic(IC.trophy, 20) + '순위판 보기</button><button class="btn white" id="cAgain">' + ic(IC.play, 20) + '다시 하기</button></div>');
+    ov.classList.add('cere'); ov.onclick = null;
+    ov.querySelector('#cDone').addEventListener('click', () => { ov.remove(); CERE_NEXT = 'board'; res(); });
+    ov.querySelector('#cAgain').addEventListener('click', () => { ov.remove(); CERE_NEXT = 'tour'; res(); });
   });
 }
 
@@ -536,7 +583,9 @@ document.addEventListener('click', e => {
   if (a === 'newKid') return newKidSheet();
   if (a === 'close') return closeSheets();
   if (a === 'event') { MODEV = v; return eventSheet(v); }
-  if (a === 'mode') { closeSheets(); if (v === 'solo') return quick(MODEV, 'solo'); if (v === 'ai') return friendSheet(); if (v === 'pvp') return mateSheet(); }
+  if (a === 'sel') { SEL = v; O.sel = v; oSave(); return render(); }
+  if (a === 'rankTab') { O.rankTab = v; oSave(); return render(); }
+  if (a === 'mode') { closeSheets(); if (!MODEV || VIEW === 'home') MODEV = SEL || 'archery'; if (v === 'pvp' && kids().length < 2) return toast('둘이 하려면 친구가 한 명 더 있어야 해요'); if (v === 'solo') return quick(MODEV, 'solo'); if (v === 'ai') return friendSheet(); if (v === 'pvp') return mateSheet(); }
   if (a === 'vsAi') { closeSheets(); return quick(MODEV, 'ai', +v); }
   if (a === 'vsKid') { closeSheets(); return quick(MODEV, 'pvp', v); }
   if (a === 'tKid') { const L = TOURSET.kids; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else if (L.length + TOURSET.ai.length < 4) L.push(v); else toast('4명까지예요'); return render(); }
