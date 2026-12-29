@@ -756,6 +756,8 @@ html[data-at] .hero{border:var(--st-b);box-shadow:var(--st-sh)}
 .atrow button.on{outline:4px solid var(--hot);outline-offset:2px}
 .atrow small{font-size:13px;color:var(--soft)}
 html[data-at=F] .tabs button[aria-pressed=true],html[data-at=H] .tabs button[aria-pressed=true],html[data-at=F] .shtabs button[aria-pressed=true],html[data-at=H] .shtabs button[aria-pressed=true]{color:#173049}
+/* 테마 글꼴이 넓어서 그림 위 한 줄 소개가 두 줄로 넘치지 않게 */
+html[data-at] .hero p{font-size:clamp(14px,2.4vw,19px);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
