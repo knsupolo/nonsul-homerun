@@ -110,7 +110,7 @@ h1,h2,h3{margin:0}
 .turn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:var(--fs)}
 .dot{display:inline-block;width:22px;height:22px;border-radius:50%;box-shadow:inset -3px -3px 4px rgba(0,0,0,.25)}
 .dot.b{background:radial-gradient(circle at 35% 30%,#666,#111 70%)} .dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d8d8 75%);border:1px solid #aaa}
-.boardwrap{position:relative;width:100%;max-width:min(92vw,620px,calc(100vh - 290px));margin:0 auto;aspect-ratio:1/1}
+.boardwrap{position:relative;touch-action:none;width:100%;max-width:min(92vw,620px,calc(100vh - 290px));margin:0 auto;aspect-ratio:1/1}
 @media (min-height:900px){.boardwrap{max-width:min(92vw,700px,calc(100vh - 290px))}}
 .boardwrap svg{width:100%;height:100%;display:block;border-radius:18px;box-shadow:0 7px 0 #b98943,0 12px 24px rgba(80,50,10,.25);touch-action:none}
 .st-new{animation:drop .18s ease-out;transform-box:fill-box;transform-origin:center}
@@ -315,7 +315,7 @@ function starChip() { const k = kid(); if (!k) return ''; return '⭐ ' + k.star
  * ===================================================================== */
 const app = document.getElementById('app');
 let SCR = 'kids', SARG = null;
-function go(s, arg) { stopTicker(); SCR = s; SARG = arg; render(); window.scrollTo(0, 0); }
+function go(s, arg) { stopTicker(); SCR = s; SARG = arg; if (s !== 'board') try { window.AppDrawerButton && window.AppDrawerButton.show(); } catch (e) { } render(); window.scrollTo(0, 0); }
 function render() {
   const k = kid(); document.body.classList.toggle('bigtext', !!(k && k.set.big));
   const f = SCREENS[SCR] || SCREENS.kids; app.innerHTML = f(SARG); if (f.after) f.after(SARG);
@@ -488,8 +488,9 @@ function boardScreen() {
     '<div class="boardwrap" id="bw">' + drawBoard() + '</div>' + pend + bar + '</div>';
 }
 SCREENS.board.after = function () {
-  const svg = document.querySelector('#bw svg'); if (svg) bindBoard(svg);
+  bindBoard(document.getElementById('bw'));
   startTicker();
+  try { window.AppDrawerButton && window.AppDrawerButton.hide(); } catch (e) { }   // 판 위를 가리지 않게 앱서랍 버튼은 잠깐 숨김(나가기 버튼이 있음)
 };
 
 /* --- 판 그림 (SVG) --- */
@@ -539,7 +540,7 @@ function drawBoard(opt) {
 }
 function redraw() {
   const bw = document.getElementById('bw'); if (!bw) return;
-  bw.innerHTML = drawBoard(); bindBoard(bw.querySelector('svg'));
+  bw.innerHTML = drawBoard();
   G.newAt = null; G.bounce = null;
 }
 function setSay(t, cls) { G.say = t; G.sayCls = cls || ''; const b = document.getElementById('bub'); if (b) { b.textContent = t; b.className = 'bub ' + (cls || ''); } }
@@ -548,13 +549,15 @@ function rerender() { const y = scrollY; render(); scrollTo(0, y); }
 /* --- 손가락으로 두기 ---
  * 누르고 있는 동안: 반투명 돌 + 가로세로 안내줄이 따라다님 → 손을 떼면 둠
  * '두 번 눌러 두기'가 켜진 아이: 손을 떼면 깜빡이는 돌만 생기고, [여기 둘래요]나 같은 곳을 한 번 더 눌러야 둠 */
-function bindBoard(svg) {
-  const pt = e => { const r = svg.getBoundingClientRect(), V = vb(); const vx = (e.clientX - r.left) / r.width * V, vy = (e.clientY - r.top) / r.height * V; const x = Math.round((vx - M) / S), y = Math.round((vy - M) / S); if (x < 0 || y < 0 || x >= G.N || y >= G.N) return null; if (Math.hypot(vx - (M + x * S), vy - (M + y * S)) > S * .72) return null; return [x, y]; };
+function bindBoard(bw) {
+  // 판을 다시 그려도 바뀌지 않는 바깥 상자(#bw)에 손가락을 연결해요 (누르는 중에 판을 새로 그려도 손을 뗀 걸 놓치지 않게)
+  if (!bw || bw._bound) return; bw._bound = true;
+  const pt = e => { const svg = bw.querySelector('svg'); if (!svg) return null; const r = svg.getBoundingClientRect(), V = vb(); const vx = (e.clientX - r.left) / r.width * V, vy = (e.clientY - r.top) / r.height * V; const x = Math.round((vx - M) / S), y = Math.round((vy - M) / S); if (x < 0 || y < 0 || x >= G.N || y >= G.N) return null; if (Math.hypot(vx - (M + x * S), vy - (M + y * S)) > S * .72) return null; return [x, y]; };
   let down = false;
-  svg.onpointerdown = e => { if (!myTurn()) return; down = true; try { svg.setPointerCapture(e.pointerId); } catch (x) { } const p = pt(e); setGhost(p); };
-  svg.onpointermove = e => { if (!down) return; const p = pt(e); if (!p || !G.ghost || p[0] !== G.ghost[0] || p[1] !== G.ghost[1]) setGhost(p); };
-  svg.onpointerup = e => { if (!down) return; down = false; const p = pt(e) || G.ghost; G.ghost = null; if (!p) { redraw(); return; } tapPoint(p); };
-  svg.onpointercancel = () => { down = false; G.ghost = null; redraw(); };
+  bw.addEventListener('pointerdown', e => { if (!myTurn()) return; down = true; try { bw.setPointerCapture(e.pointerId); } catch (x) { } setGhost(pt(e)); });
+  bw.addEventListener('pointermove', e => { if (!down) return; const p = pt(e); if (String(p) !== String(G.ghost)) setGhost(p); });
+  bw.addEventListener('pointerup', e => { if (!down) return; down = false; const p = pt(e) || G.ghost; G.ghost = null; if (!p) { redraw(); return; } tapPoint(p); });
+  bw.addEventListener('pointercancel', () => { down = false; if (G) { G.ghost = null; redraw(); } });
 }
 function setGhost(p) { if (p && G.g.b[p[1] * G.N + p[0]]) p = null; const changed = String(p) !== String(G.ghost); G.ghost = p; if (changed) { if (p) Sound.play('lift'); redraw(); } }
 function myTurn() { if (!G || G.over || G.busy) return false; if (G.mode === 'ai') return G.turn === G.me; return true; }
