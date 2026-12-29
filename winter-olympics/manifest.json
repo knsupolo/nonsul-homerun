@@ -1,0 +1,16 @@
+{
+  "name": "별정원 동계 올림픽",
+  "short_name": "동계 올림픽",
+  "description": "컬링·스키점프·스피드스케이팅·봅슬레이·아이스하키를 혼자, 컴퓨터랑, 둘이서, 대회로 하는 가족 올림픽. 기록은 쓰는 기기에만 저장돼요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F1EEE6",
+  "theme_color": "#DCEAF0",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

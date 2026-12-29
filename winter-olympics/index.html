@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
+<title>별정원 동계 올림픽</title>
+<meta name="theme-color" content="#DCEAF0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="동계 올림픽">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<script src="../board-games/avatars.js?v=1.0"></script>
+<script src="friends.js?v=1.0"></script>
+<script src="events.js?v=1.0"></script>
+<script src="play.js?v=1.0"></script>
+<!--
+  별정원 동계 올림픽 v1.0 (2026-12-30)
+  ─────────────────────────────────────
+  · 컬링·스키점프·스피드스케이팅 500m·봅슬레이·아이스하키(에어하키 방식) 5종목
+  · 혼자 연습 / 컴퓨터랑 / 둘이 하기 / 대회(2~4명, 메달·시상식) / 순위판
+  · 아이 아이디(이름·캐릭터)는 보드게임방·하계 올림픽과 하나로 써요 (같은 기기 저장 boardGames_v1)
+  · 동계 기록·메달·별은 이 앱 안에서 따로: winterOlympics_v1 (서버 안 씀)
+  · 디자인: 운용샘이 고른 시안 B '나무 놀이판'
+  · 파일: events.js(규칙·컴퓨터 실력) play.js(경기 화면) friends.js(컴퓨터 친구 그림)
+-->
+<style>
+:root{--ink:#3B2A1A;--ink2:#6E5843;--paper:#F3E7D3;--cream:#FFF8EC;--wood:#E8BE84;--woodD:#B98B57;--line:#7A5426;--green:#2F7D5B;--greenD:#1F5A40;--honey:#E9A23B;--honeyD:#B87818;--red:#C23B2E;--blue:#3E7CA8;--blueD:#2B5B7E;
+  --gold:#D4A017;--silver:#9AA3AD;--bronze:#B5743C;--head:"Jua","Apple SD Gothic Neo","Noto Sans KR",sans-serif;--fs:17px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:var(--head);color:var(--ink);font-size:var(--fs);
+  background:#F6EAD4;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+#app{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 16px);display:flex;flex-direction:column;gap:10px;overflow:auto}
+h1,h2,h3,p{margin:0}
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.ttl{flex:1;font-family:var(--head);font-size:26px;color:var(--blue);line-height:1.1}
+.ttl small{display:block;font-size:14px;color:var(--ink2);font-family:inherit}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:999px;background:var(--cream);border:2px solid var(--woodD);font-weight:800;font-size:15px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:48px;padding:8px 16px;border-radius:18px;border:0;font:inherit;font-weight:400;font-size:var(--fs);cursor:pointer;
+  background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greenD);transition:transform .08s,box-shadow .08s}
+.btn.down,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--greenD)}
+.btn.white{background:var(--cream);color:var(--ink);border:2px solid var(--woodD);box-shadow:0 4px 0 #C9A774}
+.btn.white:active,.btn.white.down{box-shadow:0 1px 0 #C9A774}
+.btn.honey{background:var(--honey);color:var(--ink);box-shadow:0 5px 0 var(--honeyD)}
+.btn.blue{background:var(--blue);box-shadow:0 5px 0 var(--blueD)}
+.btn.red{background:var(--red);box-shadow:0 5px 0 #8a2a20}
+.btn:disabled,.btn.off{opacity:.45;pointer-events:none}
+.btn.sq{width:48px;padding:0}
+.btn svg{flex:none}
+.wide{width:100%}
+.card{background:var(--cream);border:2px solid #D8BF95;border-radius:20px;padding:14px}
+.muted{color:var(--ink2);font-size:15px;font-weight:600}
+.say{font-weight:800;line-height:1.45}
+.home{flex:1;display:flex;gap:14px;min-height:0}
+.evgrid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ev{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:18px;background:var(--cream);border:2px solid #D8BF95;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:0;transition:transform .12s}
+.ev.on{background:#FFF2D6;border:3px solid var(--green);padding:13px}
+.ev:active{transform:scale(.97)}
+.ev .ic{width:clamp(46px,10vh,84px);height:clamp(46px,10vh,84px);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.ev b{font-family:var(--head);font-size:clamp(18px,3.4vh,30px);font-weight:400}
+.ev .how{font-size:clamp(13px,2.2vh,17px);line-height:1.4;color:var(--ink)}
+.ev small{font-size:clamp(12px,2vh,16px);color:var(--ink2);opacity:.9;line-height:1.35}
+.ev .rec{margin-top:auto;font-size:clamp(12px,2vh,16px);color:var(--green)}
+.side{width:210px;display:flex;flex-direction:column;gap:8px}
+.side .btn{justify-content:center}
+.side .btn.big{min-height:58px;font-size:20px}
+.medals{display:flex;justify-content:space-between;font-size:15px}
+.m-g{color:#8A6508}.m-s{color:#5B6570}.m-b{color:#8B4E1E}
+.kids{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center;flex:1}
+.kidbtn{width:clamp(140px,18vw,190px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:22px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;font-weight:900;font-size:18px;color:var(--ink);cursor:pointer}
+.kidbtn.on{border:3px solid var(--green);background:#FFF2D6}
+.kidbtn:active{transform:translateY(3px)}
+.av-svg{display:block}
+.ov{position:fixed;inset:0;background:rgba(59,42,26,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.sheet{background:var(--cream);border:3px solid var(--woodD);border-radius:26px;padding:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-family:var(--head);font-weight:400;font-size:26px;color:var(--green)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:#fff;border:2px solid #D8BF95;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;text-align:left;min-height:56px}
+.pick.on{border:3px solid var(--green);background:#EAF5EC}
+.pick small{display:block;font-size:12px;color:var(--ink2);font-weight:700}
+/* 경기 화면 */
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper);z-index:20}
+#hud{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 12px) 6px calc(env(safe-area-inset-left) + 12px);background:#E7D3B0;border-bottom:3px solid var(--woodD);min-height:58px}
+#hud .who{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--cream);border:2px solid transparent}
+#hud .who.turn{border-color:var(--green);background:#FFF2D6}
+#hud .who b{font-family:var(--head);font-weight:400;font-size:20px}
+#hud .mid{flex:1;text-align:center;font-family:var(--head);font-size:20px}
+#stagebox{position:relative;flex:1;min-height:0}
+.stage-cv{position:absolute;inset:0;touch-action:none;z-index:1}
+#ctl{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px);pointer-events:none;gap:10px}
+#ctl > *{pointer-events:auto}
+.runpad{display:flex;gap:10px;align-items:flex-end}
+.runpad.solo{width:100%;justify-content:space-between}
+.runpad .padname{font-weight:900;background:var(--cream);border-radius:12px;padding:4px 8px;align-self:center}
+.btn.foot{width:120px;height:92px;font-size:20px;background:var(--cream);color:var(--ink);border:3px solid var(--woodD);box-shadow:0 6px 0 #C9A774}
+.btn.foot.down{transform:translateY(5px);box-shadow:0 1px 0 #C9A774}
+.btn.lean,.btn.leap{height:70px;background:var(--honey);color:var(--ink);box-shadow:0 5px 0 var(--honeyD)}
+.btn.leap{width:170px}
+.btn.liftbtn{width:180px;height:84px;font-size:26px;margin-left:auto}
+.btn.breath{margin-left:auto}
+.btn.sweepbtn{min-width:200px;height:70px;font-size:20px}
+.btn.lean.spurt{background:var(--red);color:#fff;box-shadow:0 5px 0 #8a2a20}
+.btn.lean.hint{animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){.btn.lean.hint{animation:none}}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--cream);border:3px solid var(--woodD);border-radius:18px;padding:10px 18px;font-weight:900;z-index:80;max-width:90vw;text-align:center}
+/* 경기 위 줄 (시안 B: 양쪽 선수, 가운데 점수 칩) */
+#hud .score{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;padding:3px 16px;border-radius:18px;background:var(--cream);border:2px solid var(--woodD)}
+#hud .score b{font-family:var(--head);font-weight:400;font-size:24px}
+#hud .score small{font-size:13px;color:var(--ink2)}
+#hud .who.r{flex-direction:row-reverse;padding:3px 3px 3px 10px}
+.arrows{position:absolute;left:58px;top:10px;z-index:2;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.arrows span{width:32px;height:32px;border-radius:16px;background:var(--cream);border:2px solid var(--woodD);display:flex;align-items:center;justify-content:center;font-size:15px}
+/* 순위판 */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs .btn{min-height:44px;font-size:16px}
+.rkrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:var(--cream);border:2px solid #D8BF95;font-size:18px}
+.rkrow.me{border:3px solid var(--green);background:#FFF2D6}
+.rkrow .n{width:34px;text-align:center;font-size:20px}
+.rkrow .v{margin-left:auto;font-size:20px;color:var(--green)}
+.rklist{display:flex;flex-direction:column;gap:8px}
+/* 시상식 */
+.ov.cere{background:linear-gradient(#DFEEF3,#F7F1E6)}
+.ov.cere .sheet{background:transparent;border:0;max-width:760px}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;min-height:220px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:900}
+.pod .blk{width:110px;border-radius:14px 14px 0 0;background:#C8945C;border:3px solid #8A5F3A;color:var(--cream);font-family:var(--head);font-size:30px;display:flex;justify-content:center;padding-top:6px}
+.medal{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.confetti i{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.6s linear forwards;z-index:60}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion: reduce){.confetti i{display:none}.btn,.ev{transition:none}}
+table.rk{width:100%;border-collapse:collapse;font-weight:800}
+table.rk td,table.rk th{padding:7px 6px;border-bottom:2px dashed #E6D3B3;text-align:left}
+table.rk th{font-size:13px;color:var(--ink2)}
+#rot{display:none}
+@media (orientation:portrait){#rot{display:flex;position:fixed;inset:0;z-index:99;background:var(--paper);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-weight:900;font-size:20px}}
+@media (max-height:430px){.ev{min-height:0;padding:10px}.ev.on{padding:9px}.ev .how{display:none}.ev .ic{width:42px;height:42px}.ev b{font-size:19px}.ttl{font-size:22px}.side{width:180px}.btn{min-height:44px}.btn.foot{height:78px;width:104px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="rot"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#2F7D5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"></rect><path d="M7 3l-2 2 2 2M5 5h6"></path></svg>기기를 가로로 돌려 주세요<span class="muted">올림픽은 가로 화면에서 해요</span></div>
+<script>
+'use strict';
+const E = OlyEvents, P = OlyPlay;
+/* =====================================================================
+ * 1. 저장
+ *  - 보드게임방 기록(boardGames_v1): 아이 목록·캐릭터·별. 쓸 때마다 새로 읽고 바로 저장(덮어쓰기 방지)
+ *  - 올림픽 기록(winterOlympics_v1): 종목별 최고 기록, 메달, 대회 결과
+ * ===================================================================== */
+const BG_KEY = 'boardGames_v1', OKEY = 'winterOlympics_v1', DAY_STAR_CAP = 10, PLAY_STARS_PER_DAY = 3;
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function bgLoad() { let d = null; try { d = JSON.parse(localStorage.getItem(BG_KEY) || 'null'); } catch (e) { d = null; } d = d || {}; d.kids = d.kids || []; return d; }
+function bgSave(d) { try { localStorage.setItem(BG_KEY, JSON.stringify(d)); return true; } catch (e) { toast('저장 공간이 꽉 찼어요. 어른에게 알려 주세요.'); return false; } }
+function oLoad() { let d = null; try { d = JSON.parse(localStorage.getItem(OKEY) || 'null'); } catch (e) { d = null; } d = d || {}; d.v = 1; d.kids = d.kids || {}; d.family = d.family || {}; d.cur = d.cur || ''; return d; }
+let O = oLoad();
+function oSave() { try { localStorage.setItem(OKEY, JSON.stringify(O)); } catch (e) { toast('저장 공간이 꽉 찼어요. 어른에게 알려 주세요.'); } }
+function oKid(id) { const k = O.kids[id] = O.kids[id] || {}; k.best = k.best || {}; k.medals = k.medals || { g: 0, s: 0, b: 0 }; k.plays = k.plays || { day: '', n: 0 }; k.pb = k.pb || { day: '', ev: {} }; return k; }
+function kids() { return bgLoad().kids; }
+function kidById(id) { return kids().find(k => k.id === id) || null; }
+function cur() { return kidById(O.cur); }
+function ageOf(k) { return (k && k.age) || 'high'; }
+function avatarSvg(k, s) { return Avatars.svg(Avatars.ofKid(k), s); }
+// 새 친구(보드게임방과 같은 모양으로 만들어서 보드게임방에서도 그대로 보임)
+function makeKid(name, avatar, age) {
+  const d = bgLoad();
+  const k = { id: 'k' + Date.now().toString(36), name, emo: '', age, avatar, school: '', grade: 0, birth: '',
+    stars: { total: 0, day: '', got: 0, spent: 0 },
+    omok: { lessons: {}, pz: 1, daily: null, beaten: {}, games: { day: '', n: 0 }, wins: 0, played: 0, practice: 0 },
+    set: { confirm: age === 'low', helper: age === 'low' ? 2 : age === 'mid' ? 1 : 0, small: age === 'low', big: age === 'low' } };
+  d.kids.push(k); d.cur = d.cur || k.id; if (!bgSave(d)) return null; return k;
+}
+/* ===== 별 (동계 올림픽 안에서 따로 모여요, 하루 10개까지. 보드게임방 별은 건드리지 않아요) ===== */
+function oStars(kidId) { const ok = oKid(kidId); ok.stars = ok.stars || { total: 0, day: '', got: 0 }; if (ok.stars.day !== today()) { ok.stars.day = today(); ok.stars.got = 0; } return ok.stars; }
+function giveStars(kidId, n) {
+  if (!kidId || n <= 0 || !kidById(kidId)) return 0;
+  const st = oStars(kidId), can = Math.max(0, Math.min(n, DAY_STAR_CAP - st.got)); st.got += can; st.total += can;
+  if (can) oSave(); return can;
+}
+function starsLeft(k) { if (!k) return DAY_STAR_CAP; return Math.max(0, DAY_STAR_CAP - oStars(k.id).got); }
+function wallet(k) { return k ? oStars(k.id).total : 0; }
+// 한 판 끝(하루 3판까지 ⭐1), 개인 신기록(종목마다 하루 1번 ⭐1)
+function playStar(kidId) { const ok = oKid(kidId); if (ok.plays.day !== today()) ok.plays = { day: today(), n: 0 }; if (ok.plays.n >= PLAY_STARS_PER_DAY) return 0; ok.plays.n++; oSave(); return giveStars(kidId, 1); }
+function better(ev, a, b) { const e = E.EVENTS.find(x => x.id === ev); return b == null || (e.better === 'low' ? a < b : a > b); }
+function record(kidId, ev, val) { // 돌려줌: {pb, family, stars}
+  if (!kidId || val == null || val <= 0) return { pb: false, family: false, stars: 0 };
+  const ok = oKid(kidId); let pb = false, fam = false, stars = 0;
+  if (better(ev, val, ok.best[ev])) { const first = ok.best[ev] == null; ok.best[ev] = val; pb = !first; if (ok.pb.day !== today()) ok.pb = { day: today(), ev: {} }; if (!ok.pb.ev[ev]) { ok.pb.ev[ev] = 1; stars += giveStars(kidId, 1); } }
+  const f = O.family[ev]; if (!f || better(ev, val, f.v)) { O.family[ev] = { v: val, kid: kidId, at: today() }; fam = !!f; }
+  oSave(); return { pb, family: fam, stars };
+}
+function fmt(ev, v) { if (v == null) return '—'; if (ev === 'skate' || ev === 'bob') return v.toFixed(2) + '초'; if (ev === 'skijump') return v.toFixed(1) + '점'; if (ev === 'hockey') return v + '골'; return v + '점'; }
+
+/* =====================================================================
+ * 2. 소리 (파일 없이 만들어요. 켜기·끄기는 다른 가족 앱과 같이: familySound_v1)
+ * ===================================================================== */
+const Sound = (function () {
+  const K = 'familySound_v1'; let ON = (() => { try { return localStorage.getItem(K) !== '0'; } catch (e) { return true; } })(), AC = null;
+  function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+  function tone(f, d, type, vol, at) { if (!ON) return; const a = ac(); if (!a) return; const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02); }
+  return {
+    on: () => ON, set(v) { ON = !!v; try { localStorage.setItem(K, ON ? '1' : '0'); } catch (e) { } },
+    tap() { tone(520, 0.06, 'square', 0.05); }, hit(good) { tone(good ? 880 : 300, 0.18, 'triangle', 0.14); if (good) tone(1320, 0.12, 'triangle', 0.08, 0.08); },
+    whistle() { tone(1900, 0.25, 'sine', 0.09); }, fail() { tone(220, 0.3, 'sawtooth', 0.06); },
+    fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.16)); }
+  };
+})();
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.disabled) Sound.tap(); }, true);
+
+/* =====================================================================
+ * 3. 그림 도우미
+ * ===================================================================== */
+const ic = (inner, sz) => '<svg aria-hidden="true" width="' + (sz || 26) + '" height="' + (sz || 26) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+const IC = {
+  curling: '<ellipse cx="12" cy="16" rx="8" ry="4"></ellipse><path d="M4 16v-2c0-2.2 3.6-4 8-4s8 1.8 8 4v2"></path><path d="M10 10V6h6"></path>',
+  skijump: '<path d="M2 6c6 0 9 4 11 9"></path><path d="M14 11l7-3"></path><path d="M3 21l18-6"></path>',
+  skate: '<path d="M5 4h6l1 9h7a2 2 0 0 1 2 2v1H4z"></path><path d="M3 20h18"></path>',
+  bob: '<path d="M3 15h14l4-5"></path><path d="M3 15c0-3 2-5 6-5h8"></path><path d="M2 19h18"></path>',
+  hockey: '<path d="M6 3l6 14h7"></path><ellipse cx="6" cy="19" rx="3" ry="1.5"></ellipse>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"></path><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"></path>',
+  user2: '<circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"></path>',
+  play: '<path d="M7 5l12 7-12 7z"></path>', back: '<path d="M15 5l-7 7 7 7"></path>', gear: '<circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path>',
+  robot: '<rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"></path>', home: '<path d="M3 11l9-7 9 7v9H5v-9"></path>'
+};
+const EVC = { curling: 'background:#9fc3d6', skijump: 'background:#e9c46a', skate: 'background:#a8c8b0', bob: 'background:#d9a066', hockey: 'background:#c8d8e4' };
+function toast(m, ms) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2200); }
+function confetti() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = document.createElement('div'); w.className = 'confetti'; const cols = ['#D4A017', '#2F7D5B', '#C23B2E', '#3E7CA8', '#E9A23B']; for (let i = 0; i < 40; i++) { const c = document.createElement('i'); c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % 5]; c.style.animationDelay = Math.random() * 0.8 + 's'; w.appendChild(c); } document.body.appendChild(w); setTimeout(() => w.remove(), 3800); }
+
+/* =====================================================================
+ * 4. 화면 (홈·아이 고르기·대회 준비·메달판)
+ * ===================================================================== */
+const app = document.getElementById('app');
+let VIEW = 'kids', SEL = null;
+function topbar(title, sub, back) {
+  const k = cur();
+  return '<div class="top">' + (back ? '<button class="btn white sq" data-a="go" data-v="' + back + '" aria-label="뒤로">' + ic(IC.back, 22) + '</button>' : '') +
+    (k && !back ? '<button class="btn white sq" style="width:auto;padding:0 6px" data-a="go" data-v="kids" aria-label="친구 바꾸기">' + avatarSvg(k, 40) + '</button>' : '') +
+    '<h1 class="ttl">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h1>' +
+    (k ? '<span class="chip" style="color:var(--ink)"><span style="color:#D4A017;display:flex">' + ic(IC.star, 18) + '</span>오늘 게임 별 ' + (DAY_STAR_CAP - starsLeft(k)) + ' / ' + DAY_STAR_CAP + '</span>' : '') +
+    (!back ? '<button class="btn white sq" data-a="go" data-v="board" aria-label="순위판">' + ic(IC.trophy, 22) + '</button><button class="btn white sq" data-a="go" data-v="adult" aria-label="설정">' + ic(IC.gear, 22) + '</button>' : '') + '</div>';
+}
+const SCREENS = {
+  kids() {
+    const list = kids();
+    return topbar('별정원 동계 올림픽', '누가 할까요? 아이 아이디는 보드게임방과 하나로 써요') +
+      '<div class="kids">' + list.map(k => '<button class="kidbtn' + (k.id === O.cur ? ' on' : '') + '" data-a="pickKid" data-v="' + k.id + '">' + avatarSvg(k, 104) + esc(k.name) + '</button>').join('') +
+      '<button class="kidbtn" data-a="newKid"><svg aria-hidden="true" width="86" height="86" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#D8BF95" stroke-width="3" stroke-dasharray="8 6"/><path d="M50 32v36M32 50h36" stroke="#2F7D5B" stroke-width="7" stroke-linecap="round"/></svg>새 친구</button></div>';
+  },
+  home() {
+    const k = cur(); if (!k) return SCREENS.kids();
+    const ok = oKid(k.id); if (!SEL || !E.EVENTS.some(e => e.id === SEL)) SEL = O.sel || 'curling';
+    const cards = E.EVENTS.map(e => '<button class="ev' + (e.id === SEL ? ' on' : '') + '" data-a="sel" data-v="' + e.id + '" aria-pressed="' + (e.id === SEL) + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small>' + (e.id === SEL ? '<span class="how">' + e.how + '</span>' : '') + '<span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
+    const two = kids().length > 1;
+    return topbar('별정원 동계 올림픽', esc(k.name) + ', 종목을 골라 봐!') +
+      '<div class="home"><div class="evgrid">' + cards + '</div><div class="side">' +
+      '<button class="btn big" data-a="go" data-v="tour">' + ic(IC.trophy, 22) + '대회 열기</button>' +
+      '<button class="btn white" data-a="mode" data-v="solo">' + ic(IC.play, 20) + '혼자 연습</button>' +
+      '<button class="btn white" data-a="mode" data-v="ai">' + ic(IC.robot, 20) + '컴퓨터랑</button>' +
+      '<button class="btn white' + (two ? '' : ' off') + '" data-a="mode" data-v="pvp">' + ic(IC.user2, 20) + '둘이 하기</button>' +
+      '<div class="card" style="margin-top:auto;padding:8px 12px"><div class="medals"><span class="m-g">금 ' + ok.medals.g + '</span><span class="m-s">은 ' + ok.medals.s + '</span><span class="m-b">동 ' + ok.medals.b + '</span></div></div>' +
+      '</div></div>';
+  },
+  board() {
+    const list = kids(), me = O.cur, tab = O.rankTab || 'medal';
+    const tabs = '<div class="tabs">' + [['medal', '메달 순위']].concat(E.EVENTS.map(e => [e.id, e.name])).map(t => '<button class="btn ' + (t[0] === tab ? '' : 'white') + '" data-a="rankTab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    let rows;
+    if (tab === 'medal') {
+      const L = list.map(k => ({ k, m: oKid(k.id).medals, st: wallet(k) })).sort((a, b) => b.m.g - a.m.g || b.m.s - a.m.s || b.m.b - a.m.b || b.st - a.st);
+      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, L.length && (o.m.g + o.m.s + o.m.b) > 0) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v"><span class="m-g">금 ' + o.m.g + '</span> · <span class="m-s">은 ' + o.m.s + '</span> · <span class="m-b">동 ' + o.m.b + '</span></span><span class="muted" style="margin-left:10px">⭐ ' + o.st + '</span></div>');
+    } else {
+      const e = E.EVENTS.find(x => x.id === tab);
+      const L = list.map(k => ({ k, v: oKid(k.id).best[tab] })).sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (e.better === 'low' ? a.v - b.v : b.v - a.v));
+      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, o.v != null) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v">' + fmt(tab, o.v) + '</span></div>');
+      const f = O.family[tab], fk = f && kidById(f.kid);
+      if (f) rows.unshift('<p class="muted">우리 집 최고 기록: ' + fmt(tab, f.v) + ' · ' + esc(fk ? fk.name : '?') + ' · ' + f.at + '</p>');
+    }
+    return topbar('순위판', '우리 집 친구들 순위예요 (메달은 대회에서, 기록은 모든 경기에서)', 'home') + tabs +
+      '<div class="rklist">' + (rows.length ? rows.join('') : '<p class="muted">아직 친구가 없어요.</p>') + '</div>';
+  },
+  adult() {
+    return topbar('설정', '어른이 바꾸는 곳이에요', 'home') +
+      '<div class="card grid2"><button class="btn ' + (Sound.on() ? '' : 'white') + '" data-a="sound">소리 ' + (Sound.on() ? '켜짐' : '꺼짐') + '</button><span class="muted">소리 켜기·끄기는 다른 가족 앱과 같이 바뀌어요.</span>' +
+      '<button class="btn white" data-a="backup">기록 파일로 저장</button><label class="btn white" style="position:relative">기록 파일 불러오기<input type="file" accept="application/json" data-a="restore" style="position:absolute;inset:0;opacity:0"></label></div>' +
+      '<p class="muted">올림픽 기록·메달·별은 이 기기의 동계 올림픽 안에만 저장돼요. 기기를 바꿀 때 파일로 옮겨요. 아이 아이디(이름·캐릭터)는 보드게임방과 하나로 써요.</p>' +
+      '<a class="btn white" href="../board-games/" style="text-decoration:none;align-self:flex-start">' + ic(IC.home, 22) + '보드게임방 열기</a>';
+  },
+  tour() {
+    const list = kids(); const T = TOURSET;
+    return topbar('대회 열기', '2~4명이 3~5종목을 겨뤄 메달을 받아요', 'home') +
+      '<div class="card"><p class="say">누가 나가요? (2명까지는 한 기기로 같이)</p><div class="row" style="margin-top:8px">' + list.map(k => '<button class="pick' + (T.kids.includes(k.id) ? ' on' : '') + '" data-a="tKid" data-v="' + k.id + '">' + avatarSvg(k, 40) + esc(k.name) + '</button>').join('') + '</div></div>' +
+      '<div class="card"><p class="say">컴퓨터 친구는 누가 나와요?</p><div class="row" style="margin-top:8px">' + E.FRIENDS.map(f => '<button class="pick' + (T.ai.includes(f.lv) ? ' on' : '') + '" data-a="tAi" data-v="' + f.lv + '">' + Friends.svg(f.id, 40) + '<span>' + f.name + '<small>' + f.lv + '단계 · ' + f.desc + '</small></span></button>').join('') + '</div></div>' +
+      '<div class="card"><p class="say">어떤 종목을 해요?</p><div class="row" style="margin-top:8px">' + E.EVENTS.map(e => '<button class="pick' + (T.ev.includes(e.id) ? ' on' : '') + '" data-a="tEv" data-v="' + e.id + '"><span class="ic" style="width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;' + EVC[e.id] + '">' + ic(IC[e.id], 22) + '</span>' + e.name + '</button>').join('') + '</div></div>' +
+      '<button class="btn honey wide" style="min-height:62px;font-size:20px" data-a="tGo">' + ic(IC.trophy, 24) + '대회 시작 (' + (T.kids.length + T.ai.length) + '명 · ' + T.ev.length + '종목)</button>';
+  }
+};
+let TOURSET = { kids: [], ai: [2, 3], ev: E.EVENTS.map(e => e.id) };
+function rankBadge(i, has) { if (!has) return '·'; return i < 3 ? medalHtml(i) : String(i + 1); }
+function render() { if (VIEW !== 'kids' && !cur()) VIEW = 'kids'; app.innerHTML = (SCREENS[VIEW] || SCREENS.home)(); }
+function go(v) { VIEW = v; if (v === 'tour' && cur() && !TOURSET.kids.length) TOURSET.kids = [cur().id]; render(); }
+
+/* ---------- 바텀 시트 ---------- */
+function sheet(html) { const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>'; ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); document.body.appendChild(ov); return ov; }
+function closeSheets() { document.querySelectorAll('.ov').forEach(x => x.remove()); }
+function eventSheet(id) {
+  const e = E.EVENTS.find(x => x.id === id), list = kids().filter(k => k.id !== O.cur);
+  sheet('<h2>' + e.name + '</h2><p class="say">' + e.how + '</p><p class="muted">' + e.rule + '</p>' +
+    '<div class="grid3"><button class="btn" data-a="mode" data-v="solo">' + ic(IC.play, 22) + '혼자 연습</button><button class="btn blue" data-a="mode" data-v="ai">' + ic(IC.robot, 22) + '컴퓨터랑</button><button class="btn honey" data-a="mode" data-v="pvp"' + (list.length ? '' : ' disabled') + '>' + ic(IC.user2, 22) + '둘이서</button></div>' +
+    (list.length ? '' : '<p class="muted">둘이서 하려면 친구가 한 명 더 있어야 해요.</p>') + '<button class="btn white" data-a="close">닫기</button>');
+}
+function friendSheet() { sheet('<h2>어느 컴퓨터 친구랑 할까?</h2><div class="grid2">' + E.FRIENDS.map(f => '<button class="pick" data-a="vsAi" data-v="' + f.lv + '">' + Friends.svg(f.id, 48) + '<span>' + f.name + '<small>' + f.lv + '단계 · ' + f.desc + '</small></span></button>').join('') + '</div><button class="btn white" data-a="close">닫기</button>'); }
+function mateSheet() { sheet('<h2>누구랑 할까?</h2><div class="row">' + kids().filter(k => k.id !== O.cur).map(k => '<button class="pick" data-a="vsKid" data-v="' + k.id + '">' + avatarSvg(k, 48) + esc(k.name) + '</button>').join('') + '</div><button class="btn white" data-a="close">닫기</button>'); }
+function newKidSheet() {
+  let av = 'rabbit', age = 'mid';
+  const ov = sheet('<h2>새 친구</h2><label class="say">이름 <input id="nkName" maxlength="8" style="font:inherit;font-size:20px;padding:8px 12px;border-radius:12px;border:2px solid #D8BF95;width:100%;margin-top:6px" placeholder="이름 또는 별명"></label>' +
+    '<p class="say">캐릭터</p><div class="row" id="nkAv">' + Avatars.LIST.map(([id, nm]) => '<button class="pick' + (id === av ? ' on' : '') + '" data-av="' + id + '" aria-label="' + nm + '">' + Avatars.svg(id, 44) + '</button>').join('') + '</div>' +
+    '<p class="say">몇 학년이에요? (도움 정도가 달라져요)</p><div class="grid3" id="nkAge"><button class="pick" data-age="low">초1~2</button><button class="pick on" data-age="mid">초3~4</button><button class="pick" data-age="high">초5~어른</button></div>' +
+    '<button class="btn wide" id="nkGo">좋아, 시작!</button><button class="btn white" data-a="close">닫기</button>');
+  ov.querySelector('#nkAv').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; av = b.dataset.av; ov.querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); });
+  ov.querySelector('#nkAge').addEventListener('click', e => { const b = e.target.closest('[data-age]'); if (!b) return; age = b.dataset.age; ov.querySelectorAll('[data-age]').forEach(x => x.classList.toggle('on', x === b)); });
+  ov.querySelector('#nkGo').addEventListener('click', () => { const nm = ov.querySelector('#nkName').value.trim(); if (!nm) { toast('이름을 써 주세요'); return; } const k = makeKid(nm, av, age); if (!k) return; O.cur = k.id; oSave(); ov.remove(); go('home'); });
+}
+
+/* =====================================================================
+ * 5. 경기 진행
+ *  참가자 p = { name, svg, kidId?, lv?, help }
+ * ===================================================================== */
+function kidP(k) { return { name: k.name, svg: avatarSvg(k), kidId: k.id, help: ageOf(k) }; }
+function aiP(lv) { const f = E.FRIENDS[lv - 1]; return { name: f.short, full: f.name, svg: Friends.svg(f.id), lv }; }
+const COLORS = ['#3E7CA8', '#C23B2E', '#E9A23B', '#7A4FA0'];
+let PLAY = null;
+function openPlay(title) {
+  closeSheets();
+  const el = document.createElement('div'); el.id = 'play';
+  el.innerHTML = '<div id="hud"><button class="btn white sq" id="quit" aria-label="그만하기">' + ic(IC.back, 22) + '</button><div id="hudL"></div><div class="mid" id="hudMid">' + esc(title) + '</div><div id="hudWho" style="display:flex;gap:6px"></div></div><div id="stagebox"><div class="arrows" id="arrows"></div><div id="ctl"></div></div>';
+  document.body.appendChild(el);
+  const stage = P.Stage(el.querySelector('#stagebox'));
+  PLAY = { el, stage, ctl: el.querySelector('#ctl'), quit: false, rng: E.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0) };
+  el.querySelector('#quit').addEventListener('click', () => { if (confirm('경기를 그만할까요? 이번 경기 기록은 남지 않아요.')) { PLAY.quit = true; closePlay(); } });
+  return PLAY;
+}
+function closePlay() { if (!PLAY) return; PLAY.stage.destroy(); PLAY.el.remove(); PLAY = null; render(); }
+function hud(mid, ps, turn, vals) {
+  if (!PLAY) return; ps = ps || [];
+  const who = (p, i, right) => '<span class="who' + (right ? ' r' : '') + (i === turn ? ' turn' : '') + '">' + svgSmall(p) + esc(p.name) + '</span>';
+  const L = document.getElementById('hudL'), M = document.getElementById('hudMid'), R = document.getElementById('hudWho');
+  if (ps.length === 2) { // 시안 B: 왼쪽 선수 · 가운데 점수 칩 · 오른쪽 선수
+    L.innerHTML = who(ps[0], 0); R.innerHTML = who(ps[1], 1, true);
+    M.innerHTML = vals && vals[0] != null ? '<span class="score"><b>' + esc(vals[0]) + ' : ' + esc(vals[1]) + '</b><small>' + esc(mid) + '</small></span>' : '<span class="score"><b>' + esc(mid) + '</b></span>';
+  } else {
+    L.innerHTML = ''; M.innerHTML = '<span class="score"><b>' + esc(mid) + '</b></span>';
+    R.innerHTML = ps.map((p, i) => '<span class="who' + (i === turn ? ' turn' : '') + '">' + svgSmall(p) + esc(p.name) + (vals && vals[i] != null ? ' <b>' + esc(vals[i]) + '</b>' : '') + '</span>').join('');
+  }
+}
+// 왼쪽 화살 점수 칩 (시안 B)
+function arrowChips(list, n) { const el = PLAY && document.getElementById('arrows'); if (!el) return; if (!list) { el.innerHTML = ''; return; } let h = ''; for (let i = 0; i < (n || 3); i++) h += '<span>' + (list[i] != null ? esc(list[i]) : '') + '</span>'; el.innerHTML = h; }
+function svgSmall(p) { return p.svg.replace('<svg class="av-svg"', '<svg class="av-svg" width="36" height="36"'); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+class Quit extends Error { }
+function chk() { if (!PLAY || PLAY.quit) throw new Quit(); }
+// 둘 이상 사람이 한 기기를 쓸 때 차례 넘기기
+function handoff(p) { return new Promise(res => { const ov = sheet('<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px">' + p.svg.replace('<svg class="av-svg"', '<svg class="av-svg" width="110" height="110"') + '<h2>' + esc(p.name) + ' 차례예요</h2><p class="muted">기기를 ' + esc(p.name) + '에게 넘겨 주세요</p><button class="btn wide" id="hoGo">준비됐어!</button></div>'); ov.querySelector('#hoGo').addEventListener('click', () => { ov.remove(); res(); }); }); }
+function humans(ps) { return ps.filter(p => p.kidId); }
+
+/* ---------- 종목별 '한 사람 차례' ---------- */
+async function curlTurn(sc, p, i, turnStart, challenge) {
+  if (p.lv) { const st = E.Curling.aiThrow(p.lv, i, sc.stones, PLAY.rng, challenge); await sc.throwAI(st); chk(); return; }
+  if (turnStart) await turnStart(p); setHelp(sc, p); sc.say(p.name + ' 차례!'); await sc.throwHuman(i); chk();
+}
+/* ---------- 경기 방식 ----------
+ * mode 'solo'(혼자) / 'vs'(1:1) / 'tour'(대회 한 종목: 모두의 기록으로 순위)
+ * 돌려줌: [{p, val, label}] 순위 순서. norec: 기록으로 남기지 않는 값(맞대결 점수)
+ */
+async function runEvent(ev, ps, mode) {
+  const multiHuman = humans(ps).length > 1;
+  const turnStart = async p => { if (multiHuman && p.kidId) await handoff(p); chk(); };
+  if (ev === 'curling') {
+    const CU = E.Curling, sc = P.Curling({ stage: PLAY.stage, controls: PLAY.ctl, rng: PLAY.rng, colors: [P.C.stoneA, P.C.stoneB, '#3E7CA8', '#7A4FA0'] });
+    if (mode === 'vs') {
+      const pts = [0, 0]; let hammer = 1, e = 0;
+      const playEnd = async label => {
+        sc.clear();
+        for (let k = 0; k < CU.STONES * 2; k++) {
+          const i = (k % 2 === 0) ? 1 - hammer : hammer;
+          hud(label + ' · ' + (Math.floor(k / 2) + 1) + '번째 스톤' + (k === CU.STONES * 2 - 1 ? ' (마지막)' : ''), ps, i, pts);
+          await curlTurn(sc, ps[i], i, turnStart, false);
+        }
+        const res = CU.endScore(sc.stones);
+        if (res.team >= 0) { pts[res.team] += res.pts; hammer = 1 - res.team; sc.say(label + ': ' + ps[res.team].name + ' ' + res.pts + '점'); } else sc.say(label + ': 점수 없음');
+        hud('엔드 점수', ps, -1, pts); await wait(1900); chk();
+      };
+      for (e = 0; e < CU.ENDS; e++) await playEnd((e + 1) + '엔드');
+      for (let x = 0; x < 2 && pts[0] === pts[1]; x++) await playEnd('연장 엔드');
+      const w = pts[0] > pts[1] ? 0 : pts[1] > pts[0] ? 1 : (PLAY.rng() < 0.5 ? 0 : 1);
+      return [{ p: ps[w], val: pts[w], label: pts[w] + ' : ' + pts[1 - w] + ' 승', norec: true }, { p: ps[1 - w], val: pts[1 - w], label: pts[1 - w] + '점', norec: true }];
+    }
+    // 혼자·대회: 6개씩 던져 하우스 점수 (가운데 3·중간 2·바깥 1)
+    const res = [];
+    for (let i = 0; i < ps.length; i++) {
+      sc.clear(); if (ps[i].kidId) await turnStart(ps[i]);
+      for (let s = 0; s < CU.CHALLENGE; s++) {
+        const now = sc.stones.reduce((a, st) => a + CU.ringPts(st), 0);
+        hud(ps[i].name + ' · ' + (s + 1) + ' / ' + CU.CHALLENGE + '개 · 지금 ' + now + '점', ps, i, res.map(x => x.val).concat([now]));
+        await curlTurn(sc, ps[i], i, null, true);
+      }
+      const tot = sc.stones.reduce((a, st) => a + CU.ringPts(st), 0); sc.say(ps[i].name + ' 하우스 ' + tot + '점'); res.push({ p: ps[i], val: tot }); await wait(1400); chk();
+    }
+    return rank('curling', res);
+  }
+  if (ev === 'skijump') {
+    const SJ = E.SkiJump, sc = P.SkiJump({ stage: PLAY.stage, controls: PLAY.ctl, rng: PLAY.rng }), tot = ps.map(() => 0);
+    for (let j = 0; j < SJ.JUMPS; j++) {
+      const w = SJ.newWind(PLAY.rng);
+      for (let i = 0; i < ps.length; i++) {
+        hud((j + 1) + '번째 점프 · ' + ps[i].name, ps, i, tot.map(v => v.toFixed(1)));
+        let res;
+        if (ps[i].lv) { res = SJ.aiJump(ps[i].lv, w, PLAY.rng); await sc.show(res, ps[i], w); }
+        else { if (ps[i].kidId) await turnStart(ps[i]); setHelp(sc, ps[i]); res = await sc.jump(ps[i], w); }
+        chk(); res.land === 'fall' ? Sound.fail() : Sound.hit(res.land === 'tele'); tot[i] = Math.round((tot[i] + res.total) * 10) / 10;
+      }
+    }
+    return rank('skijump', ps.map((p, i) => ({ p, val: tot[i] })));
+  }
+  if (ev === 'skate') {
+    // 2명씩 같이 달려요. 사람끼리 먼저 짝, 남으면 컴퓨터와 짝. 짝이 없는 컴퓨터는 계산으로.
+    const H = humans(ps).slice(), A = ps.filter(p => p.lv), heats = [], res = [];
+    while (H.length) { const a = H.shift(), b = H.length ? H.shift() : (A.length ? A.shift() : null); heats.push([a, b].filter(Boolean)); }
+    for (const heat of heats) {
+      let hk = 0; const runners = heat.map(p => Object.assign({}, p, { human: p.kidId ? hk++ : null, color: COLORS[ps.indexOf(p)] }));
+      if (mode === 'solo') runners.push(Object.assign({}, aiP(2), { human: null, ghost: true, color: '#9AA3AD' }));
+      hud('500m', ps, -1);
+      if (multiHuman) await handoff(heat.length > 1 && heat.every(p => p.kidId) ? { name: heat.map(h => h.name).join('·'), svg: heat[0].svg } : heat[0]);
+      const sc = P.Skate({ stage: PLAY.stage, controls: PLAY.ctl, rng: PLAY.rng, runners });
+      const out = await sc.run(); chk(); Sound.whistle();
+      out.forEach((o, k) => { if (runners[k].ghost) return; res.push({ p: heat[k], val: o.time }); });
+      await wait(400);
+    }
+    A.forEach(a => res.push({ p: a, val: E.Skate.aiRace(a.lv, PLAY.rng) }));
+    return rank('skate', res);
+  }
+  if (ev === 'bob') {
+    const tot = ps.map(() => 0);
+    for (let run = 0; run < E.Bob.RUNS; run++) for (let i = 0; i < ps.length; i++) {
+      hud((run + 1) + '번째 주행 · ' + ps[i].name, ps, i, tot.map(v => v ? v.toFixed(2) : '—'));
+      let t;
+      if (ps[i].lv) { t = E.Bob.aiRun(ps[i].lv, PLAY.rng); toast(ps[i].full + ' ' + t.toFixed(2) + '초', 1400); await wait(1500); }
+      else { if (ps[i].kidId) await turnStart(ps[i]); const sc = P.Bob({ stage: PLAY.stage, controls: PLAY.ctl, color: COLORS[i] }); setHelp(sc, ps[i]); t = (await sc.run(ps[i])).time; }
+      chk(); tot[i] = Math.round((tot[i] + t) * 100) / 100;
+    }
+    return rank('bob', ps.map((p, i) => ({ p, val: tot[i] })));
+  }
+  if (ev === 'hockey') {
+    if (mode === 'vs') {
+      const sides = ps.map((p, i) => ({ name: p.name, svg: p.svg, human: !!p.kidId, lv: p.lv, color: COLORS[i] }));
+      if (multiHuman) toast('왼쪽은 ' + ps[0].name + ', 오른쪽은 ' + ps[1].name + '. 마주 보고 해요', 2600);
+      hud('7점 먼저', ps, -1, [0, 0]);
+      const sc = P.Hockey({ stage: PLAY.stage, rng: PLAY.rng, sides, onGoal: s => { hud('7점 먼저', ps, -1, s); Sound.hit(true); } });
+      const out = await sc.play(); chk(); const s = out.score, w = s[0] > s[1] ? 0 : 1;
+      return [{ p: ps[w], val: s[w], label: s[w] + ' : ' + s[1 - w] + ' 승', norec: true }, { p: ps[1 - w], val: s[1 - w], label: s[1 - w] + '골', norec: true }];
+    }
+    // 혼자·대회: 1분 동안 골 넣기 (막는 쪽은 다람쥐 토리, 막기만)
+    const res = [];
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i]; let goals;
+      hud(p.name + ' · 1분 골 넣기', ps, i, res.map(x => x.val));
+      if (p.lv) { goals = E.Hockey.aiPractice(p.lv, PLAY.rng); toast(p.full + ' ' + goals + '골', 1400); await wait(1500); }
+      else {
+        if (p.kidId) await turnStart(p); const g = aiP(2);
+        const sc = P.Hockey({ stage: PLAY.stage, rng: PLAY.rng, practice: true, sides: [{ name: p.name, svg: p.svg, human: true, color: COLORS[i] }, { name: g.name, svg: g.svg, human: false, lv: 2, color: '#9AA3AD' }], onGoal: s => { hud(p.name + ' · 1분 골 넣기', ps, i, res.map(x => x.val).concat([s[0]])); Sound.hit(true); } });
+        goals = (await sc.play()).score[0];
+      }
+      chk(); res.push({ p, val: goals });
+    }
+    return rank('hockey', res);
+  }
+}
+function setHelp(sc, p) { if (sc.setHelpLevel) sc.setHelpLevel(p.help || 'high'); }
+function rank(ev, res) {
+  const e = E.EVENTS.find(x => x.id === ev);
+  const ok = res.filter(r => r.val && !r.dq), bad = res.filter(r => !r.val || r.dq);
+  ok.sort((a, b) => e.better === 'low' ? a.val - b.val : b.val - a.val);
+  return ok.map(r => Object.assign(r, { label: fmt(ev, r.val) })).concat(bad.map(r => Object.assign(r, { label: r.dq ? '실격' : '기록 없음', val: null })));
+}
+
+/* ---------- 결과 화면 ---------- */
+function medalHtml(i) { const c = ['#D4A017', '#C9CED4', '#C8834A'][i], t = ['금', '은', '동'][i]; return '<span class="medal" style="background:' + c + '">' + t + '</span>'; }
+function resultSheet(title, rows, notes, again) {
+  return new Promise(res => {
+    const ov = sheet('<h2>' + esc(title) + '</h2><table class="rk"><tr><th>순위</th><th>선수</th><th>기록</th></tr>' + rows.map((r, i) => '<tr><td>' + (r.val != null ? (i < 3 ? medalHtml(i) : (i + 1) + '위') : '—') + '</td><td><span class="row" style="gap:6px">' + svgSmall(r.p) + esc(r.p.full || r.p.name) + '</span></td><td>' + esc(r.label) + '</td></tr>').join('') + '</table>' +
+      (notes.length ? '<div class="card say">' + notes.map(esc).join('<br>') + '</div>' : '') +
+      '<div class="grid2">' + (again ? '<button class="btn" id="rAgain">' + ic(IC.play, 22) + '한 번 더</button>' : '') + '<button class="btn white" id="rDone">' + (again ? '종목 고르기' : '다음') + '</button></div>');
+    ov.onclick = null;
+    if (again) ov.querySelector('#rAgain').addEventListener('click', () => { ov.remove(); res('again'); });
+    ov.querySelector('#rDone').addEventListener('click', () => { ov.remove(); res('done'); });
+  });
+}
+// 기록·별 정리. 돌려줌: 알림 문장들
+function settle(ev, rows, withPlayStar) {
+  const notes = [];
+  rows.forEach(r => {
+    if (!r.p.kidId) return; let st = 0;
+    if (withPlayStar) st += playStar(r.p.kidId);
+    if (r.val != null && !r.norec) { const rc = record(r.p.kidId, ev, r.val); st += rc.stars; if (rc.family) notes.push('🎉 ' + r.p.name + ' 우리 집 신기록! ' + fmt(ev, r.val)); else if (rc.pb) notes.push(r.p.name + ' 개인 신기록! ' + fmt(ev, r.val)); }
+    if (st) notes.push(r.p.name + ' 별 ⭐' + st + '개');
+  });
+  return notes;
+}
+async function quick(ev, mode, other) {
+  const me = cur(); if (!me) return;
+  const ps = [kidP(me)]; if (mode === 'ai') ps.push(aiP(other)); if (mode === 'pvp') { const k = kidById(other); if (!k) return; ps.push(kidP(k)); }
+  const e = E.EVENTS.find(x => x.id === ev);
+  try {
+    for (; ;) {
+      openPlay(e.name);
+      const rows = await runEvent(ev, ps, mode === 'solo' ? 'solo' : 'vs');
+      const notes = settle(ev, rows, true);
+      if (mode !== 'solo' && rows[0].val !== null) { const w = rows[0].p; notes.unshift(w.kidId ? w.name + ' 이겼어요!' : w.full + '가 이겼어요. 다시 도전해 봐요!'); if (w.kidId) Sound.fanfare(); }
+      const a = await resultSheet(e.name + (mode === 'solo' ? ' 연습 결과' : ' 결과'), rows, notes, true);
+      closePlay(); if (a !== 'again') break;
+    }
+  } catch (err) { if (!(err instanceof Quit)) { console.error(err); toast('문제가 생겨서 경기를 멈췄어요'); } closePlay(); }
+}
+/* ---------- 대회 ---------- */
+async function tournament() {
+  const T = TOURSET, ks = T.kids.map(kidById).filter(Boolean);
+  const ps = ks.map(kidP).concat(T.ai.map(aiP));
+  if (ps.length < 2) { toast('두 명 이상이 필요해요'); return; } if (ps.length > 4) { toast('4명까지 나갈 수 있어요'); return; } if (T.ev.length < 3) { toast('종목을 3개 이상 골라 주세요'); return; } if (!ks.length) { toast('아이가 한 명은 나가야 해요'); return; }
+  const med = ps.map(() => ({ g: 0, s: 0, b: 0 }));
+  try {
+    for (const ev of T.ev) {
+      const e = E.EVENTS.find(x => x.id === ev); openPlay('대회 · ' + e.name);
+      const rows = await runEvent(ev, ps, 'tour');
+      rows.forEach((r, i) => { if (r.val == null || i > 2) return; const k = ['g', 's', 'b'][i]; med[ps.indexOf(r.p)][k]++; });
+      const notes = settle(ev, rows, false);
+      await resultSheet('대회 · ' + e.name + ' 결과', rows, notes, false); closePlay();
+    }
+    // 메달 순위 (금 → 은 → 동 많은 순)
+    const order = ps.map((p, i) => ({ p, m: med[i] })).sort((a, b) => b.m.g - a.m.g || b.m.s - a.m.s || b.m.b - a.m.b);
+    order.forEach(o => { if (!o.p.kidId) return; const ok = oKid(o.p.kidId); ok.medals.g += o.m.g; ok.medals.s += o.m.s; ok.medals.b += o.m.b; });
+    oSave();
+    const notes = [];
+    order.forEach((o, i) => { if (!o.p.kidId) return; let st = giveStars(o.p.kidId, 2); if (o.m.g) st += giveStars(o.p.kidId, 1); if (st) notes.push(o.p.name + ' 대회 별 ⭐' + st + '개'); });
+    await ceremony(order, notes);
+  } catch (err) { if (!(err instanceof Quit)) { console.error(err); toast('문제가 생겨서 대회를 멈췄어요'); } closePlay(); }
+  if (CERE_NEXT) { const n = CERE_NEXT; CERE_NEXT = null; go(n); } else render();
+}
+let CERE_NEXT = null;
+function ceremony(order, notes) {
+  return new Promise(res => {
+    Sound.fanfare(); confetti();
+    const pod = (o, rank, h) => o ? '<div class="pod">' + o.p.svg.replace('<svg class="av-svg"', '<svg class="av-svg" width="' + (rank === 1 ? 92 : 76) + '" height="' + (rank === 1 ? 92 : 76) + '"') + medalHtml(rank - 1) + '<div class="blk" style="height:' + h + 'px">' + rank + '</div><span>' + esc(o.p.full || o.p.name) + '</span></div>' : '';
+    const ov = sheet('<h2 style="text-align:center">시상식</h2><div class="podium">' + pod(order[1], 2, 80) + pod(order[0], 1, 120) + pod(order[2], 3, 56) + '</div>' +
+      '<table class="rk"><tr><th>선수</th><th>금</th><th>은</th><th>동</th></tr>' + order.map(o => '<tr><td>' + esc(o.p.full || o.p.name) + '</td><td class="m-g">' + o.m.g + '</td><td class="m-s">' + o.m.s + '</td><td class="m-b">' + o.m.b + '</td></tr>').join('') + '</table>' +
+      (notes.length ? '<div class="card say">' + notes.map(esc).join('<br>') + '</div>' : '') + '<div class="row" style="justify-content:center"><button class="btn" id="cDone">' + ic(IC.trophy, 20) + '순위판 보기</button><button class="btn white" id="cAgain">' + ic(IC.play, 20) + '다시 하기</button></div>');
+    ov.classList.add('cere'); ov.onclick = null;
+    ov.querySelector('#cDone').addEventListener('click', () => { ov.remove(); CERE_NEXT = 'board'; res(); });
+    ov.querySelector('#cAgain').addEventListener('click', () => { ov.remove(); CERE_NEXT = 'tour'; res(); });
+  });
+}
+
+/* =====================================================================
+ * 6. 버튼 처리
+ * ===================================================================== */
+let MODEV = null;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT') return; const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'go') return go(v);
+  if (a === 'pickKid') { O.cur = v; oSave(); return go('home'); }
+  if (a === 'newKid') return newKidSheet();
+  if (a === 'close') return closeSheets();
+  if (a === 'event') { MODEV = v; return eventSheet(v); }
+  if (a === 'sel') { SEL = v; O.sel = v; oSave(); return render(); }
+  if (a === 'rankTab') { O.rankTab = v; oSave(); return render(); }
+  if (a === 'mode') { closeSheets(); if (!MODEV || VIEW === 'home') MODEV = SEL || 'curling'; if (v === 'pvp' && kids().length < 2) return toast('둘이 하려면 친구가 한 명 더 있어야 해요'); if (v === 'solo') return quick(MODEV, 'solo'); if (v === 'ai') return friendSheet(); if (v === 'pvp') return mateSheet(); }
+  if (a === 'vsAi') { closeSheets(); return quick(MODEV, 'ai', +v); }
+  if (a === 'vsKid') { closeSheets(); return quick(MODEV, 'pvp', v); }
+  if (a === 'tKid') { const L = TOURSET.kids; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else if (L.length + TOURSET.ai.length < 4) L.push(v); else toast('4명까지예요'); return render(); }
+  if (a === 'tAi') { const L = TOURSET.ai, n = +v, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else if (L.length + TOURSET.kids.length < 4) L.push(n); else toast('4명까지예요'); L.sort(); return render(); }
+  if (a === 'tEv') { const L = TOURSET.ev, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); TOURSET.ev = E.EVENTS.map(x => x.id).filter(x => L.includes(x)); return render(); }
+  if (a === 'tGo') return tournament();
+  if (a === 'sound') { Sound.set(!Sound.on()); return render(); }
+  if (a === 'backup') { const blob = new Blob([JSON.stringify(O)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = '동계올림픽_기록_' + today() + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); return; }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.a !== 'restore') return; const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { const d = JSON.parse(t); if (!d || d.v !== 1 || typeof d.kids !== 'object') throw new Error('bad'); if (!confirm('이 기기의 올림픽 기록을 파일 내용으로 바꿀까요?')) return; localStorage.setItem(OKEY, JSON.stringify(d)); O = oLoad(); toast('기록을 불러왔어요'); render(); }).catch(() => toast('올림픽 기록 파일이 아니에요'));
+});
+window.addEventListener('storage', ev => { if (ev.key === OKEY) O = oLoad(); if (!PLAY) render(); });
+if (cur()) VIEW = 'home';
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
