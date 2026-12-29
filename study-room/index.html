@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style id="zg-inline">/* 확대 막기 (2026-12-29): 1배 고정·두 번 톡톡 확대 막기·가로 넘침 잘라 냄 */html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}body,a,button,input,select,textarea,label,summary,[role="button"]{touch-action:manipulation}@supports (overflow-x:clip){html,body{overflow-x:clip}}@supports not (overflow-x:clip){body{overflow-x:hidden}}</style>
+<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
 <title>별정원 공부방(국영수+@)</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2824,7 +2826,7 @@ async function doorBoot(){
 /* 12/28 빠르게 열기: 지난번에 받은 프로필 목록을 이 기기에 적어 두고, 다음에 열 때는 그걸로 첫 화면을 바로 보여 줘요.
    서버에서 새 목록을 받으면 조용히 바꿔요. 서버를 미리 깨워 두는 효과도 있어서 숫자 4개 확인도 덜 기다려요. */
 const PCACHE='sr_pcache_v1';
-function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&c.fam===GATE.fam&&Array.isArray(c.profiles)?c:null}catch(e){return null}}
+function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&GATE.fam&&Array.isArray(c.profiles)&&c.profiles.length?c:null}catch(e){return null}}   // 12/29: 가족 입장권이 바뀌어도(다른 앱에서 다시 로그인) 적어 둔 목록으로 먼저 열고 뒤에서 확인
 function pcWrite(d){try{localStorage.setItem(PCACHE,JSON.stringify({fam:GATE.fam,profiles:(d&&d.profiles)||[],parents:(d&&d.parents)||[]}))}catch(e){}}
 function pcApply(d){GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart()}
 async function loadProfiles(){
