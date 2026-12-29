@@ -85,6 +85,7 @@
       for (const st of sc.stones) if (st.x >= CU.TEE - 2.3) stoneAt(ctx, st, L);
       ctx.restore();
       for (const st of sc.stones) if (st.x < LANE_END) stoneAt(ctx, st, L);
+      if (sc.done && !sc.moving) { const st0 = scr(0, 0, L); stoneAt(ctx, { team: sc.curTeam, x: 0, y: 0 }, L); if (!sc.aim) { ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); disc(ctx, st0.x, st0.y, st0.r + 8, null, C.green, 3); ctx.setLineDash([]); label(ctx, '← 끌기', st0.x + 4, st0.y + st0.r + 20, 14, C.green); } }
       // 조준선
       if (sc.aim && sc.aim.ok) {
         const st = scr(0, 0, L); ctx.strokeStyle = C.ring1; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath();
