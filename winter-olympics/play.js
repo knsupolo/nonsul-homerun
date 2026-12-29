@@ -85,7 +85,7 @@
       for (const st of sc.stones) if (st.x >= CU.TEE - 2.3) stoneAt(ctx, st, L);
       ctx.restore();
       for (const st of sc.stones) if (st.x < LANE_END) stoneAt(ctx, st, L);
-      if (sc.done && !sc.moving) { const st0 = scr(0, 0, L); stoneAt(ctx, { team: sc.curTeam, x: 0, y: 0 }, L); if (!sc.aim) { ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); disc(ctx, st0.x, st0.y, st0.r + 8, null, C.green, 3); ctx.setLineDash([]); label(ctx, '← 끌기', st0.x + 4, st0.y + st0.r + 20, 14, C.green); } }
+      if (sc.done && !sc.moving) { const st0 = scr(0, 0, L); stoneAt(ctx, { team: sc.curTeam, x: 0, y: 0 }, L); if (!sc.aim) { ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); disc(ctx, st0.x, st0.y, st0.r + 8, null, C.green, 3); ctx.setLineDash([]); label(ctx, '← 끌어서 던지기', st0.x + 30, st0.y + st0.r + 20, 14, C.green); } }
       // 조준선
       if (sc.aim && sc.aim.ok) {
         const st = scr(0, 0, L); ctx.strokeStyle = C.ring1; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath();
@@ -97,27 +97,27 @@
         const bx = L.lx0 + 6, by = L.ly1 + 22, bw = Math.min(220, L.lx1 - L.lx0 - 12); ctx.fillStyle = C.cream; rr(ctx, bx, by, bw, 16, 8); ctx.fill(); ctx.strokeStyle = C.woodD; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = sc.aim.p > 0.62 ? C.red : C.green; rr(ctx, bx, by, bw * sc.aim.p, 16, 8); ctx.fill(); label(ctx, sc.aim.p > 0.62 ? '세게 (쳐내기)' : '살살 (하우스로)', bx + bw + 8, by + 8, 14, C.ink, 'left');
       }
-      if (sc.msg) bubble(ctx, sc.msg, (L.lx0 + L.lx1) / 2, L.hy + 26, 19);
-      else if (sc.done && !sc.moving && !sc.aim) bubble(ctx, '스톤을 뒤로 끌어 방향·세기 정하고 놓기', (L.lx0 + L.lx1) / 2, L.ly0 - 26, 16);
+      if (sc.msg) bubble(ctx, sc.msg, (L.lx0 + L.lx1) / 2, Math.max(22, L.ly0 - 72), 19);
+      if (sc.done && !sc.moving && !sc.aim) bubble(ctx, '아무 데나 누르고 왼쪽으로 끌어 세기, 위아래로 방향 → 놓기', (L.lx0 + L.lx1) / 2, L.ly0 - 26, 16);
       if (sc.moving && sc.canSweep) label(ctx, sc.sweep ? '쓸는 중! 더 멀리, 덜 휘어요' : '누르고 있으면 쓸어요', (L.lx0 + L.lx1) / 2, L.ly0 - 24, 16, sc.sweep ? C.green : C.ink2);
     };
     const toLane = p => { const L = lay(S.W, S.H); return { L, st: scr(0, 0, L) }; };
     sc.down = p => {
       if (sc.moving) { if (sc.canSweep) sc.sweep = true; return; }
-      if (!sc.done) return; const { st } = toLane(p); sc.aim = { sx: st.x, sy: st.y, px: p.x, py: p.y, p: 0, th: 0, ok: false }; sc.msg = '';
+      if (!sc.done) return; const { st } = toLane(p); sc.aim = { sx: p.x, sy: p.y, px: st.x, py: st.y, p: 0, th: 0, ok: false }; sc.msg = '';
     };
     sc.move = p => {
       if (!sc.aim) return; const { L, st } = toLane(p); const lw = L.lx1 - L.lx0, lh = L.ly1 - L.ly0;
       // 고무줄처럼: 스톤에서 손가락 쪽 반대로 던져요
-      const dx = Math.max(0, st.x + 40 - p.x), dy = p.y - st.y;
-      sc.aim.px = Math.min(p.x, st.x); sc.aim.py = p.y; sc.aim.p = E.clamp(dx / (lw * 0.5), 0, 1); sc.aim.th = E.clamp(dy / (lh * 1.2), -1, 1) * 0.075; sc.aim.ok = sc.aim.p > 0.05;
+      const dx = Math.max(0, sc.aim.sx - p.x), dy = p.y - sc.aim.sy;
+      sc.aim.p = E.clamp(dx / Math.max(140, lw * 0.32), 0, 1); sc.aim.px = st.x - Math.min(st.x - L.lx0 + 20, 8 + sc.aim.p * 60); sc.aim.py = st.y + E.clamp(dy, -lh / 2, lh / 2) * 0.4; sc.aim.th = E.clamp(dy / (lh * 1.2), -1, 1) * 0.075; sc.aim.ok = sc.aim.p > 0.05;
       const v0 = CU.VMIN + sc.aim.p * (CU.VMAX - CU.VMIN);
       if (sc.help !== 'low') { const s = CU.throwStone(sc.curTeam, v0, sc.aim.th, sc.spin), path = [[0, 0]]; let t = 0; while (CU.step([s], 0.05, false) && t < 40) { t += 0.05; if (Math.round(t * 20) % 10 === 0) path.push([s.x, s.y]); } path.push([s.x, s.y]); sc.path = path; sc.pred = sc.help === 'high' && !s.out ? { x: s.x, y: s.y } : null; } else { sc.path = null; sc.pred = null; }
     };
     sc.up = (p, cancel) => {
       if (sc.moving) { sc.sweep = false; return; }
       if (!sc.aim) return; const a = sc.aim; sc.aim = null; sc.pred = null; sc.path = null;
-      if (cancel || !a.ok) { sc.msg = '스톤에서 왼쪽으로 더 끌었다가 놓아요'; return; }
+      if (cancel || !a.ok) { sc.msg = '누른 채 왼쪽으로 더 끌었다가 놓아요'; return; }
       const v0 = CU.VMIN + a.p * (CU.VMAX - CU.VMIN); launch(CU.throwStone(sc.curTeam, v0, a.th, sc.spin), true);
     };
     function launch(stone, human) {

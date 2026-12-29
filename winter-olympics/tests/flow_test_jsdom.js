@@ -33,7 +33,7 @@ botFn = () => {
   const P = w.eval('PLAY'); if (!P || !P.stage.scene) return; const sc = P.stage.scene, E = w.OlyEvents;
   if (sc.kind === 'curling') {
     if (sc.moving) { if (sc.canSweep) { if (rnd() < 0.05) sc.down({ x: 500, y: 300 }); else if (rnd() < 0.05) sc.up({}); } return; }
-    if (sc.done && !sc.aim) { const p = 0.3 + rnd() * 0.08, th = (rnd() - 0.5) * 0.04; const px = 46 + 40 - p * 280, py = 350 + th / 0.075 * 256 * 1.2; sc.down({ x: 46, y: 350 }); sc.move({ x: px, y: py }); sc.up({}); }
+    if (sc.done && !sc.aim) { const p = 0.3 + rnd() * 0.08, th = (rnd() - 0.5) * 0.04; const px = 400 - p * Math.max(140, 560 * 0.32), py = 350 + th / 0.075 * 256 * 1.2; sc.down({ x: 400, y: 350 }); sc.move({ x: px, y: py }); sc.up({}); }
   } else if (sc.kind === 'skijump' && sc.human) {
     if (sc.phase === 'ready') sc.down({ x: 500, y: 300 });
     else if (sc.phase === 'inrun' && sc.t > 2.45 + rnd() * 0.12) sc.down({ x: 500, y: 300 });
