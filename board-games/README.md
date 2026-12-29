@@ -14,7 +14,7 @@
 
 
 ## 나무 놀이판 테마 (2026-12-29)
-- theme-wood.css: 색·버튼(6px 나무 받침이 눌리면 1px)·글꼴(제목 개구체)을 index.html 기본 스타일 위에 덮어씀.
+- theme-wood.css: 색·버튼(6px 나무 받침이 눌리면 1px)·글꼴(제목 주아체)을 index.html 기본 스타일 위에 덮어씀.
 - theme-wood.js: 컴퓨터 친구 얼굴·판 아래 버튼·섬 그림을 그려진 화면에서 그림으로 바꿔 끼움.
 - 되돌리기: index.html <head>의 테마 세 줄(글꼴·css·js)을 빼면 예전 하늘색 화면. 기록(boardGames_v1)은 그대로.
 

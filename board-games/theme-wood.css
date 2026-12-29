@@ -10,7 +10,7 @@
   --ink:#3B2A1A; --ink2:#7A6450; --card:#FFF8EC; --cream:#FFF8EC; --paper:#F3E7D3; --track:#E6D3B3; --base:#B98B57;
   --orange:#E9A23B; --orangeD:#B87818; --green:#2F7D5B; --greenD:#1F5A40; --blue:#3E7CA8; --blueD:#2B5B7E;
   --pink:#C8623F; --pinkD:#94442A; --gray:#E6D3B3; --grayD:#B89E78; --red:#C23B2E; --gold:#E9A23B;
-  --head:"Gaegu","Apple SD Gothic Neo","Noto Sans KR",cursive;
+  --head:"Jua","Apple SD Gothic Neo","Noto Sans KR",cursive;
 }
 body{
   background:
@@ -18,12 +18,12 @@ body{
     repeating-linear-gradient(0deg,rgba(122,84,38,.025) 0 1px,transparent 1px 9px),
     linear-gradient(180deg,#F6EBDA 0%,#F3E7D3 55%,#EEDDC2 100%) fixed;
 }
-/* 손글씨 제목 (개구체). 개구체는 작아 보여서 조금 크게 */
-.top .ttl{font-family:var(--head);font-size:calc(var(--big) * 1.18);font-weight:700;text-shadow:none;letter-spacing:-.06em}
+/* 둥근 제목 글꼴 (주아체). 개구체는 실제 화면에서 글자가 작고 띄엄띄엄 보여서 1학년도 읽기 쉬운 주아체로 바꿈 */
+.top .ttl{font-family:var(--head);font-size:calc(var(--big) * 1.08);font-weight:400;text-shadow:none;letter-spacing:0}
 .top .sub{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
-.ov h2,.kid .nm,.island .nm{font-family:var(--head);font-weight:700;letter-spacing:-.06em}
+.ov h2,.kid .nm,.island .nm{font-family:var(--head);font-weight:400;letter-spacing:0}
 .ov h2{font-size:32px}
-.island .nm,.kid .nm{font-size:calc(var(--big) * 1.15)}
+.island .nm,.kid .nm{font-size:calc(var(--big) * 1.05)}
 .chip{background:var(--cream);box-shadow:0 3px 0 #D9C09A;border:1px solid #EAD9BD}
 .chip svg{vertical-align:-3px}
 .card{background:var(--cream);border-radius:18px;border:1px solid #EAD9BD;box-shadow:0 5px 0 #D9C09A,0 10px 20px rgba(90,62,37,.10)}
@@ -42,7 +42,7 @@ body{
 .btn .badge{background:var(--red);box-shadow:0 2px 0 #8E2A20}
 .btn.small{border-radius:13px}
 .icon svg{display:block;width:1em;height:1em}
-.menu .btn{border-radius:18px;font-family:var(--head);font-weight:700;letter-spacing:-.06em;font-size:calc(var(--big) * 1.12)}
+.menu .btn{border-radius:18px;font-family:var(--head);font-weight:400;letter-spacing:0;font-size:var(--big)}
 .menu .btn small{letter-spacing:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;font-weight:700}
 .menu .btn .icon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;background:rgba(255,248,236,.9);box-shadow:inset 0 -3px 0 rgba(90,62,37,.15);font-size:26px;flex:none}
 
@@ -64,7 +64,7 @@ body{
 .ch{background:var(--cream);--c:var(--cream);--d:var(--base);border-radius:18px}
 .ch .face{font-size:58px;line-height:1;display:flex;align-items:center;justify-content:center;height:62px}
 .ch .face svg{width:62px;height:62px}
-.ch .nm{font-family:var(--head);font-weight:700;letter-spacing:-.06em;font-size:calc(var(--fs) * 1.2)}
+.ch .nm{font-family:var(--head);font-weight:400;letter-spacing:0;font-size:calc(var(--fs) * 1.08)}
 .ch .lv{color:var(--ink2)}
 
 /* 판 화면 */
