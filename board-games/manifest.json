@@ -1,0 +1,15 @@
+{
+  "name": "별정원 보드게임방",
+  "short_name": "보드게임방",
+  "description": "아이들이 오목(곧 체스·장기·바둑)을 배우고 컴퓨터 친구와 두는 게임방. 기록은 쓰는 기기에만 저장돼요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f4ff",
+  "theme_color": "#5cc8f0",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

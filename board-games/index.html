@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
+<title>별정원 보드게임방</title>
+<meta name="theme-color" content="#5cc8f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="보드게임방">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!--
+  별정원 보드게임방 v1.0 (2026-12-29)
+  ─────────────────────────────────────
+  · 바둑·오목·장기·체스를 한 앱에 담는 아이용 보드게임방. 1단계는 오목만 열려 있어요.
+  · 겉(이 파일): 아이 고르기, 게임 섬 지도, 눌리는 버튼, 소리, 별, 어른 메뉴
+  · 속(게임 모듈): omok.js(규칙·컴퓨터 상대·퍼즐) + omok-worker.js(컴퓨터 생각은 따로 계산)
+  · 기록은 이 기기에만 저장돼요(별정원 서버와는 아직 연결 안 함). 아이 이름은 기기에서 직접 넣어요.
+  · 저장 키: boardGames_v1 / 소리 켜기·끄기: familySound_v1(다른 가족 앱과 같이 씀)
+-->
+<style>
+:root{
+  --ink:#24304a; --ink2:#5a6788; --sky1:#7fd3f7; --sky2:#d9f4ff; --card:#ffffff;
+  --orange:#ff8a3d; --orangeD:#d9621a; --green:#2fbf71; --greenD:#1f9055; --blue:#3a8cff; --blueD:#1f63c9;
+  --pink:#ff6fa3; --pinkD:#d94780; --gray:#c9d2e3; --grayD:#9aa6bf; --red:#ff5a5a; --gold:#ffc83d;
+  --wood1:#f3cf8e; --wood2:#e6b56c; --line:#7a5426;
+  --fs:18px; --big:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);font-size:var(--fs);
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 60%,#fff8e6 100%) fixed;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+body.bigtext{--fs:20px;--big:25px}
+#app{max-width:760px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+h1,h2,h3{margin:0}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:52px}
+.top .ttl{flex:1;font-size:var(--big);font-weight:900;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.top .sub{font-size:15px;color:var(--ink2);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 6px 0 rgba(36,48,74,.08),0 10px 24px rgba(36,48,74,.08)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:420px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.say{font-size:var(--fs);line-height:1.5;font-weight:700}
+.muted{color:var(--ink2);font-size:15px;font-weight:600}
+.center{text-align:center}
+
+/* ===== 눌리는 젤리 버튼 =====
+   손이 닿는 순간 4px 내려가고 그림자가 줄어요(.down). 손을 떼면 살짝 튀었다가 제자리. */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:18px;padding:12px 18px;min-height:56px;min-width:48px;
+  font:inherit;font-size:var(--fs);font-weight:900;color:#fff;letter-spacing:-.2px;cursor:pointer;
+  background:var(--c,var(--orange));box-shadow:0 6px 0 var(--d,var(--orangeD)),0 9px 16px rgba(36,48,74,.18);
+  transform:translateY(0) scale(1);transition:transform .14s cubic-bezier(.3,1.7,.5,1),box-shadow .14s;touch-action:manipulation}
+.btn.down{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 var(--d,var(--orangeD)),0 3px 6px rgba(36,48,74,.16);transition:none}
+.btn.pop{animation:pop .2s ease-out}
+@keyframes pop{0%{transform:translateY(2px) scale(.97)}60%{transform:translateY(-1px) scale(1.04)}100%{transform:none}}
+.btn.green{--c:var(--green);--d:var(--greenD)} .btn.blue{--c:var(--blue);--d:var(--blueD)} .btn.pink{--c:var(--pink);--d:var(--pinkD)}
+.btn.white{--c:#fff;--d:#d4dbe8;color:var(--ink)} .btn.gray{--c:var(--gray);--d:var(--grayD);color:var(--ink)}
+.btn.wide{width:100%} .btn.small{min-height:48px;padding:8px 14px;font-size:16px;border-radius:14px}
+.btn.lock{filter:grayscale(.9);opacity:.8}
+.btn[disabled]{filter:grayscale(.8);opacity:.6}
+.btn .badge{position:absolute;top:-8px;right:-8px;background:var(--red);color:#fff;border-radius:999px;font-size:13px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.icon{font-size:1.25em;line-height:1}
+
+/* 아이 카드 */
+.kid{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border-radius:24px;background:#fff;--c:#fff;--d:#d4dbe8;color:var(--ink)}
+.kid .face{font-size:52px;line-height:1}
+.kid .nm{font-size:var(--big);font-weight:900}
+.kid .st{font-size:15px;color:var(--ink2);font-weight:800}
+
+/* 섬 지도 */
+.map{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+.island{flex-direction:column;min-height:170px;border-radius:30px;padding:14px;--c:#fff;--d:#c6d4e6;color:var(--ink);overflow:hidden}
+.island .em{font-size:58px;line-height:1;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+.island .nm{font-size:var(--big);font-weight:900}
+.island .pg{width:80%;height:10px;border-radius:9px;background:#e8eef7;overflow:hidden}
+.island .pg i{display:block;height:100%;background:var(--green);border-radius:9px}
+.island .flag{position:absolute;top:10px;right:10px;background:var(--gold);color:#5a3b00;font-size:13px;border-radius:10px;padding:3px 8px;font-weight:900}
+.island.sea{background:linear-gradient(180deg,#fff 0%,#fff 62%,#bfe9ff 62%,#9edcff 100%)}
+.island.lock .em{filter:grayscale(1) opacity(.5)}
+
+/* 메뉴 큰 버튼 */
+.menu .btn{justify-content:flex-start;text-align:left;min-height:76px;font-size:var(--big);border-radius:22px}
+.menu .btn small{display:block;font-size:14px;font-weight:700;opacity:.9}
+
+/* 캐릭터 */
+.ch{flex-direction:column;--c:#fff;--d:#d4dbe8;color:var(--ink);padding:14px 8px;min-height:150px;border-radius:24px}
+.ch .face{font-size:46px}
+.ch .nm{font-weight:900;font-size:var(--fs)}
+.ch .lv{font-size:13px;color:var(--ink2);font-weight:800}
+.ch .stamp{position:absolute;top:6px;right:6px;font-size:26px;transform:rotate(12deg)}
+
+/* 판 화면 */
+.play{display:flex;flex-direction:column;gap:10px}
+.who{display:flex;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 4px 0 rgba(36,48,74,.08)}
+.who .av{font-size:40px;line-height:1;transition:transform .2s}
+.who .av.think{animation:think 1s infinite}
+@keyframes think{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.who .nm{font-weight:900}
+.who .bub{flex:1;min-height:44px;display:flex;align-items:center;background:#f2f6fd;border-radius:14px;padding:6px 12px;font-weight:800;font-size:var(--fs);position:relative}
+.who .bub.warn{background:#ffe4e4;color:#b42323}
+.who .bub.good{background:#e3f8ec;color:#137a45}
+.turn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:var(--fs)}
+.dot{display:inline-block;width:22px;height:22px;border-radius:50%;box-shadow:inset -3px -3px 4px rgba(0,0,0,.25)}
+.dot.b{background:radial-gradient(circle at 35% 30%,#666,#111 70%)} .dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d8d8 75%);border:1px solid #aaa}
+.boardwrap{position:relative;width:100%;max-width:min(92vw,620px,calc(100vh - 290px));margin:0 auto;aspect-ratio:1/1}
+@media (min-height:900px){.boardwrap{max-width:min(92vw,700px,calc(100vh - 290px))}}
+.boardwrap svg{width:100%;height:100%;display:block;border-radius:18px;box-shadow:0 7px 0 #b98943,0 12px 24px rgba(80,50,10,.25);touch-action:none}
+.st-new{animation:drop .18s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes drop{0%{transform:translateY(-14px) scale(1.25);opacity:.4}70%{transform:translateY(1px) scale(.96);opacity:1}100%{transform:none}}
+.st-bounce{animation:bounce .35s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes bounce{0%{transform:scale(1)}40%{transform:translateY(-10px) scale(1.1)}100%{transform:scale(.2);opacity:0}}
+.pulse{animation:pulse 1s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.85}}
+.winglow{animation:winglow .8s ease-in-out 3;transform-box:fill-box;transform-origin:center}
+@keyframes winglow{50%{transform:scale(1.12)}}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bar .btn{flex-direction:column;gap:2px;font-size:15px;min-height:64px;padding:6px 4px}
+.bar .btn .icon{font-size:24px}
+.confirm{display:flex;gap:10px;justify-content:center}
+
+/* 결과·팝업 */
+.ov{position:fixed;inset:0;background:rgba(20,30,50,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.ov .card{width:100%;max-width:440px;text-align:center;animation:up .25s cubic-bezier(.3,1.5,.5,1)}
+@keyframes up{from{transform:translateY(30px) scale(.95);opacity:0}}
+.ov .big{font-size:56px;line-height:1.1}
+.ov h2{font-size:28px;margin:8px 0}
+.starline{font-size:24px;font-weight:900;margin:10px 0;color:#c98800}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;font-weight:800;z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:90vw;text-align:center;animation:up .2s}
+.fly{position:fixed;z-index:90;font-size:32px;pointer-events:none;animation:fly 1s ease-in forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.6);opacity:0}20%{transform:translate(0,-20px) scale(1.3);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(.6);opacity:.2}}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:70;pointer-events:none;border-radius:3px;animation:conf 1.6s linear forwards}
+@keyframes conf{to{transform:translateY(110vh) rotate(720deg)}}
+input.t{font:inherit;font-size:var(--big);font-weight:800;width:100%;padding:14px 16px;border-radius:16px;border:3px solid #dbe3f1;outline:none;color:var(--ink);-webkit-user-select:text;user-select:text}
+input.t:focus{border-color:var(--blue)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pick .btn{min-width:64px;font-size:34px;--c:#fff;--d:#d4dbe8;color:var(--ink)}
+.pick .btn.on{--c:#ffe9a8;--d:#e3b53b;outline:3px solid var(--gold)}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:2px dashed #edf1f8}
+.row:last-child{border-bottom:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.seg .btn{min-height:44px;padding:6px 12px;font-size:15px;--c:#eef2f9;--d:#cfd7e6;color:var(--ink)}
+.seg .btn.on{--c:var(--blue);--d:var(--blueD);color:#fff}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--orange);border-radius:4px}
+.hold.holding i{width:100%;transition:width 1.2s linear}
+.lessonstep{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.lessonstep i{width:14px;height:14px;border-radius:50%;background:#dfe6f2}
+.lessonstep i.on{background:var(--green)} .lessonstep i.now{background:var(--orange)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =====================================================================
+ * 1. 저장 (이 기기에만)
+ * ===================================================================== */
+const KEY = 'boardGames_v1';
+const DAY_STAR_CAP = 10;           // 아이 한 명이 하루에 받는 게임 별 상한
+const GAMES_STAR_PER_DAY = 3;      // 끝까지 둔 판으로 별 받는 건 하루 3판까지
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function load() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+  d = d || {};
+  d.v = 1; d.kids = d.kids || []; d.adult = Object.assign({ pin: '', renju: false, timeLimit: 0, unlockAll: false }, d.adult || {});
+  d.time = d.time || {};
+  return d;
+}
+let DB = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('저장 공간이 꽉 찼어요. 어른에게 알려 주세요.'); } }
+function kid() { return DB.kids.find(k => k.id === DB.cur) || null; }
+function newKid(name, emo, age) {
+  const k = { id: 'k' + Date.now().toString(36), name, emo, age,
+    stars: { total: 0, day: '', got: 0 },
+    omok: { lessons: {}, pz: 1, daily: null, beaten: {}, games: { day: '', n: 0 }, wins: 0, played: 0, practice: 0 },
+    set: { confirm: age === 'low', helper: age === 'low' ? 2 : age === 'mid' ? 1 : 0, small: age === 'low', big: age === 'low' } };
+  DB.kids.push(k); DB.cur = k.id; save(); return k;
+}
+
+/* ===== 별 주기 (하루 상한 안에서) ===== */
+function giveStars(n, why) {
+  const k = kid(); if (!k || n <= 0) return 0;
+  if (k.stars.day !== today()) { k.stars.day = today(); k.stars.got = 0; }
+  const can = Math.max(0, Math.min(n, DAY_STAR_CAP - k.stars.got));
+  k.stars.got += can; k.stars.total += can; save();
+  if (can > 0) flyStars(can);
+  if (can < n) setTimeout(() => toast('오늘 게임 별 ' + DAY_STAR_CAP + '개를 다 모았어! 내일 또 모으자 ⭐'), can ? 900 : 0);
+  return can;
+}
+function starsLeft() { const k = kid(); if (!k) return 0; if (k.stars.day !== today()) return DAY_STAR_CAP; return DAY_STAR_CAP - k.stars.got; }
+
+/* ===== 하루 게임 시간 ===== */
+function usedSec() { const t = DB.time[DB.cur]; return t && t.day === today() ? t.s : 0; }
+function addSec(s) { const t = DB.time[DB.cur] && DB.time[DB.cur].day === today() ? DB.time[DB.cur] : { day: today(), s: 0 }; t.s += s; DB.time[DB.cur] = t; }
+function timeOver() { return DB.adult.timeLimit > 0 && usedSec() >= DB.adult.timeLimit * 60; }
+
+/* =====================================================================
+ * 2. 소리 (파일 없이 브라우저가 직접 만듦, 다른 가족 앱과 같은 켜기/끄기)
+ * ===================================================================== */
+const Sound = (function () {
+  const K = 'familySound_v1';
+  let ON = (function () { try { return localStorage.getItem(K) !== '0'; } catch (e) { return true; } })();
+  let AC = null;
+  function ctx() {
+    if (!ON) return null;
+    try {
+      if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+      if (AC.state !== 'running') AC.resume();
+      clearTimeout(ctx.t); ctx.t = setTimeout(() => { try { AC && AC.state === 'running' && AC.suspend(); } catch (e) { } }, 10000);
+      return AC;
+    } catch (e) { return null; }
+  }
+  function unlock() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) { }
+    const c = ctx(); if (!c) return;
+    try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { }
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && AC) try { AC.suspend(); } catch (e) { } });
+  function note(c, f, at, dur, o) {
+    o = o || {}; const os = c.createOscillator(), g = c.createGain(), t = c.currentTime + at, v = o.vol || .16;
+    os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); if (o.slide) os.frequency.exponentialRampToValueAtTime(f * o.slide, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    os.connect(g); g.connect(c.destination); os.start(t); os.stop(t + dur + .05);
+  }
+  let noiseBuf = null;
+  function knock(c, freq, vol, q) {
+    // 나무판에 돌이 떨어지는 '딱': 아주 짧은 잡음을 좁은 소리 걸러내기에 통과시킴 + 낮은 '쿵'
+    if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * .08, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    s.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q || 6;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .07);
+    s.connect(bp); bp.connect(g); g.connect(c.destination); s.start(t); s.stop(t + .09);
+    note(c, freq / 9, 0, .07, { vol: vol * .55, slide: .7 });
+  }
+  const SFX = {
+    tap: c => note(c, 700, 0, .08, { type: 'triangle', vol: .07, slide: 1.35 }),
+    stone: c => knock(c, 2100, .5, 7),                      // 내 돌: 딱
+    stone2: c => knock(c, 1600, .42, 7),                    // 상대 돌: 조금 낮은 딱
+    lift: c => note(c, 900, 0, .05, { type: 'triangle', vol: .04, slide: 1.2 }),
+    ok: c => { note(c, 784, 0, .16); note(c, 1175, .1, .3); },
+    first: c => { note(c, 784, 0, .13); note(c, 988, .08, .13); note(c, 1319, .16, .34); },
+    no: c => note(c, 392, 0, .22, { type: 'triangle', vol: .09, slide: .8 }),
+    warn: c => { note(c, 196, 0, .16, { type: 'triangle', vol: .16 }); note(c, 247, .17, .24, { type: 'triangle', vol: .16 }); }, // 두둥
+    hint: c => { note(c, 1047, 0, .1, { type: 'triangle', vol: .08 }); note(c, 1397, .07, .14, { type: 'triangle', vol: .08 }); },
+    think: c => note(c, 1250, 0, .04, { type: 'sine', vol: .035 }),
+    end: c => [523, 659, 784, 1047].forEach((f, i) => note(c, f, i * .12, .32, { vol: .14 })),
+    lvl: c => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(c, f, i * .1, .26, { type: 'square', vol: .05 })); note(c, 1568, .52, .7, { vol: .15 }); note(c, 1047, .52, .7, { vol: .1 }); },
+    badge: c => [1568, 2093, 1760, 2349].forEach((f, i) => note(c, f, i * .08, .26, { vol: .1 })),
+    stamp: c => { note(c, 170, 0, .14, { vol: .28, slide: .5 }); note(c, 880, .1, .18, { type: 'triangle', vol: .1 }); note(c, 1320, .18, .24, { type: 'triangle', vol: .1 }); },
+    star: c => { note(c, 1568, 0, .09, { type: 'triangle', vol: .08 }); note(c, 2093, .06, .16, { type: 'triangle', vol: .08 }); }
+  };
+  function play(n, delay) { const f = () => { const c = ctx(); if (c && SFX[n]) try { SFX[n](c); } catch (e) { } }; delay ? setTimeout(f, delay) : f(); }
+  function set(v) { ON = !!v; try { localStorage.setItem(K, ON ? '1' : '0'); } catch (e) { } if (!ON && AC) try { AC.suspend(); } catch (e) { } }
+  return { play, set, on: () => ON };
+})();
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
+
+/* =====================================================================
+ * 3. 눌리는 버튼 (모든 .btn에 자동)
+ *    손이 닿는 순간: 내려가기 + '톡' + 짧은 진동(되는 기기만)
+ *    손을 뗄 때: 튕김. 실제 동작은 click에서.
+ * ===================================================================== */
+let pressEl = null;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn'); if (!b || b.disabled) return;
+  pressEl = b; b.classList.add('down'); b.classList.remove('pop');
+  if (b.dataset.sfx !== 'none') Sound.play(b.classList.contains('lock') ? 'no' : 'tap');
+  buzz(8);
+}, { passive: true });
+function release() { if (!pressEl) return; const b = pressEl; pressEl = null; b.classList.remove('down'); void b.offsetWidth; b.classList.add('pop'); }
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, release, { passive: true }));
+document.addEventListener('pointerleave', release, { passive: true });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  if (b._busy) return; b._busy = true; setTimeout(() => b._busy = false, 350);   // 두 번 눌러도 한 번만
+  const fn = ACT[b.dataset.a]; if (fn) fn(b.dataset.v, b, e);
+});
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+/* ===== 알림·연출 ===== */
+function toast(msg, ms) { const old = document.querySelector('.toast'); if (old) old.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2400); }
+function flyStars(n) {
+  Sound.play('star');
+  const target = document.querySelector('[data-starchip]'); const r = target ? target.getBoundingClientRect() : { left: innerWidth - 60, top: 20 };
+  for (let i = 0; i < Math.min(n, 5); i++) {
+    const s = document.createElement('div'); s.className = 'fly'; s.textContent = '⭐';
+    const sx = innerWidth / 2 - 16 + (i - 2) * 26, sy = innerHeight / 2;
+    s.style.left = sx + 'px'; s.style.top = sy + 'px';
+    s.style.setProperty('--tx', (r.left - sx) + 'px'); s.style.setProperty('--ty', (r.top - sy) + 'px');
+    s.style.animationDelay = (i * .08) + 's'; document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
+  }
+  setTimeout(() => { const c = document.querySelector('[data-starchip]'); if (c) c.innerHTML = starChip(); }, 900);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#ff8a3d', '#ffc83d', '#2fbf71', '#3a8cff', '#ff6fa3', '#9b6bff'];
+  for (let i = 0; i < 42; i++) { const c = document.createElement('div'); c.className = 'conf'; c.style.left = (Math.random() * 100) + 'vw'; c.style.background = cols[i % cols.length]; c.style.animationDelay = (Math.random() * .5) + 's'; c.style.animationDuration = (1.2 + Math.random() * .8) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 2600); }
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+function starChip() { const k = kid(); if (!k) return ''; return '⭐ ' + k.stars.total + ' <span class="muted" style="font-size:13px">오늘 ' + (DAY_STAR_CAP - starsLeft()) + '/' + DAY_STAR_CAP + '</span>'; }
+
+/* =====================================================================
+ * 4. 화면 그리기
+ * ===================================================================== */
+const app = document.getElementById('app');
+let SCR = 'kids', SARG = null;
+function go(s, arg) { stopTicker(); SCR = s; SARG = arg; render(); window.scrollTo(0, 0); }
+function render() {
+  const k = kid(); document.body.classList.toggle('bigtext', !!(k && k.set.big));
+  const f = SCREENS[SCR] || SCREENS.kids; app.innerHTML = f(SARG); if (f.after) f.after(SARG);
+}
+function topbar(title, back, sub) {
+  return '<div class="top">' + (back ? '<button class="btn white small" data-a="go" data-v="' + back + '" aria-label="뒤로"><span class="icon">⬅️</span></button>' : '') +
+    '<div class="ttl">' + title + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>' +
+    (kid() ? '<div class="chip" data-starchip>' + starChip() + '</div>' : '') + '</div>';
+}
+
+const CHARS = [
+  { lv: 1, face: '🐢', name: '아기 거북 느릿', desc: '천천히, 가끔 실수해' },
+  { lv: 2, face: '🐿️', name: '다람쥐 토리', desc: '잡을 수 있으면 잡아' },
+  { lv: 3, face: '🦊', name: '여우 꾀돌이', desc: '열린 셋을 노려' },
+  { lv: 4, face: '🦉', name: '부엉이 박사', desc: '두 수 앞을 봐' },
+  { lv: 5, face: '🐉', name: '용 마루', desc: '가장 세! 어른 도전용' }
+];
+const FACES = ['🐰', '🦁', '🐻', '🐼', '🐯', '🐶', '🐱', '🐥', '🦄', '🐸'];
+
+const SCREENS = {
+  /* --- 누가 할래? --- */
+  kids() {
+    const list = DB.kids.map(k => '<button class="btn kid" data-a="pickKid" data-v="' + k.id + '"><span class="face">' + esc(k.emo) + '</span><span class="nm">' + esc(k.name) + '</span><span class="st">⭐ ' + k.stars.total + '</span></button>').join('');
+    return '<div class="top"><div class="ttl">🎲 별정원 보드게임방<div class="sub">누가 할래?</div></div>' + adultBtn() + '</div>' +
+      (DB.kids.length ? '<div class="grid g3">' + list + (DB.kids.length < 4 ? '<button class="btn kid" data-a="go" data-v="addKid"><span class="face">➕</span><span class="nm">새 친구</span><span class="st">추가하기</span></button>' : '') + '</div>'
+        : '<div class="card center"><div style="font-size:64px">🎲</div><h2 style="margin:6px 0 4px">처음 왔구나!</h2><p class="say">이름이랑 좋아하는 동물을 골라 줘.</p><button class="btn green wide" data-a="go" data-v="addKid">✨ 시작하기</button></div>');
+  },
+  addKid(arg) {
+    const st = SARG || { name: '', emo: '🐰', age: 'mid' };
+    SARG = st;
+    return topbar('새 친구', DB.kids.length ? 'kids' : '') +
+      '<div class="card grid"><div><div class="say" style="margin-bottom:8px">이름(별명)</div><input class="t" id="kname" maxlength="6" placeholder="예: 하늘" value="' + esc(st.name) + '" autocomplete="off"></div>' +
+      '<div><div class="say" style="margin-bottom:8px">좋아하는 동물</div><div class="pick">' + FACES.map(f => '<button class="btn' + (st.emo === f ? ' on' : '') + '" data-a="pickFace" data-v="' + f + '">' + f + '</button>').join('') + '</div></div>' +
+      '<div><div class="say" style="margin-bottom:8px">몇 학년이야?</div><div class="grid g3">' +
+      [['low', '1~2학년'], ['mid', '3~4학년'], ['high', '5학년 이상']].map(([v, t]) => '<button class="btn ' + (st.age === v ? 'blue' : 'white') + '" data-a="pickAge" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>' +
+      '<button class="btn green wide" data-a="saveKid">좋아, 시작!</button></div>';
+  },
+  /* --- 게임 섬 지도 --- */
+  map() {
+    const k = kid(); if (!k) return SCREENS.kids();
+    const om = k.omok, lessonsDone = Object.keys(om.lessons).length;
+    const dailyLeft = dailyRemaining();
+    const island = (id, em, nm, open, pct, flag) => '<button class="btn island sea' + (open ? '' : ' lock') + '" data-a="' + (open ? 'go' : 'locked') + '" data-v="' + id + '">' +
+      (flag ? '<span class="flag">' + flag + '</span>' : '') + '<span class="em">' + em + '</span><span class="nm">' + nm + '</span>' +
+      (open ? '<span class="pg"><i style="width:' + pct + '%"></i></span>' : '<span class="muted">🔒 곧 열려요</span>') + '</button>';
+    return topbar(esc(k.emo) + ' ' + esc(k.name) + '의 섬 지도', 'kids') +
+      (timeOver() ? '<div class="card center say" style="margin-bottom:12px">⏰ 오늘 게임 시간을 다 썼어. 내일 또 만나!</div>' : '') +
+      '<div class="map">' +
+      island('omok', '⚫', '오목 섬', true, Math.round((lessonsDone / 4) * 60 + Math.min(40, Object.keys(om.beaten).length * 8)), dailyLeft ? '오늘의 퍼즐 ' + dailyLeft : '') +
+      island('chess', '♞', '체스 섬', false) + island('janggi', '🀄', '장기 섬', false) + island('baduk', '⚪', '바둑 섬', false) +
+      '</div><p class="muted center" style="margin-top:14px">섬을 눌러서 들어가 봐!</p>';
+  },
+  /* --- 오목 섬 --- */
+  omok() {
+    const k = kid(), om = k.omok, ld = Object.keys(om.lessons).length, dl = dailyRemaining();
+    return topbar('⚫ 오목 섬', 'map', '다섯 줄을 먼저 이으면 이겨') +
+      '<div class="grid menu">' +
+      '<button class="btn green" data-a="go" data-v="lessons"><span class="icon">📘</span><span>배우기<small>' + ld + ' / 4 단계</small></span></button>' +
+      '<button class="btn" data-a="daily"><span class="icon">🧩</span><span>오늘의 퍼즐<small>' + (dl ? '남은 문제 ' + dl + '개 · 레벨 ' + om.pz : '오늘 퍼즐 끝! 내일 또 나와') + '</small></span>' + (dl ? '<span class="badge">' + dl + '</span>' : '') + '</button>' +
+      '<button class="btn blue" data-a="go" data-v="chars"><span class="icon">🤖</span><span>컴퓨터랑 두기<small>캐릭터 5명 · 이긴 친구 ' + Object.keys(om.beaten).length + '명</small></span></button>' +
+      '<button class="btn pink" data-a="pvp"><span class="icon">👫</span><span>같이 두기<small>한 기기로 둘이서</small></span></button>' +
+      '<button class="btn white" data-a="go" data-v="practice"><span class="icon">🔁</span><span>퍼즐 더 풀기<small>별은 없고 연습만</small></span></button>' +
+      '</div>';
+  },
+  lessons() {
+    const k = kid(), om = k.omok;
+    return topbar('📘 배우기', 'omok', '하나씩 차례로 열려') + '<div class="grid">' +
+      Omok.LESSONS.map((L, i) => { const done = om.lessons[L.id], open = i === 0 || om.lessons[Omok.LESSONS[i - 1].id] || DB.adult.unlockAll;
+        return '<button class="btn ' + (done ? 'green' : open ? '' : 'gray lock') + ' wide" style="justify-content:flex-start;min-height:72px" data-a="' + (open ? 'lesson' : 'locked') + '" data-v="' + i + '"><span class="icon">' + L.icon + '</span><span style="flex:1;text-align:left">' + (i + 1) + '단계 · ' + L.title + '</span><span>' + (done ? '✅' : open ? '▶️' : '🔒') + '</span></button>'; }).join('') + '</div>';
+  },
+  chars() {
+    const k = kid(), om = k.omok;
+    return topbar('🤖 누구랑 둘까?', 'omok', '이기면 다음 친구가 열려') + '<div class="grid g2">' +
+      CHARS.map((c, i) => { const open = i === 0 || om.beaten[CHARS[i - 1].lv] || DB.adult.unlockAll, won = om.beaten[c.lv];
+        return '<button class="btn ch' + (open ? '' : ' lock') + '" data-a="' + (open ? 'vsai' : 'locked') + '" data-v="' + c.lv + '">' + (won ? '<span class="stamp">🏅</span>' : '') +
+          '<span class="face">' + (open ? c.face : '❔') + '</span><span class="nm">' + (open ? c.name : '???') + '</span><span class="lv">' + '★'.repeat(c.lv) + '☆'.repeat(5 - c.lv) + '</span><span class="lv">' + (open ? c.desc : '앞 친구를 이기면 열려') + '</span></button>'; }).join('') + '</div>';
+  },
+  practice() {
+    return topbar('🔁 퍼즐 더 풀기', 'omok', '별은 없지만 실력이 쑥쑥') + '<div class="grid">' +
+      ['win1', 'block4', 'open4', 'block3', 'fork'].map((t, i) => '<button class="btn ' + ['green', '', 'blue', 'pink', ''][i] + ' wide" style="justify-content:flex-start" data-a="practiceGo" data-v="' + t + '"><span class="icon">' + ['✋', '🛡️', '🚪', '🚧', '🎯'][i] + '</span><span>' + Omok.PZ_INFO[t].title + '</span></button>').join('') + '</div>';
+  },
+  /* --- 판 화면 (대국·퍼즐·배우기 모두) --- */
+  board() { return boardScreen(); },
+  /* --- 어른 메뉴 --- */
+  adult() {
+    const a = DB.adult, seg = (key, opts) => '<div class="seg">' + opts.map(([v, t]) => '<button class="btn' + (String(a[key]) === String(v) ? ' on' : '') + '" data-a="setAdult" data-v="' + key + ':' + v + '">' + t + '</button>').join('') + '</div>';
+    const kids = DB.kids.map(k => '<div class="row"><div><b>' + esc(k.emo + ' ' + k.name) + '</b><div class="muted">⭐ 모두 ' + k.stars.total + ' · 오늘 ' + (k.stars.day === today() ? k.stars.got : 0) + '/' + DAY_STAR_CAP + ' · 오늘 ' + Math.round((DB.time[k.id] && DB.time[k.id].day === today() ? DB.time[k.id].s : 0) / 60) + '분</div></div>' +
+      '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
+    return topbar('⚙️ 어른 메뉴', 'kids') +
+      '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">흑의 3·3, 4·4, 6목 이상 금지 (간단판)</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>하루 게임 시간</b><div class="muted">다 쓰면 그 판을 마치고 쉬어요</div></div>' + seg('timeLimit', [[0, '제한 없음'], [20, '20분'], [30, '30분'], [45, '45분'], [60, '60분']]) + '</div>' +
+      '<div class="row"><div><b>모든 단계·상대 열기</b><div class="muted">처음부터 다 열어 둠</div></div>' + seg('unlockAll', [[false, '끔'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>소리</b></div><div class="seg"><button class="btn' + (Sound.on() ? ' on' : '') + '" data-a="sound">' + (Sound.on() ? '🔊 켜짐' : '🔇 꺼짐') + '</button></div></div></div>' +
+      '<h3 style="margin:18px 4px 8px">아이별 설정</h3><div class="card">' + (kids || '<div class="muted">아직 아이가 없어요.</div>') + '</div>' +
+      '<p class="muted" style="margin:14px 4px">기록은 이 기기에만 있어요. 하루 게임 별 상한은 아이마다 ' + DAY_STAR_CAP + '개예요. 별정원 서버와는 아직 연결하지 않았어요.</p>' +
+      '<button class="btn white wide" data-a="pinChange">🔑 어른 비번 바꾸기</button>';
+  }
+};
+function adultBtn() { return '<button class="btn white small hold" data-a="adultTap" data-sfx="none" aria-label="어른 메뉴 (길게 누르기)"><span class="icon">⚙️</span><i></i></button>'; }
+function dailyRemaining() {
+  const k = kid(); if (!k) return 0; const d = k.omok.daily;
+  if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length;
+}
+
+/* ---- 어른 메뉴: 1.2초 길게 누르기 + 비번 4자리 ---- */
+let holdT = null;
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.hold'); if (!b) return; b.classList.add('holding'); holdT = setTimeout(() => { b.classList.remove('holding'); Sound.play('hint'); askPin(); }, 1200); }, { passive: true });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(holdT); document.querySelectorAll('.hold.holding').forEach(b => b.classList.remove('holding')); }, { passive: true }));
+function askPin() {
+  const make = !DB.adult.pin;
+  modal('<div class="big">🔑</div><h2>' + (make ? '어른 비번 만들기' : '어른 비번') + '</h2><p class="muted">' + (make ? '어른 메뉴를 열 때 쓸 숫자 4자리를 정해 주세요.' : '숫자 4자리를 넣어 주세요.') + '</p>' +
+    '<input class="t center" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="grid g2" style="margin-top:14px"><button class="btn white" data-a="closeModal">닫기</button><button class="btn green" data-a="pinOk">확인</button></div>');
+  setTimeout(() => { const i = document.getElementById('pin'); i && i.focus(); }, 50);
+}
+function modal(html) { closeModal(); const o = document.createElement('div'); o.className = 'ov'; o.id = 'ov'; o.innerHTML = '<div class="card">' + html + '</div>'; document.body.appendChild(o); }
+function closeModal() { const o = document.getElementById('ov'); if (o) o.remove(); }
+
+/* =====================================================================
+ * 5. 오목 판
+ * ===================================================================== */
+let G = null;                   // 지금 판의 모든 상태
+let SARG_LESSON = 0;            // 지금 하는 배우기 단계
+let worker = null, wid = 0, wcb = {};
+function aiAsk(state) {
+  return new Promise(res => {
+    try {
+      if (!worker) { worker = new Worker('omok-worker.js?v=1.0'); worker.onmessage = e => { const f = wcb[e.data.id]; delete wcb[e.data.id]; f && f(e.data.move); }; worker.onerror = () => { worker = null; }; }
+      const id = ++wid; wcb[id] = res; worker.postMessage({ id, state });
+      setTimeout(() => { if (wcb[id]) { delete wcb[id]; res(Omok.aiMove(state)); } }, 6000);
+    } catch (e) { res(Omok.aiMove(state)); }
+  });
+}
+const RULE = () => DB.adult.renju ? 'renju' : 'free';
+
+function startGame(mode, lv) {
+  const k = kid(), N = k.set.small ? 11 : 15;
+  G = { mode, lv, N, g: Omok.make(N), turn: 1, me: 1, hist: [], undo: 3, hinted: false, over: false, busy: false, ghost: null, pending: null, hint: null, win: null, best: null, say: '', sayCls: '', moves: [] };
+  if (mode === 'ai') G.say = CHARS[lv - 1].name.split(' ').pop() + ': 잘 부탁해! 네가 먼저 둬 ⚫';
+  else G.say = '흑 ⚫ 먼저! 한 번씩 번갈아 둬';
+  go('board');
+}
+function startPuzzle(kind, list, idx) {
+  // kind: 'daily' | 'lesson' | 'practice'
+  const pz = list[idx];
+  G = { mode: 'pz', kind, list, idx, pz, N: pz.N, g: { N: pz.N, b: Int8Array.from(pz.b) }, turn: 1, me: 1, tries: 0, hintUsed: false, over: false, ghost: null, pending: null, hint: null, say: pz.say, sayCls: '' };
+  go('board');
+}
+
+function boardScreen() {
+  const k = kid(); if (!G || !k) return SCREENS.map();
+  let who;
+  if (G.mode === 'ai') { const c = CHARS[G.lv - 1]; who = '<div class="who"><span class="av' + (G.busy ? ' think' : '') + '" id="av">' + c.face + '</span><div class="bub ' + G.sayCls + '" id="bub">' + esc(G.busy ? '음… 생각 중 💭' : G.say) + '</div></div>'; }
+  else if (G.mode === 'pvp') who = '<div class="who"><span class="av">👫</span><div class="bub ' + G.sayCls + '" id="bub">' + esc(G.say) + '</div></div>';
+  else who = '<div class="who"><span class="av">🦉</span><div class="bub ' + G.sayCls + '" id="bub">' + esc(G.say) + '</div></div>';
+  let title, back;
+  if (G.mode === 'pz') {
+    const L = G.kind === 'lesson' ? Omok.LESSONS[SARG_LESSON] : null;
+    title = G.kind === 'daily' ? '🧩 오늘의 퍼즐 ' + (G.idx + 1) + '/3' : G.kind === 'lesson' ? L.icon + ' ' + L.title : '🔁 ' + G.pz.title;
+    back = G.kind === 'lesson' ? 'lessons' : G.kind === 'practice' ? 'practice' : 'omok';
+  } else { title = G.mode === 'ai' ? '⚫ 오목 대국' : '👫 같이 두기'; back = G.mode === 'ai' ? 'chars' : 'omok'; }
+  const steps = G.mode === 'pz' && G.kind !== 'practice' ? '<div class="lessonstep">' + G.list.map((_, i) => '<i class="' + (i < G.idx ? 'on' : i === G.idx ? 'now' : '') + '"></i>').join('') + '</div>' : '';
+  const turnTxt = G.over ? '' : G.mode === 'pz' ? '<span class="dot b"></span> 흑 차례 · ' + esc(G.pz.title) :
+    G.mode === 'pvp' ? '<span class="dot ' + (G.turn === 1 ? 'b' : 'w') + '"></span> ' + (G.turn === 1 ? '흑' : '백') + ' 차례' :
+      (G.turn === G.me ? '<span class="dot b"></span> 내 차례' : '<span class="dot w"></span> 상대 차례');
+  const pend = G.pending ? '<div class="confirm"><button class="btn white" data-a="cancelPend">다른 곳</button><button class="btn green" data-a="confirmPend">✔ 여기 둘래요</button></div>' : '';
+  const bar = G.mode === 'pz'
+    ? '<div class="bar"><button class="btn white" data-a="pzHint"><span class="icon">💡</span>힌트</button><button class="btn white" data-a="pzRetry"><span class="icon">🔄</span>처음부터</button><button class="btn white" data-a="sound" data-sfx="none"><span class="icon">' + (Sound.on() ? '🔊' : '🔇') + '</span>소리</button><button class="btn white" data-a="leave"><span class="icon">🚪</span>나가기</button></div>'
+    : '<div class="bar"><button class="btn white" data-a="undo"' + (G.undo <= 0 || G.over || !G.hist.length ? ' disabled' : '') + '><span class="icon">↩️</span>무르기 ' + G.undo + '</button><button class="btn white" data-a="hint"' + (G.over ? ' disabled' : '') + '><span class="icon">💡</span>힌트</button><button class="btn white" data-a="sound" data-sfx="none"><span class="icon">' + (Sound.on() ? '🔊' : '🔇') + '</span>소리</button><button class="btn white" data-a="leave"><span class="icon">🚪</span>나가기</button></div>';
+  return topbar(title, back) + '<div class="play">' + who + steps + '<div class="turn" id="turn">' + turnTxt + '</div>' +
+    '<div class="boardwrap" id="bw">' + drawBoard() + '</div>' + pend + bar + '</div>';
+}
+SCREENS.board.after = function () {
+  const svg = document.querySelector('#bw svg'); if (svg) bindBoard(svg);
+  startTicker();
+};
+
+/* --- 판 그림 (SVG) --- */
+const S = 40, M = 30;
+function vb() { return M * 2 + S * (G.N - 1); }
+function drawBoard(opt) {
+  const N = G.N, V = vb(), b = G.g.b; let s = '';
+  s += '<svg viewBox="0 0 ' + V + ' ' + V + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="오목판">';
+  s += '<defs><radialGradient id="gb" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#6b6b6b"/><stop offset=".55" stop-color="#1b1b1b"/><stop offset="1" stop-color="#000"/></radialGradient>' +
+    '<radialGradient id="gw" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#ecebe6"/><stop offset="1" stop-color="#c9c6bd"/></radialGradient>' +
+    '<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d79c"/><stop offset=".5" stop-color="#eec27a"/><stop offset="1" stop-color="#e3ad62"/></linearGradient></defs>';
+  s += '<rect width="' + V + '" height="' + V + '" rx="18" fill="url(#wood)"/>';
+  // 줄
+  let lines = '';
+  for (let i = 0; i < N; i++) { const p = M + i * S; lines += 'M' + M + ' ' + p + 'H' + (M + S * (N - 1)) + 'M' + p + ' ' + M + 'V' + (M + S * (N - 1)); }
+  s += '<path d="' + lines + '" stroke="#7a5426" stroke-width="1.6" fill="none" opacity=".85"/>';
+  s += '<rect x="' + M + '" y="' + M + '" width="' + S * (N - 1) + '" height="' + S * (N - 1) + '" fill="none" stroke="#6b4820" stroke-width="2.6"/>';
+  const stars = N === 15 ? [[3, 3], [11, 3], [7, 7], [3, 11], [11, 11]] : [[2, 2], [8, 2], [5, 5], [2, 8], [8, 8]];
+  stars.forEach(([x, y]) => { s += '<circle cx="' + (M + x * S) + '" cy="' + (M + y * S) + '" r="4.5" fill="#6b4820"/>'; });
+  // 손가락 따라 가로세로 안내줄
+  if (G.ghost) { const gx = M + G.ghost[0] * S, gy = M + G.ghost[1] * S; s += '<path d="M' + M + ' ' + gy + 'H' + (M + S * (N - 1)) + 'M' + gx + ' ' + M + 'V' + (M + S * (N - 1)) + '" stroke="#ff8a3d" stroke-width="3" opacity=".55"/>'; }
+  // 금수 표시
+  if (G.forb) G.forb.forEach(([x, y]) => { const cx = M + x * S, cy = M + y * S; s += '<path d="M' + (cx - 7) + ' ' + (cy - 7) + 'L' + (cx + 7) + ' ' + (cy + 7) + 'M' + (cx + 7) + ' ' + (cy - 7) + 'L' + (cx - 7) + ' ' + (cy + 7) + '" stroke="#e33" stroke-width="3" stroke-linecap="round" opacity=".7"/>'; });
+  // 돌
+  const last = G.last, R = S * 0.46;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = b[y * N + x]; if (!v) continue;
+    const cx = M + x * S, cy = M + y * S, isNew = G.newAt && G.newAt[0] === x && G.newAt[1] === y;
+    const inWin = G.win && G.win.some(p => p[0] === x && p[1] === y);
+    s += '<g class="' + (isNew ? 'st-new' : '') + (inWin ? ' winglow' : '') + '"><circle cx="' + (cx + 1.8) + '" cy="' + (cy + 2.6) + '" r="' + R + '" fill="rgba(60,30,0,.35)"/><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#g' + (v === 1 ? 'b' : 'w') + ')"' + (v === 2 ? ' stroke="#b9b6ad" stroke-width="1"' : '') + '/></g>';
+  }
+  if (last && !G.win) { const cx = M + last[0] * S, cy = M + last[1] * S; s += '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="' + (b[last[1] * N + last[0]] === 1 ? '#ff8a3d' : '#ff5a5a') + '"/>'; }
+  // 이긴 줄
+  if (G.win) { const a = G.win[0], z = G.win[G.win.length - 1]; s += '<line x1="' + (M + a[0] * S) + '" y1="' + (M + a[1] * S) + '" x2="' + (M + z[0] * S) + '" y2="' + (M + z[1] * S) + '" stroke="#ffc83d" stroke-width="10" stroke-linecap="round" opacity=".75"/>'; }
+  // 가장 잘한 수
+  if (G.best) { const cx = M + G.best[0] * S, cy = M + G.best[1] * S; s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R + 6) + '" fill="none" stroke="#2fbf71" stroke-width="5"/><text x="' + cx + '" y="' + (cy - R - 8) + '" text-anchor="middle" font-size="22">⭐</text>'; }
+  // 힌트·도움 (빛나는 칸)
+  if (G.hint) G.hint.forEach(([x, y]) => { s += '<circle class="pulse" cx="' + (M + x * S) + '" cy="' + (M + y * S) + '" r="' + (R + 2) + '" fill="#ffc83d"/>'; });
+  if (G.danger) G.danger.forEach(([x, y]) => { s += '<circle class="pulse" cx="' + (M + x * S) + '" cy="' + (M + y * S) + '" r="' + (R + 3) + '" fill="none" stroke="#ff3b3b" stroke-width="4"/>'; });
+  if (G.area) { const [x, y] = G.area; s += '<rect class="pulse" x="' + (M + (x - 1.5) * S) + '" y="' + (M + (y - 1.5) * S) + '" width="' + S * 3 + '" height="' + S * 3 + '" rx="14" fill="#ffc83d" opacity=".5"/>'; }
+  // 미리 보기 돌 (반투명)
+  const gh = G.pending || G.ghost;
+  if (gh) { const cx = M + gh[0] * S, cy = M + gh[1] * S, col = G.mode === 'pvp' ? G.turn : G.me; s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#g' + (col === 1 ? 'b' : 'w') + ')" opacity="' + (G.pending ? .75 : .5) + '"' + (G.pending ? ' class="pulse"' : '') + '/>'; }
+  if (G.bounce) { const [x, y, c] = G.bounce, cx = M + x * S, cy = M + y * S; s += '<g class="st-bounce"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#g' + (c === 1 ? 'b' : 'w') + ')"/></g>'; }
+  s += '</svg>';
+  return s;
+}
+function redraw() {
+  const bw = document.getElementById('bw'); if (!bw) return;
+  bw.innerHTML = drawBoard(); bindBoard(bw.querySelector('svg'));
+  G.newAt = null; G.bounce = null;
+}
+function setSay(t, cls) { G.say = t; G.sayCls = cls || ''; const b = document.getElementById('bub'); if (b) { b.textContent = t; b.className = 'bub ' + (cls || ''); } }
+function rerender() { const y = scrollY; render(); scrollTo(0, y); }
+
+/* --- 손가락으로 두기 ---
+ * 누르고 있는 동안: 반투명 돌 + 가로세로 안내줄이 따라다님 → 손을 떼면 둠
+ * '두 번 눌러 두기'가 켜진 아이: 손을 떼면 깜빡이는 돌만 생기고, [여기 둘래요]나 같은 곳을 한 번 더 눌러야 둠 */
+function bindBoard(svg) {
+  const pt = e => { const r = svg.getBoundingClientRect(), V = vb(); const vx = (e.clientX - r.left) / r.width * V, vy = (e.clientY - r.top) / r.height * V; const x = Math.round((vx - M) / S), y = Math.round((vy - M) / S); if (x < 0 || y < 0 || x >= G.N || y >= G.N) return null; if (Math.hypot(vx - (M + x * S), vy - (M + y * S)) > S * .72) return null; return [x, y]; };
+  let down = false;
+  svg.onpointerdown = e => { if (!myTurn()) return; down = true; try { svg.setPointerCapture(e.pointerId); } catch (x) { } const p = pt(e); setGhost(p); };
+  svg.onpointermove = e => { if (!down) return; const p = pt(e); if (!p || !G.ghost || p[0] !== G.ghost[0] || p[1] !== G.ghost[1]) setGhost(p); };
+  svg.onpointerup = e => { if (!down) return; down = false; const p = pt(e) || G.ghost; G.ghost = null; if (!p) { redraw(); return; } tapPoint(p); };
+  svg.onpointercancel = () => { down = false; G.ghost = null; redraw(); };
+}
+function setGhost(p) { if (p && G.g.b[p[1] * G.N + p[0]]) p = null; const changed = String(p) !== String(G.ghost); G.ghost = p; if (changed) { if (p) Sound.play('lift'); redraw(); } }
+function myTurn() { if (!G || G.over || G.busy) return false; if (G.mode === 'ai') return G.turn === G.me; return true; }
+function tapPoint(p) {
+  const k = kid(), [x, y] = p;
+  if (G.g.b[y * G.N + x]) { redraw(); return; }
+  if (k.set.confirm) {
+    if (G.pending && G.pending[0] === x && G.pending[1] === y) { G.pending = null; place(x, y); return; }
+    G.pending = p; rerender(); return;
+  }
+  place(x, y);
+}
+
+function place(x, y) {
+  G.pending = null; G.hint = null; G.danger = null; G.area = null;
+  if (G.mode === 'pz') return puzzleTap(x, y);
+  const c = G.mode === 'pvp' ? G.turn : G.me, rule = RULE();
+  if (!Omok.canPlay(G.g, x, y, c, rule)) {
+    const why = rule === 'renju' && c === 1 ? Omok.forbidden(G.g, x, y) : '';
+    G.bounce = [x, y, c]; Sound.play('no'); buzz(30);
+    setSay(why ? '여기는 금수야(' + why + '). 다른 곳에 둬 봐!' : '거기는 둘 수 없어', 'warn'); redraw(); return;
+  }
+  const before = Omok.clone(G.g);
+  G.g.b[y * G.N + x] = c; G.last = [x, y]; G.newAt = [x, y]; G.hist.push([x, y, c]);
+  Sound.play('stone'); buzz(12);
+  const j = Omok.judgeMove(before, x, y, c, rule);
+  if (G.mode === 'ai' || (G.mode === 'pvp')) G.moves.push({ x, y, c, s: j.s, t: j.t, n: G.hist.length });
+  const five = Omok.fiveLine(G.g, x, y, rule);
+  if (five) return endGame(c, five);
+  if (isFull()) return endGame(0);
+  if (j.s >= 50 && G.mode === 'ai') setSay(['좋은 수! ✨', '오, 잘 막았어!', '멋진 수야!'][j.s >= 80 ? 2 : j.s >= 70 ? 1 : 0], 'good');
+  if (G.mode === 'pvp') { G.turn = 3 - G.turn; afterTurnHelp(); rerender(); return; }
+  G.turn = 3 - G.me; G.busy = true; rerender();
+  aiTurn();
+}
+function isFull() { for (const v of G.g.b) if (!v) return false; return true; }
+async function aiTurn() {
+  const c = 3 - G.me, t0 = Date.now();
+  const tick = setInterval(() => Sound.play('think'), 650);
+  const m = await aiAsk({ N: G.N, b: Array.from(G.g.b), c, level: G.lv, rule: RULE(), seed: (Date.now() & 0x7fffffff) });
+  const wait = Math.max(0, 650 - (Date.now() - t0)); await new Promise(r => setTimeout(r, wait));
+  clearInterval(tick);
+  if (!G || G.mode !== 'ai' || SCR !== 'board') return;
+  if (!m) { endGame(0); return; }
+  G.g.b[m.y * G.N + m.x] = c; G.last = [m.x, m.y]; G.newAt = [m.x, m.y]; G.hist.push([m.x, m.y, c]);
+  Sound.play('stone2');
+  G.busy = false;
+  const five = Omok.fiveLine(G.g, m.x, m.y, RULE());
+  if (five) return endGame(c, five);
+  if (isFull()) return endGame(0);
+  G.turn = G.me;
+  const nm = CHARS[G.lv - 1].name.split(' ').pop();
+  if (!afterTurnHelp()) setSay(nm + ': ' + pickLine(m.why), '');
+  rerender();
+}
+function pickLine(why) {
+  const L = { win: ['이겼다!'], block: ['휴, 막았다!', '거긴 안 되지~'], open4: ['열린 넷이다!'], search: ['이렇게 둬 볼까?', '음, 여기!', '네 차례야'], best: ['여기가 좋겠다', '네 차례야'], shape: ['여기 둘래', '네 차례야'], oops: ['어? 여기 두면 되나?', '헤헤 여기!'], center: ['한가운데!'] };
+  const a = L[why] || L.shape; return a[Math.floor(Math.random() * a.length)];
+}
+/* 도움: 상대가 넷이면 경고(장군 같은 알림), 내가 이길 곳이 있으면 알려 줌 */
+function afterTurnHelp() {
+  const k = kid(), lvl = k.set.helper, rule = RULE();
+  const me = G.mode === 'pvp' ? G.turn : G.me, opp = 3 - me;
+  const danger = Omok.winPoints(G.g, opp, rule);
+  if (danger.length) { Sound.play('warn', 120); buzz([20, 40, 20]); setSay(danger.length > 1 ? '앗! 막을 곳이 두 군데야!' : '조심! 상대가 넷이야. 막아야 해!', 'warn'); if (lvl >= 2 || G.mode === 'pvp' && lvl >= 1) G.danger = danger; return true; }
+  if (lvl >= 1) { const mine = Omok.winPoints(G.g, me, rule).filter(p => Omok.canPlay(G.g, p[0], p[1], me, rule)); if (mine.length) { setSay('이길 수 있는 곳이 있어! 찾아 봐 👀', 'good'); return true; } }
+  if (rule === 'renju' && me === 1) G.forb = forbList(); else G.forb = null;
+  return false;
+}
+function forbList() { const out = []; for (let y = 0; y < G.N; y++) for (let x = 0; x < G.N; x++) if (!G.g.b[y * G.N + x] && Omok.forbidden(G.g, x, y)) out.push([x, y]); return out; }
+
+function endGame(winner, five) {
+  G.over = true; G.busy = false; G.win = five || null; G.forb = null; G.danger = null;
+  const k = kid(), om = k.omok;
+  // 가장 잘한 수 (내 수 중에서)
+  const mineCol = G.mode === 'ai' ? G.me : winner || 1;
+  // 마지막 '다섯 줄 완성'보다, 그 전에 잘 둔 수(막기·열린 넷·두 곳 노리기)를 먼저 칭찬
+  const good = G.moves.filter(m => m.c === mineCol && m.s > 0), pre = good.filter(m => m.s < 100);
+  const mine = (pre.length ? pre : good).sort((a, b) => b.s - a.s || b.n - a.n)[0];
+  G.best = mine ? [mine.x, mine.y] : null;
+  redraw();
+  let title, big, line = '', stars = 0, extra = '';
+  if (G.mode === 'ai') {
+    om.played++;
+    if (om.games.day !== today()) om.games = { day: today(), n: 0 };
+    const cname = CHARS[G.lv - 1].name;
+    if (winner === G.me) {
+      om.wins++; Sound.play('lvl'); confetti(); big = '🏆'; title = '이겼다!';
+      if (!om.beaten[G.lv]) { om.beaten[G.lv] = today(); stars += 3; extra = '<p class="say">🏅 ' + esc(cname) + ' 첫 승리 도장!' + (G.lv < 5 ? '<br>다음 친구 ' + CHARS[G.lv].face + ' 가 열렸어!' : '') + '</p>'; Sound.play('stamp', 700); }
+    } else if (winner) { Sound.play('end'); big = CHARS[G.lv - 1].face; title = '아쉽다! 한 판 더?'; }
+    else { Sound.play('end'); big = '🤝'; title = '비겼어!'; }
+    if (!G.hinted && om.games.n < GAMES_STAR_PER_DAY) { om.games.n++; stars += 1; line = '끝까지 둔 별'; }
+    else if (G.hinted) line = '힌트를 쓰면 끝까지 둔 별은 없어';
+  } else { Sound.play('end'); confetti(); big = winner === 1 ? '⚫' : winner === 2 ? '⚪' : '🤝'; title = winner ? (winner === 1 ? '흑' : '백') + ' 승리!' : '비겼어!'; }
+  save();
+  const praise = mine ? '<p class="say">⭐ 가장 잘한 수: ' + mine.n + '번째 수 · ' + esc(mine.t) + '</p>' : '';
+  setTimeout(() => {
+    const got = stars ? giveStars(stars) : 0;
+    modal('<div class="big">' + big + '</div><h2>' + title + '</h2>' + praise + extra + (got ? '<div class="starline">+' + got + ' ⭐</div>' : (line ? '<p class="muted">' + line + '</p>' : '')) +
+      (timeOver() ? '<p class="say">⏰ 오늘 게임 시간을 다 썼어. 내일 또 하자!</p>' : '') +
+      '<div class="grid g2" style="margin-top:12px"><button class="btn white" data-a="seeBoard">판 보기</button>' + (timeOver() ? '<button class="btn" data-a="go" data-v="map">섬 지도로</button>' : '<button class="btn green" data-a="again">한 판 더!</button>') + '</div>' +
+      '<button class="btn white wide" style="margin-top:10px" data-a="go" data-v="' + (G.mode === 'ai' ? 'chars' : 'omok') + '">' + (G.mode === 'ai' ? '다른 친구 고르기' : '오목 섬으로') + '</button>');
+  }, five ? 1100 : 400);
+}
+
+/* --- 퍼즐 --- */
+function puzzleTap(x, y) {
+  const pz = G.pz;
+  G.tries++;
+  if (Omok.checkAnswer(pz, x, y)) {
+    G.g.b[y * G.N + x] = 1; G.last = [x, y]; G.newAt = [x, y]; G.over = true;
+    Sound.play('stone'); const first = G.tries === 1 && !G.hintUsed; Sound.play(first ? 'first' : 'ok', 160);
+    const five = Omok.fiveLine(G.g, x, y, 'free'); if (five) G.win = five;
+    setSay(first ? '정답! 한 번에 맞혔어 ✨' : '정답! 잘했어 👍', 'good'); redraw();
+    setTimeout(() => puzzleDone(first), 900);
+  } else {
+    G.bounce = [x, y, 1]; Sound.play('no'); buzz(30);
+    const msg = G.pz.type === 'block4' || G.pz.type === 'block3' ? '거기 두면 백이 이길 수 있어. 다시!' : '거기는 아니야. 다시 해 볼까?';
+    if (G.tries >= 2) { G.area = pz.ans[0]; setSay(msg + ' 노란 칸 근처야!', 'warn'); }
+    else setSay(msg, 'warn');
+    redraw();
+  }
+}
+function puzzleDone(first) {
+  const k = kid(), om = k.omok;
+  if (G.kind === 'daily') {
+    const d = om.daily; d.done[G.idx] = true; d.first[G.idx] = first; save();
+    let got = giveStars(1); d.got = (d.got || 0) + got;
+    if (G.idx < 2) { toast('+' + (got || 0) + '⭐ 다음 문제!'); startPuzzle('daily', G.list, G.idx + 1); return; }
+    let msg = '';
+    if (d.first.every(Boolean) && !d.bonus) { d.bonus = true; const bb = giveStars(1); d.got += bb; if (om.pz < 5) { om.pz++; msg = '<p class="say">🎉 세 문제 모두 한 번에! 퍼즐 레벨 ' + om.pz + '로 올라갔어</p>'; Sound.play('lvl', 300); } }
+    save(); confetti(); Sound.play('end');
+    modal('<div class="big">🧩</div><h2>오늘의 퍼즐 끝!</h2>' + msg + '<div class="starline">오늘 퍼즐로 모은 별 ⭐ ' + (d.got || 0) + '</div>' + (d.first.every(Boolean) ? '' : '<p class="muted">세 문제를 모두 한 번에 맞히면 ⭐1 더, 퍼즐 레벨도 올라가</p>') + '<button class="btn green wide" data-a="go" data-v="omok">오목 섬으로</button>');
+  } else if (G.kind === 'lesson') {
+    if (G.idx < G.list.length - 1) { startPuzzle('lesson', G.list, G.idx + 1); G.lesson = SARG_LESSON; rerender(); return; }
+    const L = Omok.LESSONS[SARG_LESSON];
+    let got = 0; if (!om.lessons[L.id]) { om.lessons[L.id] = today(); got = giveStars(2); }
+    save(); Sound.play('badge'); confetti();
+    const next = Omok.LESSONS[SARG_LESSON + 1];
+    modal('<div class="big">' + L.icon + '</div><h2>' + L.title + ' 완료!</h2>' + (got ? '<div class="starline">+' + got + ' ⭐</div>' : '') + (next ? '<p class="say">다음: ' + next.icon + ' ' + next.title + '</p>' : '<p class="say">배우기를 다 끝냈어! 이제 컴퓨터랑 두어 봐 🤖</p>') +
+      '<div class="grid g2"><button class="btn white" data-a="go" data-v="lessons">목록</button>' + (next ? '<button class="btn green" data-a="lesson" data-v="' + (SARG_LESSON + 1) + '">다음 단계</button>' : '<button class="btn blue" data-a="go" data-v="chars">대국하러</button>') + '</div>');
+  } else {
+    om.practice++; save();
+    startPuzzle('practice', [Omok.genPuzzle(G.pz.type, (Date.now() & 0xffffff))], 0);
+  }
+}
+
+/* --- 시간 재기 (판 화면에 있는 동안만) --- */
+let ticker = null;
+function startTicker() { if (ticker) return; ticker = setInterval(() => { if (document.hidden || SCR !== 'board' || !kid()) return; addSec(5); save(); }, 5000); }
+function stopTicker() { if (ticker) clearInterval(ticker); ticker = null; }
+
+/* =====================================================================
+ * 6. 버튼이 하는 일
+ * ===================================================================== */
+const ACT = {
+  go: v => { if (v === 'board') return; if (SCR === 'board' && G && !G.over && G.hist && G.hist.length && G.mode !== 'pz') { askLeave(v); return; } G = SCR === 'board' ? null : G; closeModal(); go(v); },
+  pickKid: v => { DB.cur = v; save(); go('map'); },
+  pickFace: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.emo = v; render(); },
+  pickAge: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.age = v; render(); },
+  saveKid: (v, b) => { const n = ((document.getElementById('kname') || {}).value || '').trim(); if (!n) { shake(b); toast('이름을 써 줘!'); return; } newKid(n.slice(0, 6), SARG.emo, SARG.age); Sound.play('badge'); go('map'); },
+  locked: (v, b) => { shake(b); toast(v === 'chess' || v === 'janggi' || v === 'baduk' ? '이 섬은 곧 열려요! 오목부터 해 보자 ⚫' : '아직 잠겨 있어. 앞 단계를 먼저 해 봐!'); },
+  lesson: v => { closeModal(); const i = +v; SARG_LESSON = i; const L = Omok.LESSONS[i];
+    modal('<div class="big">' + L.icon + '</div><h2>' + (i + 1) + '단계 · ' + L.title + '</h2>' + L.intro.map(t => '<p class="say">🦉 ' + esc(t) + '</p>').join('') + '<button class="btn green wide" data-a="lessonGo">해 볼래!</button>'); },
+  lessonGo: () => { closeModal(); const L = Omok.LESSONS[SARG_LESSON]; const list = L.items.map((_, k) => Omok.lessonPuzzle(SARG_LESSON, k)).filter(Boolean); startPuzzle('lesson', list, 0); G.lesson = SARG_LESSON; rerender(); },
+  daily: () => { const k = kid(), om = k.omok;
+    if (!om.daily || om.daily.day !== today()) { om.daily = { day: today(), done: [false, false, false], first: [false, false, false], bonus: false }; save(); }
+    const idx = om.daily.done.indexOf(false); if (idx < 0) { toast('오늘 퍼즐은 다 풀었어! 내일 새 문제가 나와 🌙'); return; }
+    if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; }
+    const list = Omok.dailySet(today(), k.id, om.pz); startPuzzle('daily', list, idx); },
+  practiceGo: v => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startPuzzle('practice', [Omok.genPuzzle(v, (Date.now() & 0xffffff))], 0); },
+  vsai: v => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startGame('ai', +v); },
+  pvp: () => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startGame('pvp'); },
+  again: () => { closeModal(); startGame(G.mode, G.lv); },
+  seeBoard: () => { closeModal(); rerender(); },
+  confirmPend: () => { if (G && G.pending) { const [x, y] = G.pending; G.pending = null; place(x, y); } },
+  cancelPend: () => { if (G) { G.pending = null; rerender(); } },
+  undo: (v, b) => {
+    if (!G || G.over || G.busy || G.undo <= 0 || !G.hist.length) { shake(b); return; }
+    const n = G.mode === 'ai' ? (G.hist.length >= 2 ? 2 : 1) : 1;
+    for (let i = 0; i < n; i++) { const [x, y] = G.hist.pop(); G.g.b[y * G.N + x] = 0; G.moves.pop(); }
+    if (G.mode === 'pvp') G.turn = 3 - G.turn; else G.turn = G.me;
+    const l = G.hist[G.hist.length - 1]; G.last = l ? [l[0], l[1]] : null;
+    G.undo--; G.danger = null; G.hint = null; Sound.play('lift'); setSay('한 수 물렀어. 무르기 ' + G.undo + '번 남았어'); afterTurnHelp(); rerender();
+  },
+  hint: async (v, b) => {
+    if (!G || G.over || G.busy || !myTurn()) { shake(b); return; }
+    const c = G.mode === 'pvp' ? G.turn : G.me;
+    G.busy = true; setSay('힌트 찾는 중… 💡');
+    const m = await aiAsk({ N: G.N, b: Array.from(G.g.b), c, level: 4, rule: RULE(), seed: 7 });
+    G.busy = false; if (!m) return;
+    G.hint = [[m.x, m.y]]; if (G.mode === 'ai') G.hinted = true; Sound.play('hint');
+    setSay(G.mode === 'ai' ? '노란 곳이 좋아 보여! (힌트를 쓰면 끝까지 둔 별은 없어)' : '노란 곳이 좋아 보여!', 'good'); rerender();
+  },
+  pzHint: () => { if (!G || G.over) return; G.hintUsed = true; G.area = G.pz.ans[0]; Sound.play('hint'); setSay('노란 칸 안에 정답이 있어!', 'good'); redraw(); },
+  pzRetry: () => { if (!G) return; startPuzzle(G.kind, G.list, G.idx); if (G.kind === 'lesson') { G.lesson = SARG_LESSON; rerender(); } },
+  sound: () => { Sound.set(!Sound.on()); if (Sound.on()) Sound.play('tap'); rerender(); },
+  leave: () => { if (G && !G.over && G.mode !== 'pz' && G.hist.length) { askLeave(G.mode === 'ai' ? 'chars' : 'omok'); return; } const back = G && G.mode === 'pz' ? (G.kind === 'lesson' ? 'lessons' : G.kind === 'practice' ? 'practice' : 'omok') : G && G.mode === 'ai' ? 'chars' : 'omok'; G = null; go(back); },
+  leaveYes: v => { closeModal(); G = null; go(v); },
+  closeModal: () => closeModal(),
+  adultTap: (v, b) => { if (!document.getElementById('ov')) toast('어른 메뉴는 ⚙️를 길게 눌러 주세요'); },
+  pinOk: () => { const i = document.getElementById('pin'); const p = (i && i.value || '').replace(/\D/g, ''); if (p.length !== 4) { shake(i); return; }
+    if (!DB.adult.pin) { DB.adult.pin = p; save(); closeModal(); go('adult'); return; }
+    if (p === DB.adult.pin) { closeModal(); go('adult'); } else { shake(i); i.value = ''; Sound.play('no'); } },
+  pinChange: () => { DB.adult.pin = ''; save(); askPin(); },
+  setAdult: v => { const [key, val] = v.split(':'); DB.adult[key] = val === 'true' ? true : val === 'false' ? false : +val; save(); render(); },
+  kidSet: v => { const [id, key] = v.split(':'); const k = DB.kids.find(q => q.id === id); if (!k) return; if (key === 'helper') k.set.helper = (k.set.helper + 1) % 3; else k.set[key] = !k.set[key]; save(); render(); },
+  kidDel: v => { const k = DB.kids.find(q => q.id === v); if (!k) return; modal('<div class="big">🗑️</div><h2>' + esc(k.name) + ' 기록 지우기</h2><p class="say">별과 기록이 모두 지워져요. 되돌릴 수 없어요.</p><div class="grid g2"><button class="btn white" data-a="closeModal">그만두기</button><button class="btn pink" data-a="kidDelYes" data-v="' + v + '">지우기</button></div>'); },
+  kidDelYes: v => { DB.kids = DB.kids.filter(q => q.id !== v); delete DB.time[v]; if (DB.cur === v) DB.cur = null; save(); closeModal(); render(); }
+};
+function askLeave(dest) { modal('<div class="big">🚪</div><h2>그만 둘까?</h2><p class="say">지금 판은 저장되지 않아.</p><div class="grid g2"><button class="btn white" data-a="closeModal">계속 두기</button><button class="btn pink" data-a="leaveYes" data-v="' + dest + '">나가기</button></div>'); }
+// 앱서랍 버튼: 두는 중이면 나가기 전에 물어봄
+window.appDrawerShouldConfirm = () => !!(G && SCR === 'board' && !G.over && G.mode !== 'pz' && G.hist && G.hist.length);
+
+/* 화면 처음 열기 */
+function boot() { if (DB.cur && kid()) go('map'); else go('kids'); }
+if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.0'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+</script>
+<!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->
+<script src="https://knsupolo.github.io/app-drawer/drawer-button.js" data-offset="96" defer></script>
+</body>
+</html>
