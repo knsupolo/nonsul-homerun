@@ -5,7 +5,7 @@
  * - v1.4: 빠른 시작 (common/fast-kit.js) — 저장된 첫 화면·아이 데이터로 먼저 그리고 뒤에서 새로 받기, 서버 미리 깨우기
  * - v1.3: 📚 단어 창고(eBankList·eBankStart), 첫 화면 아이 카드 기록(eHomeCards)
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 목소리 / 흐름(잠금·아이·부모) / 공부 세션 / 쓰기 / ACTIONS / EVENTS / 시작
- * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs + Eng.gs). 가족 비밀번호·아이 숫자·⭐는 세 앱이 같이 씀
+ * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs + Eng.gs). 앱 여는 비밀번호·아이 숫자·⭐는 세 앱이 같이 씀
  * - 코인·저금 단계는 서버가 계산. 화면은 문제를 내고 결과(정답/힌트 정답/틀림/모름/패스)만 모아서 보냄
  */
 
@@ -548,7 +548,7 @@ const ACTIONS = {
     if (!window.ParentKit || !ParentKit.changePassword) return toast('비밀번호 창을 불러오지 못했어요. 새로고침해 주세요');
     ParentKit.changePassword({ api,
       onParentChanged: m => toast(m ? `🔑 ${m.name} 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요` : '🔑 부모 비밀번호를 바꿨어요'),
-      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; STATE.role = ''; showLock('🔑 가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
+      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; STATE.role = ''; showLock('🔑 앱 여는 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
       onError: err => handleError(err) });
   },
   'kit-guide': () => window.FamilyKit ? FamilyKit.guide(STATE.role === 'parent' ? parentGuide() : kidGuide()) : toast('가이드를 불러오지 못했어요'),

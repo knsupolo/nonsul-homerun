@@ -460,7 +460,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .rvc{font-family:var(--fh),sans-serif;font-size:16px;color:var(--firec)}
 .mastl{font-family:var(--fh),sans-serif;font-size:22px;color:var(--lv);margin:4px 0;animation:pop .5s ease-out}
 /* =====================================================================
-   별정원 공부방 — 들어가는 문(가족 비밀번호 → 아이 고르기 → 숫자 4개)과 우리집 별·상점
+   별정원 공부방 — 들어가는 문(앱 여는 비밀번호 → 아이 고르기 → 숫자 4개)과 우리집 별·상점
    ===================================================================== */
 .door{max-width:620px;margin:0 auto}
 .door .hero{margin-bottom:14px}
@@ -2874,7 +2874,7 @@ function doImport(){
 
 /* =====================================================================
    9) 들어가는 문 — 가족앱 서버(논술홈런·챙김이·영단어 저금통과 같은 서버)로 잠가요.
-      · 가족 비밀번호(기기에 기억할 수 있음) → 아이 고르기 → 아이 숫자 4개(입장권 12시간, 기기에 저장 안 함)
+      · 앱 여는 비밀번호(기기에 기억할 수 있음) → 아이 고르기 → 아이 숫자 4개(입장권 12시간, 기기에 저장 안 함)
       · 아이 이름·학년은 서버 프로필에서 받아요. 이 파일(공개 코드)에는 아이 이름을 넣지 않아요.
       · 우리집 별(가족 ⭐)과 상점·쿠폰·적금은 세 앱이 같이 쓰는 공용 상점(common/shop-kit.js)을 그대로 열어요.
       · 서버는 바꾸지 않아요. 지금 있는 서버 기능(login·profiles·enterProfile·fShop…)만 불러요.
@@ -2972,8 +2972,8 @@ function doorView(){
   const top=`<header class="hero">${heroSVG()}<div class="tt"><h1>별정원 공부방<small class="nmx">(국영수+@)</small></h1><p>국어 · 수학 · 영어 · 논술 · 영단어, 풀면 풀수록 별이 반짝!</p></div></header>`;
   const err=GATE.err?`<p class="err" role="alert">${esc(GATE.err)}</p>`:'';
   if(GATE.view==='loading')return `<div class="door">${top}<p class="tip">여는 중…</p></div>`;
-  if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>우리 가족 비밀번호</h2>
-    <form id="lockf"><label for="fpw">논술홈런·챙김이·영단어 저금통과 같은 가족 비밀번호예요.</label>
+  if(GATE.view==='lock')return `<div class="door">${top}<section class="card"><h2>앱 여는 비밀번호</h2>
+    <form id="lockf"><label for="fpw">논술홈런·챙김이·영단어 저금통과 같은 앱 여는 비밀번호예요.</label>
     <input type="password" id="fpw" autocomplete="current-password" required>
     <label class="chk"><input type="checkbox" id="keep" checked> 이 기기에서 기억하기</label>
     ${err}<button class="main wide" type="submit">들어가기</button></form></section>
@@ -3058,7 +3058,7 @@ function doClaim(key){const o=oldDB()[key];if(!o)return false;
       · 아이 기록 지우기: 이 기기의 공부방 기록(레벨·코인·꾸미기·달력)과 서버의 정원 백업만 지워요.
         우리집 별(⭐)·논술·영단어 기록은 그대로예요. 두 번 눌러야 지워져요.
       · 아이 숫자 4개 바꾸기: 부모가 새 숫자를 두 번 넣으면 바로 바뀌어요.
-      · 가족 비밀번호·부모 비밀번호 바꾸기: 세 앱과 같은 비밀번호예요 (서버 기능 changePassword 그대로).
+      · 앱 여는 비밀번호·부모 비밀번호 바꾸기: 세 앱과 같은 비밀번호예요 (서버 기능 changePassword 그대로).
       · 서버는 바꾸지 않아요. 지금 있는 기능(enterParent·wResetPin·enterProfile·changePassword)만 불러요.
    ===================================================================== */
 const PAR={tok:'',who:'',pick:'',err:'',busy:false,wipeAsk:'',pinFor:'',msg:{}};
@@ -3093,11 +3093,11 @@ function parCards(){
   const pw=w=>`<div class="parpw"><input type="password" id="${w}c" autocomplete="current-password" aria-label="지금 비밀번호" placeholder="지금 비밀번호">
     <input type="password" id="${w}n" autocomplete="new-password" aria-label="새 비밀번호" placeholder="새 비밀번호 (6자 이상)">
     <input type="password" id="${w}a" autocomplete="new-password" aria-label="새 비밀번호 한 번 더" placeholder="새 비밀번호 한 번 더">
-    <button class="main" data-act="parpw" data-v="${w}">${w==='family'?'가족 비밀번호 바꾸기':'내 부모 비밀번호 바꾸기'}</button></div>${pmsg(w)}`;
+    <button class="main" data-act="parpw" data-v="${w}">${w==='family'?'앱 여는 비밀번호 바꾸기':'내 부모 비밀번호 바꾸기'}</button></div>${pmsg(w)}`;
   return `<section class="card"><h3>🧹 아이 기록 지우기</h3><p>이 기기의 공부방 기록(레벨·씨앗 코인·꾸미기·달력·배지)과 서버의 정원 백업을 지워요. 우리집 별(⭐)·상점·논술·영단어 기록은 그대로 남아요. 다른 기기에 남은 기록은 그 기기에서 따로 지워야 해요.</p>${kids}${pmsg('wipe')}</section>
   <section class="card"><h3>🔢 아이 숫자 4개 바꾸기</h3><p>새 숫자를 두 번 넣으면 바로 바뀌어요. 세 앱에서도 이 숫자로 들어가요.</p>${pins}${pmsg('pin')}</section>
-  <section class="card"><h3>🔑 가족 비밀번호 바꾸기</h3><p>처음 들어올 때 넣는 비밀번호예요. 바꾸면 이 기기와 다른 기기, 세 앱 모두 새 비밀번호로 다시 들어와야 해요.</p>${pw('family')}</section>
-  <section class="card"><h3>🛡️ 부모 비밀번호 바꾸기</h3><p>지금 들어온 ${esc(((GATE.parents||[]).find(p=>p.id===PAR.who)||{}).name||'부모')}의 비밀번호를 바꿔요. 가족 비밀번호와 달라야 해요.</p>${pw('parent')}</section>`;
+  <section class="card"><h3>🔑 앱 여는 비밀번호 바꾸기</h3><p>처음 들어올 때 넣는 비밀번호예요. 바꾸면 이 기기와 다른 기기, 세 앱 모두 새 비밀번호로 다시 들어와야 해요.</p>${pw('family')}</section>
+  <section class="card"><h3>🛡️ 부모 비밀번호 바꾸기</h3><p>지금 들어온 ${esc(((GATE.parents||[]).find(p=>p.id===PAR.who)||{}).name||'부모')}의 비밀번호를 바꿔요. 앱 여는 비밀번호와 달라야 해요.</p>${pw('parent')}</section>`;
 }
 function adminView(){
   if(!PAR.tok)return parGateView();
@@ -3129,7 +3129,7 @@ const PAR_ACT={
     PAR.busy=true;PAR.msg[w]='';render();
     parApi('changePassword',{which:w,currentPassword:c,newPassword:n}).then(d=>{PAR.busy=false;
       if(d&&d.relogin){[TOKEN_KEY].concat(SHARED_KEYS).forEach(k=>ls.del(k));PAR.tok='';GATE.fam='';GATE.kid='';S={scr:'home'};GATE.view='lock';
-        GATE.err='가족 비밀번호를 바꿨어요. 새 비밀번호로 들어와 주세요. 다른 기기와 세 앱도 다시 들어와야 해요.';render();return}
+        GATE.err='앱 여는 비밀번호를 바꿨어요. 새 비밀번호로 들어와 주세요. 다른 기기와 세 앱도 다시 들어와야 해요.';render();return}
       PAR.msg[w]='부모 비밀번호를 바꿨어요. 세 앱 부모 모드에서도 새 비밀번호를 써요.';render()})
     .catch(e=>{PAR.busy=false;parErr(e,w)})}
 };
@@ -4135,7 +4135,7 @@ const Utilities = {
 
 /**
  * 논술홈런 서버 (Google Apps Script) — 가족 공용 서버 v1.8 (⚡ 빠르게: 스프레드시트 한 번만 열기, 저장하면서 새 화면 데이터 같이 받기) · v1.7 (👨👩 부모 계정 엄마·아빠, 누가 했는지 기록, 설정 처음 값)
- * - 챙김이와 "같은 집"을 쓰기 위한 서버. 가족 비밀번호·프로필·포인트·뱃지는 공용,
+ * - 챙김이와 "같은 집"을 쓰기 위한 서버. 앱 여는 비밀번호·프로필·포인트·뱃지는 공용,
  *   논술홈런 전용 시트는 이름 앞에 W_ 를 붙임. 챙김이는 나중에 이 스크립트에 시트·action을 더한다.
  *
  * ▶ 설치 순서 (자세한 그림 안내는 논술홈런_설치안내.md)
@@ -4143,10 +4143,10 @@ const Utilities = {
  *   2) 이 코드를 Code.gs에 붙여 넣고 저장 → 함수 선택에서 setup 실행 → 권한 허용.
  *   3) 스크립트 속성에 GEMINI_API_KEY, GEMINI_MODEL을 넣는다. (없어도 앱은 기본 코치로 동작)
  *   4) [배포 → 새 배포 → 웹 앱] 실행: 나 / 액세스: 모든 사용자 → 배포.
- *   5) 웹앱 주소를 app.js의 CONFIG.GAS_URL에 넣고, 앱을 열어 가족 비밀번호·부모 비밀번호를 만든다.
+ *   5) 웹앱 주소를 app.js의 CONFIG.GAS_URL에 넣고, 앱을 열어 앱 여는 비밀번호·부모 비밀번호를 만든다.
  *
  * ▶ 입장권(세션) 3종류
- *   family : 가족 비밀번호로 받음. 프로필 목록만 볼 수 있음 (기기에 기억)
+ *   family : 앱 여는 비밀번호로 받음. 프로필 목록만 볼 수 있음 (기기에 기억)
  *   child  : 아이 숫자 비밀번호(PIN)로 받음. 자기 글만 보고 쓸 수 있음 (12시간)
  *   parent : 부모 비밀번호로 받음. 모든 아이 글·쿠폰·단계 관리 (2시간)
  *            v1.7: 부모 계정 2개(아빠·엄마). 입장권에 누가 들어왔는지(dad/mom) 저장 →
@@ -4281,7 +4281,7 @@ const REWARD_SETS = {
 };
 
 /** ===== 잠금 설정 ===== */
-const MIN_PASSWORD = 6, MAX_FAILS = 5, LOCK_MINUTES = 10, HASH_ROUNDS = 1000, MAX_SESSIONS = 40;
+const MIN_PASSWORD = 6, MAX_FAILS = 5, LOCK_MINUTES = 10, HASH_ROUNDS = 1000, MAX_SESSIONS = 60;   // 12-30 잠금 화면 앱들도 같은 입장권을 써서 40 → 60
 const SESSION_HOURS = { family: 24 * 30, child: 12, parent: 2 };
 
 /** ===== 요청 목록: [실행 함수, 필요한 입장권 종류] ===== */
@@ -4352,6 +4352,7 @@ function doPost(e) {
     let req;
     try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
     catch (err) { return json_({ ok: false, error: '요청 형식이 올바르지 않아요.' }); }
+    if (typeof setLockApp_ === 'function') setLockApp_(req.app);   // 12-30 앱 여는 비밀번호 하나로: 잠금 화면 앱 이름 (LockApps.gs)
     const route = ROUTES[String(req.action || '')];
     if (!route) return json_({ ok: false, error: '알 수 없는 요청이에요: ' + req.action });
     let session = null;
@@ -4529,9 +4530,9 @@ function updateRow_(name, id, patch) {
 
 /** ===== 비밀번호·입장권 ===== */
 function setupPasswords_(familyPw, parentPw) {
-  if (getProp_('PASSWORD_HASH')) throw new Error('비밀번호가 이미 있어요. 가족 비밀번호를 입력해 주세요.');
+  if (getProp_('PASSWORD_HASH')) throw new Error('비밀번호가 이미 있어요. 앱 여는 비밀번호를 입력해 주세요.');
   checkRule_(familyPw); checkRule_(parentPw);
-  if (familyPw === parentPw) throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요. (아이들이 부모 모드에 못 들어가게)');
+  if (familyPw === parentPw) throw new Error('앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요. (아이들이 부모 모드에 못 들어가게)');
   savePw_('PASSWORD', familyPw); savePw_('PARENT', parentPw);
   return { token: createSession_('family', '') };
 }
@@ -4539,7 +4540,7 @@ function login_(pw) {
   if (!getProp_('PASSWORD_HASH')) throw new Error('아직 비밀번호가 없어요. 먼저 만들어 주세요.');
   return withLock_(() => {
     guardFails_();
-    if (!checkPw_('PASSWORD', pw)) failOnce_('가족 비밀번호가 맞지 않아요.');
+    if (!checkPw_('PASSWORD', pw)) failOnce_('앱 여는 비밀번호가 맞지 않아요.');
     setProp_('FAIL_COUNT', '0');
     return { token: createSession_('family', '') };
   });
@@ -4634,9 +4635,9 @@ function changePassword_(which, cur, next) {
   if (!curOk) throw new Error('지금 비밀번호가 맞지 않아요.');
   checkRule_(next);
   if (isParent ? checkPw_('PASSWORD', next) : (checkPw_('PARENT', next) || parents_().some(x => hasOwnPw_(x.id) && checkPw_(pwKey_(x.id), next))))
-    throw new Error('가족 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
+    throw new Error('앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
   savePw_(key, next);
-  if (key === 'PASSWORD') setProp_('SESSIONS', '{}'); // 가족 비밀번호를 바꾸면 모든 기기 다시 로그인
+  if (key === 'PASSWORD') setProp_('SESSIONS', '{}'); // 앱 여는 비밀번호를 바꾸면 모든 기기 다시 로그인
   return { done: true, relogin: key === 'PASSWORD' };
 }
 function guardFails_() {
@@ -7111,7 +7112,7 @@ return {
    · 저절로 저장: 나가기·자동 나가기·앱 닫을 때·5분마다 + 아이 화면 💾 버튼
    · 아이 숫자 4개: 이 기기에서 한 번 서버 확인을 통과하면, 다음부터는 이 기기가 바로 확인 (숫자는 섞은 값만 저장)
    · 두 기기에서 정원이 둘 다 바뀌면: 경험치가 더 많은 쪽을 쓰고 꾸미기(가진 물건)는 합쳐요
-   · 논술 코치·단어 창고 담기·어른 메뉴·가족 비밀번호는 지금처럼 바로 서버로 가요
+   · 논술 코치·단어 창고 담기·어른 메뉴·앱 여는 비밀번호는 지금처럼 바로 서버로 가요
    ===================================================================== */
 const HKEY={out:'starHome.out1',dev:'starHome.dev',pin:'starHome.pin:',last:'starHome.last:'};
 const H_LOCAL=new Set(['eBoot','fShop','sCap','sLoad']);   // 이 기기에서 읽기
@@ -7148,7 +7149,7 @@ function hLogin(pid,pin){
       if(e&&e.code==='AUTH')hFamLock();return null})
     .finally(()=>{delete HS.tokP[pid]});
   HS.tokP[pid]=p;return p}
-// 12/29: 다른 기기에서 가족 비밀번호를 바꾸면 이 기기의 가족 입장권도 끝나요. 그때는 아이 화면이 아니라 가족 비밀번호 화면으로.
+// 12/29: 다른 기기에서 앱 여는 비밀번호를 바꾸면 이 기기의 가족 입장권도 끝나요. 그때는 아이 화면이 아니라 앱 여는 비밀번호 화면으로.
 // 못 보낸 기록(저장 목록)은 지우지 않아요. 새 비밀번호로 들어와 아이가 다시 들어가면 그때 보내요.
 function hFamLock(){
   if(GATE.view==='lock'&&!GATE.fam)return;
@@ -7156,7 +7157,7 @@ function hFamLock(){
   HS.tok={};HS.tokP={};
   if(typeof closeIsland==='function')closeIsland(true);
   GATE.fam='';GATE.kid='';GATE.pid='';GATE.pin=null;GATE.view='lock';S={scr:'home'};
-  GATE.err='가족 비밀번호가 바뀌었어요. 새 비밀번호로 들어와 주세요.'+(hOut().some(o=>o.action!=='sSave')?' 저장 못 한 기록은 이 기기에 그대로 있어요.':'');
+  GATE.err='앱 여는 비밀번호가 바뀌었어요. 새 비밀번호로 들어와 주세요.'+(hOut().some(o=>o.action!=='sSave')?' 저장 못 한 기록은 이 기기에 그대로 있어요.':'');
   render()}
 async function hTok(pid){if(HS.tok[pid])return HS.tok[pid];
   if(!HS.tokP[pid]&&HS.cred[pid])hLogin(pid,HS.cred[pid]);

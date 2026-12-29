@@ -36,7 +36,7 @@ function checkIcons(checks) {
   return ks.map(k => checks[k] ? '✅' : '⬜').join('');
 }
 
-/** ===== 잠금 화면 (가족 비밀번호) ===== */
+/** ===== 잠금 화면 (앱 여는 비밀번호) ===== */
 function renderLock(mode, msg = '') {
   const setup = mode === 'setup'; const min = CONFIG.DEMO ? 4 : 6;
   return `<div class="lock">
@@ -46,13 +46,13 @@ function renderLock(mode, msg = '') {
       <p class="sub">매일 한 타석, 꾸준히 치면 홈런까지</p>
       <form id="lockForm" class="stack-form" autocomplete="off">
         ${setup ? `<p class="sub small">처음이에요! 비밀번호 두 개를 만들어 주세요. 서버에는 알아볼 수 없게 바꾼 값만 저장돼요.</p>
-        <label class="lbl" for="pw1">① 가족 비밀번호 (${min}자 이상) · 아이들도 알아요</label>
+        <label class="lbl" for="pw1">① 앱 여는 비밀번호 (${min}자 이상) · 아이들도 알아요</label>
         <input id="pw1" class="input" type="password" required minlength="${min}" autocomplete="new-password">
         <input id="pw2" class="input" type="password" required minlength="${min}" placeholder="한 번 더" autocomplete="new-password">
         <label class="lbl" for="pp1">② 부모 비밀번호 (${min}자 이상) · 부모님만</label>
         <input id="pp1" class="input" type="password" required minlength="${min}" autocomplete="new-password">
         <input id="pp2" class="input" type="password" required minlength="${min}" placeholder="한 번 더" autocomplete="new-password">`
-        : `<label class="lbl" for="pw1">가족 비밀번호</label><input id="pw1" class="input" type="password" required autocomplete="current-password">`}
+        : `<label class="lbl" for="pw1">앱 여는 비밀번호</label><input id="pw1" class="input" type="password" required autocomplete="current-password">`}
         <label class="row-check"><input id="remember" type="checkbox" checked> 이 기기 기억하기 <span class="sub small">(남의 기기는 해제)</span></label>
         <p class="err" role="alert">${esc(msg)}</p>
         <button class="btn btn-main wide" type="submit">${setup ? '비밀번호 만들고 시작' : '들어가기'}</button>
@@ -669,7 +669,7 @@ function renderParent() {
     <section class="card"><h3>🔊 소리</h3><p class="sub small">버튼 "톡"·코치 도착 "띠링"·완료 "안타! 쾅"·뱃지 "띠리링" 같은 효과음이에요. 이 기기에서 세 앱(챙김이·영단어 저금통)이 같이 켜지고 꺼져요.</p>
       ${window.SoundKit ? SoundKit.toggleHtml('btn btn-ghost') : '<p class="sub small">소리 부품을 불러오지 못했어요. 새로고침해 주세요.</p>'}</section>
     <section class="card"><h3>🔑 비밀번호 바꾸기</h3>
-      <form id="pwForm" class="stack-form"><select id="pwWhich" class="input"><option value="parent">${me ? `내 비밀번호 (${esc(me.emoji)} ${esc(me.name)})` : '부모 비밀번호'}</option><option value="family">가족 비밀번호 (모든 기기 다시 로그인)</option></select>
+      <form id="pwForm" class="stack-form"><select id="pwWhich" class="input"><option value="parent">${me ? `내 비밀번호 (${esc(me.emoji)} ${esc(me.name)})` : '부모 비밀번호'}</option><option value="family">앱 여는 비밀번호 (모든 기기 다시 로그인)</option></select>
         ${me && !me.ownPw && !CONFIG.DEMO ? `<p class="sub small">${esc(me.name)} 전용 비밀번호가 아직 없어요. "지금 비밀번호"에 원래 부모 비밀번호를 넣고 새로 만들면 그때부터 ${esc(me.name)} 것만 따로 써요.</p>` : ''}
         <input id="cpw" class="input" type="password" required placeholder="지금 비밀번호" autocomplete="current-password">
         <input id="npw1" class="input" type="password" required placeholder="새 비밀번호" autocomplete="new-password">

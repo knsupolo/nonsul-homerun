@@ -67,8 +67,8 @@ function renderLock(msg = '') {
     <div class="text-5xl mb-2">🌱</div><h1 class="display text-3xl">처음이에요!</h1>
     <p class="sub text-sm mt-1 mb-4">비밀번호 두 개를 만들어요 (6자 이상)</p>
     <form data-form="setup" class="flex flex-col gap-3 text-left" novalidate>
-      <label class="text-sm font-bold">가족 비밀번호 <span class="sub">(아이들도 아는 현관 비밀번호)</span><input id="pw1" type="password" class="input mt-1" autocomplete="new-password"></label>
-      <input id="pw2" type="password" class="input" placeholder="가족 비밀번호 한 번 더" autocomplete="new-password">
+      <label class="text-sm font-bold">앱 여는 비밀번호 <span class="sub">(아이들도 아는 현관 비밀번호)</span><input id="pw1" type="password" class="input mt-1" autocomplete="new-password"></label>
+      <input id="pw2" type="password" class="input" placeholder="앱 여는 비밀번호 한 번 더" autocomplete="new-password">
       <label class="text-sm font-bold mt-2">부모 비밀번호 <span class="sub">(엄마·아빠만)</span><input id="pp1" type="password" class="input mt-1" autocomplete="new-password"></label>
       <input id="pp2" type="password" class="input" placeholder="부모 비밀번호 한 번 더" autocomplete="new-password">
       <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)" role="alert">${esc(msg)}</p>
@@ -81,14 +81,14 @@ function renderLock(msg = '') {
       <h1 class="display text-4xl">챙김이</h1>
       <p class="sub text-sm mt-1 mb-5">오늘 할 일을 같이 챙겨 주는 우리집 비서</p>
       <form data-form="lock" class="flex flex-col gap-3" novalidate>
-        <input id="familyPw" type="password" class="input" placeholder="가족 비밀번호" autocomplete="current-password">
+        <input id="familyPw" type="password" class="input" placeholder="앱 여는 비밀번호" autocomplete="current-password">
         <label class="flex items-center gap-2 text-sm min-h-[44px] sub justify-center">
           <input id="rememberMe" type="checkbox" class="w-5 h-5" checked> 이 기기 기억하기
         </label>
         <p class="text-sm min-h-[1.25rem]" style="color:var(--warn)" role="alert">${esc(msg)}</p>
         <button class="btn btn-main w-full" type="submit">열기</button>
       </form>
-      <p class="text-xs sub mt-4">논술홈런과 같은 가족 비밀번호예요</p>
+      <p class="text-xs sub mt-4">논술홈런과 같은 앱 여는 비밀번호예요</p>
     </div>
   </div>`;
 }
@@ -624,7 +624,7 @@ function pageSetup() {
             <ul class="mt-1 flex flex-col gap-1">${NOTIFY_RULES.parent.map(r => `<li class="flex gap-2"><span>${r[0]}</span><span class="flex-1">${r[1]}</span></li>`).join('')}</ul></div>
           <button class="btn btn-soft w-full mt-3" data-act="notify-test">📲 알림 시험 보내기 (거실·부모 둘 다)</button>
         </div>
-        <div class="card p-4"><b>🔑 비밀번호 바꾸기</b><p class="sub text-sm">가족 비밀번호·내 부모 비밀번호를 바꿔요. 세 앱(챙김이·논술홈런·영단어 저금통)이 같이 바뀌어요</p>
+        <div class="card p-4"><b>🔑 비밀번호 바꾸기</b><p class="sub text-sm">앱 여는 비밀번호·내 부모 비밀번호를 바꿔요. 세 앱(챙김이·논술홈런·영단어 저금통)이 같이 바뀌어요</p>
           <button class="btn btn-soft w-full mt-2" data-act="pw-change">🔑 비밀번호 바꾸기</button></div>
         <div class="card p-4"><b>🔊 소리</b><p class="sub text-sm">버튼 "톡"·완료 "딩동"·다 했을 때 "빠밤!" 같은 효과음이에요. 이 기기에서 세 앱이 같이 켜지고 꺼져요</p>
           ${window.SoundKit ? SoundKit.toggleHtml('btn btn-ghost w-full mt-2') : '<p class="sub text-xs mt-2">소리 부품을 불러오지 못했어요. 새로고침해 주세요</p>'}</div>

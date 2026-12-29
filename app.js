@@ -172,7 +172,7 @@ function onLockSubmit(e) {
   const v = id => vals[id];
   const remember = document.getElementById('remember').checked;
   const setup = STATE.lockMode === 'setup';
-  if (setup && v('pw1') !== v('pw2')) { STATE.lockMsg = '가족 비밀번호 두 개가 서로 달라요.'; return render(); }
+  if (setup && v('pw1') !== v('pw2')) { STATE.lockMsg = '앱 여는 비밀번호 두 개가 서로 달라요.'; return render(); }
   if (setup && v('pp1') !== v('pp2')) { STATE.lockMsg = '부모 비밀번호 두 개가 서로 달라요.'; return render(); }
   run('확인 중…', async () => {
     try {
@@ -643,7 +643,7 @@ document.addEventListener('submit', e => {
     const body = { which: val('pwWhich'), currentPassword: val('cpw'), newPassword: val('npw1') };
     return run('바꾸는 중…', async () => {
       const r = await api('changePassword', body); if (window.SoundKit) SoundKit.play('ok');
-      if (r.relogin) { lockApp(); toast('가족 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요.'); }
+      if (r.relogin) { lockApp(); toast('앱 여는 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요.'); }
       else { const me = (STATE.db.parents || []).find(x => x.id === STATE.db.me); toast(me ? `${me.name} 비밀번호를 바꿨어요. 다음부터 ${me.name}은(는) 새 비밀번호로 들어와요.` : '부모 비밀번호를 바꿨어요.'); }
     });
   }
