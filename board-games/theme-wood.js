@@ -1,5 +1,5 @@
 /* =====================================================================
- * 나무 놀이판 테마 그림 바꾸기 (theme-wood.js) v1.0 — 별정원 보드게임방
+ * 나무 놀이판 테마 그림 바꾸기 (theme-wood.js) v1.1 — 별정원 보드게임방
  * ---------------------------------------------------------------------
  * 화면 코드는 그대로 두고, 그려진 화면에서 몇 가지 그림만 바꿔 끼워요.
  *  - 컴퓨터 친구 5명(🐢🐿️🦊🦉🐉) → 테두리 있는 도장 얼굴 그림
@@ -76,7 +76,7 @@
     // 섬 그림
     root.querySelectorAll('.island').forEach(b => { const em = b.querySelector('.em'); const kind = ISLAND[b.getAttribute('data-v')]; if (em && kind && !em.firstElementChild) em.innerHTML = game(kind); });
     // 별 칩의 별
-    root.querySelectorAll('.chip').forEach(ch => replaceText(ch, /⭐/, () => STAR));
+    root.querySelectorAll('.chip').forEach(ch => replaceText(ch, /(⭐)/, () => STAR));
     // 글 사이에 들어간 친구 얼굴 (예: "다음 친구 🐿️ 가 열렸어!")
     const app = root.id === 'app' || root.classList && root.classList.contains('ov') ? [root] : root.querySelectorAll('#app, .ov');
     (app.forEach ? app : Array.from(app)).forEach(r => replaceText(r, FACE_RE, m => face(FACE[norm(m)], 'fc')));
@@ -100,5 +100,5 @@
   });
   function startObs() { mo.observe(document.body, { childList: true, subtree: true }); skin(document.body); }
   if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
-  window.WoodTheme = { version: '1.0', skin, face, game };
+  window.WoodTheme = { version: '1.1', skin, face, game };
 })();

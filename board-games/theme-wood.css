@@ -19,9 +19,9 @@ body{
     linear-gradient(180deg,#F6EBDA 0%,#F3E7D3 55%,#EEDDC2 100%) fixed;
 }
 /* 손글씨 제목 (개구체). 개구체는 작아 보여서 조금 크게 */
-.top .ttl{font-family:var(--head);font-size:calc(var(--big) * 1.18);font-weight:700;text-shadow:none;letter-spacing:0}
+.top .ttl{font-family:var(--head);font-size:calc(var(--big) * 1.18);font-weight:700;text-shadow:none;letter-spacing:-.06em}
 .top .sub{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
-.ov h2,.kid .nm,.island .nm{font-family:var(--head);font-weight:700;letter-spacing:0}
+.ov h2,.kid .nm,.island .nm{font-family:var(--head);font-weight:700;letter-spacing:-.06em}
 .ov h2{font-size:32px}
 .island .nm,.kid .nm{font-size:calc(var(--big) * 1.15)}
 .chip{background:var(--cream);box-shadow:0 3px 0 #D9C09A;border:1px solid #EAD9BD}
@@ -42,8 +42,8 @@ body{
 .btn .badge{background:var(--red);box-shadow:0 2px 0 #8E2A20}
 .btn.small{border-radius:13px}
 .icon svg{display:block;width:1em;height:1em}
-.menu .btn{border-radius:18px;font-family:var(--head);font-weight:700;font-size:calc(var(--big) * 1.12)}
-.menu .btn small{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;font-weight:700}
+.menu .btn{border-radius:18px;font-family:var(--head);font-weight:700;letter-spacing:-.06em;font-size:calc(var(--big) * 1.12)}
+.menu .btn small{letter-spacing:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;font-weight:700}
 .menu .btn .icon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;background:rgba(255,248,236,.9);box-shadow:inset 0 -3px 0 rgba(90,62,37,.15);font-size:26px;flex:none}
 
 /* 아이 카드 */
@@ -64,7 +64,7 @@ body{
 .ch{background:var(--cream);--c:var(--cream);--d:var(--base);border-radius:18px}
 .ch .face{font-size:58px;line-height:1;display:flex;align-items:center;justify-content:center;height:62px}
 .ch .face svg{width:62px;height:62px}
-.ch .nm{font-family:var(--head);font-weight:700;font-size:calc(var(--fs) * 1.2)}
+.ch .nm{font-family:var(--head);font-weight:700;letter-spacing:-.06em;font-size:calc(var(--fs) * 1.2)}
 .ch .lv{color:var(--ink2)}
 
 /* 판 화면 */
