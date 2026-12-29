@@ -60,12 +60,12 @@
       for (const m of sc.marks) { const x = g.cx + m.x * g.R, y = g.cy + m.y * g.R; ctx.fillStyle = m.color || C.ink; ctx.beginPath(); ctx.arc(x, y, Math.max(5, g.R * 0.03), 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
       // 바람 칩 (시안 B: 크림 칩 + 바람 그림)
       { const w = opts.wind || 0, txt = w === 0 ? '바람 없음' : '바람 ' + (w < 0 ? '왼쪽 ' : '오른쪽 ') + Math.abs(w);
-        ctx.font = '700 15px Jua, "Noto Sans KR", sans-serif'; const tw = ctx.measureText(txt).width, cw = tw + 52, ch = 34, cx0 = W - cw - 12, cy0 = 10;
+        ctx.font = '700 15px Jua, "Noto Sans KR", sans-serif'; const tw = ctx.measureText(txt).width, cw = tw + 62, ch = 34, cx0 = W - cw - 12, cy0 = 10;
         ctx.fillStyle = C.cream; rr(ctx, cx0, cy0, cw, ch, 17); ctx.fill(); ctx.strokeStyle = C.woodD; ctx.lineWidth = 2; ctx.stroke();
         ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; const ix = cx0 + 12, iy = cy0 + 9;
         ctx.beginPath(); ctx.moveTo(ix, iy + 5); ctx.lineTo(ix + 11, iy + 5); ctx.arc(ix + 11, iy + 2, 3, Math.PI / 2, -Math.PI, true); ctx.moveTo(ix, iy + 11); ctx.lineTo(ix + 14, iy + 11); ctx.arc(ix + 14, iy + 14, 3, -Math.PI / 2, Math.PI, false); ctx.stroke();
         if (w !== 0) { const ax = ix + 6, ay = iy + 20; ctx.fillStyle = C.red; ctx.beginPath(); ctx.moveTo(ax + Math.sign(w) * 6, ay); ctx.lineTo(ax - Math.sign(w) * 4, ay - 4); ctx.lineTo(ax - Math.sign(w) * 4, ay + 4); ctx.fill(); }
-        label(ctx, txt, cx0 + 32 + tw / 2, cy0 + ch / 2 + 1, 15, C.ink); }
+        label(ctx, txt, cx0 + 44 + tw / 2, cy0 + ch / 2 + 1, 15, C.ink); }
       if (sc.fly) { const f = sc.fly, k = f.k, x = g.cx + f.x * g.R, y = g.cy + f.y * g.R, sx = W * 0.5, sy = H + 20; ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.beginPath(); const px = sx + (x - sx) * k, py = sy + (y - sy) * k; ctx.moveTo(px, py); ctx.lineTo(px + (sx - x) * 0.08, py + (sy - y) * 0.08); ctx.stroke(); }
       // 당기기 막대 + 조준경
       if (sc.aim && !sc.fly && !sc.wait) {
