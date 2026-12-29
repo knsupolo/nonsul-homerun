@@ -44,7 +44,7 @@
    * ===================================================================== */
   function Archery(opts) {
     const S = opts.stage, r = opts.rng || E.rng(Date.now());
-    const sc = { marks: opts.marks || [], msg: '', pull: 0, full: false, aim: null, t: 0, holdT: 0, fly: null, done: null, wait: null };
+    const sc = { kind: 'archery', marks: opts.marks || [], msg: '', pull: 0, full: false, aim: null, t: 0, holdT: 0, fly: null, done: null, wait: null };
     let helpK = 1; sc.setHelpLevel = h => { opts.help = h; helpK = h === 'low' ? 0.5 : h === 'mid' ? 0.75 : 1; }; sc.setHelpLevel(opts.help);
     const geo = (W, H) => ({ cx: W * 0.5, cy: H * 0.46, R: Math.min(W * 0.36, H * 0.36) });
     function sway() { const amp = (0.05 + Math.min(0.28, Math.max(0, sc.holdT - 3) * 0.05)) * helpK, t = sc.t; return { x: amp * (Math.sin(1.3 * t) * 0.7 + Math.sin(2.9 * t + 1) * 0.3), y: amp * (Math.sin(1.7 * t + 2) * 0.7 + Math.sin(3.3 * t) * 0.3) }; }
@@ -105,7 +105,7 @@
    * ===================================================================== */
   function Shooting(opts) {
     const S = opts.stage, r = opts.rng || E.rng(Date.now());
-    const sc = { marks: opts.marks || [], msg: '', aim: null, t: 0, hold: 0, breathT: 0, breathUsed: false, done: null, wait: false, flash: 0 };
+    const sc = { kind: 'shooting', marks: opts.marks || [], msg: '', aim: null, t: 0, hold: 0, breathT: 0, breathUsed: false, done: null, wait: false, flash: 0 };
     let helpK = 1; sc.setHelpLevel = h => { opts.help = h; helpK = h === 'low' ? 0.6 : h === 'mid' ? 0.8 : 1; }; sc.setHelpLevel(opts.help);
     const geo = (W, H) => ({ cx: W * 0.5, cy: H * 0.47, R: Math.min(W * 0.34, H * 0.4) });
     const drift = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -156,7 +156,7 @@
     const DIST = jump ? E.LongJump.RUNWAY : E.Sprint.DIST, VIEW = jump ? 22 : 26;
     const runners = opts.runners.map((u, i) => Object.assign({ lane: i, x: 0, st: { v: 0, last: 'R' }, fin: false, time: 0, dq: false, falses: 0, lean: false, leanT: 0, next: 0, sched: null }, u));
     const humans = runners.filter(u => u.human !== null && u.human !== undefined);
-    const sc = { t: 0, phase: 'ready', go: 0, msg: '', callT: 0, done: null, jumpSt: null };
+    const sc = { t: 0, phase: 'ready', go: 0, msg: '', callT: 0, done: null, jumpSt: null, runners, kind: jump ? 'jump' : 'sprint' };
     // 컴퓨터 달리기 계획
     runners.forEach(u => { if (u.lv) { const p = E.Run.AI[u.lv]; u.rate = p.rate * (1 + r.gauss() * 0.04); u.react = p.react + Math.abs(r.gauss()) * 0.03; u.leanOk = r() < p.lean; } });
     const ctl = opts.controls; ctl.innerHTML = '';
@@ -237,7 +237,7 @@
       for (let i = 0; i < 40; i++) { const x = ((i * 70 - cam * px * 0.4) % (W + 70) + W + 70) % (W + 70) - 35; ctx.fillStyle = ['#C8623F', '#3E7CA8', '#E9A23B', '#2F7D5B'][i % 4]; ctx.beginPath(); ctx.arc(x, H * 0.18, 7, 0, 7); ctx.fill(); }
       const top = H * 0.24, bot = H * 0.98, n = jump ? 1 : runners.length, lh = (bot - top) / n;
       ctx.fillStyle = '#C8623F'; ctx.fillRect(0, top, W, bot - top);
-      if (jump) { const p0 = X(DIST + 0.2); ctx.fillStyle = C.sand; ctx.fillRect(p0, top, W, bot - top); ctx.fillStyle = '#fff'; ctx.fillRect(X(DIST) - 4, top, 8, bot - top); label(ctx, '발구름판', X(DIST), top + 16, 14, '#fff'); for (let m = 1; m <= 9; m++) { ctx.fillStyle = 'rgba(59,42,26,.35)'; ctx.fillRect(X(DIST + m), bot - 18, 2, 18); label(ctx, m + 'm', X(DIST + m), bot - 28, 12, C.ink, 'center', false); } }
+      if (jump) { ctx.fillStyle = 'rgba(233,162,59,.55)'; ctx.fillRect(X(DIST - 5), top, X(DIST) - X(DIST - 5), bot - top); label(ctx, '여기서 꾹!', X(DIST - 2.5), bot - 22, 15, '#fff'); const p0 = X(DIST + 0.2); ctx.fillStyle = C.sand; ctx.fillRect(p0, top, W, bot - top); ctx.fillStyle = '#fff'; ctx.fillRect(X(DIST) - 4, top, 8, bot - top); label(ctx, '발구름판', X(DIST), top + 16, 14, '#fff'); for (let m = 1; m <= 9; m++) { ctx.fillStyle = 'rgba(59,42,26,.35)'; ctx.fillRect(X(DIST + m), bot - 18, 2, 18); label(ctx, m + 'm', X(DIST + m), bot - 28, 12, C.ink, 'center', false); } }
       for (let i = 0; i <= n; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(0, top + i * lh - 1.5, W, 3); }
       for (let m = 0; m <= DIST; m += 10) { if (jump && m === DIST) continue; ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(X(m) - 1, top, 2, bot - top); label(ctx, m + 'm', X(m) + 18, top + 12, 12, '#fff', 'center', false); }
       if (!jump) { for (let k = 0; k < 8; k++) { ctx.fillStyle = k % 2 ? '#fff' : C.ink; ctx.fillRect(X(DIST) - 6, top + k * (bot - top) / 8, 12, (bot - top) / 8); } }
@@ -273,7 +273,7 @@
     if (opts.help === 'low') zone = Math.min(0.6, zone * 1.25);
     const ctl = opts.controls; ctl.innerHTML = '';
     const big = document.createElement('button'); big.className = 'btn green liftbtn'; big.textContent = '지금!'; big.addEventListener('pointerdown', e => { e.preventDefault(); stop(); }); if (ctl) ctl.appendChild(big);
-    const needle = () => tri(sc.t * spd * 2);
+    const needle = () => tri(sc.t * spd * 2); sc.needle = needle; sc.zone = () => zone; sc.kind = 'lift';
     function stop() {
       if (!sc.done || sc.step > 1) return; const p = needle(), ok = Math.abs(p - 0.5) <= zone / 2; sc.stops.push({ p, ok });
       if (sc.step === 0) { if (!ok) return finish(false); sc.step = 1; sc.msg = '번쩍! 이제 버텨요'; sc.t = Math.random() * 0.5; }

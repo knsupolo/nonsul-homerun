@@ -133,7 +133,7 @@
    * 거리 = 속도² × sin(2×각도) ÷ 9.8 × 0.85 − (발구름판에서 떨어진 만큼)
    * ===================================================================== */
   const LongJump = {
-    RUNWAY: 30, TRIES: 3, EFF: 0.85, ANGLE_MAX: 70, ANGLE_RATE: 75, // 누르고 있으면 1초에 75도씩 올라감
+    RUNWAY: 30, TRIES: 3, EFF: 0.85, ANGLE_MAX: 70, ANGLE_RATE: 110, // 누르고 있으면 1초에 110도씩 올라감 (45도까지 약 0.4초)
     dist(v, deg, early) { const d = v * v * Math.sin(2 * deg * Math.PI / 180) / 9.8 * LongJump.EFF - early; return Math.max(0, Math.round(d * 100) / 100); },
     AI: [null, { take: 0.55, ang: 15 }, { take: 0.38, ang: 10 }, { take: 0.26, ang: 7 }, { take: 0.16, ang: 4 }, { take: 0.09, ang: 2.5 }],
     // 컴퓨터 한 번 뛰기: 발구름판 앞 take 정도에서 뛰려다 흔들림, 각도는 45도 근처
