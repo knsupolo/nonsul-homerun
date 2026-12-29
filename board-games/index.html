@@ -173,7 +173,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
   d = d || {};
-  d.v = 1; d.kids = d.kids || []; d.adult = Object.assign({ pin: '', renju: false, timeLimit: 0, unlockAll: false }, d.adult || {});
+  d.v = 1; d.kids = d.kids || []; d.adult = Object.assign({ pin: '', renju: false, timeLimit: 0, unlockAll: false, jBik: false, jLimit: 200, jDum: true, jPick: false, jUndo: 3, jText: 'auto' }, d.adult || {});
   d.time = d.time || {};
   return d;
 }
@@ -218,8 +218,8 @@ const CSKINS = {   // 체스 말
   jelly:  { name: '젤리 체스 말', price: 20, wf: '#ffd84d', ws: '#b8860b', bf: '#8b5cf6', bs: '#3b1f8a' },
   animal: { name: '동물 체스 말', price: 30, map: { K: '🦁', Q: '🦄', R: '🐘', B: '🦒', N: '🐴', P: '🐰' } }
 };
-const JSKINS = { // 장기 알 (장기 섬이 열리면 사용)
-  basic: { name: '기본 장기 알', price: 0 }, jade: { name: '옥 장기 알', price: 25 }, gold: { name: '금빛 장기 알', price: 30 }
+const JSKINS = { // 장기 알 바탕 (글자 색은 초 초록·한 빨강 그대로)
+  basic: { name: '기본 나무 장기 알', price: 0 }, jade: { name: '옥돌 장기 알', price: 25 }, gold: { name: '황금 장기 알', price: 30 }
 };
 function fixKid(k) {
   if (!k) return k;
@@ -227,6 +227,7 @@ function fixKid(k) {
   k.shop = k.shop || { owned: {}, use: {} };
   k.shop.use = Object.assign({ board: 'wood', stone: 'basic', chess: 'basic', janggi: 'basic' }, k.shop.use);
   k.chess = k.chess || { lessons: {}, pz: 1, daily: null, beaten: {}, games: { day: '', n: 0 }, wins: 0, played: 0, practice: 0 };
+  k.janggi = k.janggi || { lessons: {}, pz: 1, daily: null, beaten: {}, games: { day: '', n: 0 }, wins: 0, played: 0, practice: 0, miniWin: '' };
   return k;
 }
 function wallet() { const k = kid(); return k ? k.stars.total - k.stars.spent : 0; }
@@ -235,10 +236,10 @@ function theme() { const k = kid(); return THEMES[(k && k.shop.use.board) || 'wo
 function stoneSkin() { const k = kid(); return STONES[(k && k.shop.use.stone) || 'basic'] || STONES.basic; }
 function chessSkin() { const k = kid(); return CSKINS[(k && k.shop.use.chess) || 'basic'] || CSKINS.basic; }
 const SHOPCAT = {
-  board: { title: '판 테마', icon: '🎨', list: THEMES, note: '오목·체스(곧 장기·바둑) 판에 모두 써요' },
+  board: { title: '판 테마', icon: '🎨', list: THEMES, note: '오목·체스·장기(곧 바둑) 판에 모두 써요' },
   stone: { title: '돌 모양', icon: '⚫', list: STONES, note: '오목 돌 (바둑 섬이 열리면 바둑돌로도 써요)' },
   chess: { title: '체스 말', icon: '♞', list: CSKINS, note: '체스 말 모양' },
-  janggi: { title: '장기 알', icon: '🀄', list: JSKINS, note: '장기 섬이 열리면 살 수 있어요', soon: true }
+  janggi: { title: '장기 알', icon: '🀄', list: JSKINS, note: '장기 알 바탕 모양 (글자 색은 초 초록·한 빨강 그대로)' }
 };
 function starsLeft() { const k = kid(); if (!k) return 0; if (k.stars.day !== today()) return DAY_STAR_CAP; return DAY_STAR_CAP - k.stars.got; }
 
@@ -286,6 +287,10 @@ const Sound = (function () {
     s.connect(bp); bp.connect(g); g.connect(c.destination); s.start(t); s.stop(t + .09);
     note(c, freq / 9, 0, .07, { vol: vol * .55, slide: .7 });
   }
+  function drum(c, at, vol) {   // 장기 북소리: 낮게 떨어지는 '둥' + 가죽 두드리는 소리
+    note(c, 120, at, .32, { vol, slide: .55 });
+    note(c, 62, at, .38, { vol: vol * .7, slide: .8 });
+  }
   const SFX = {
     tap: c => note(c, 700, 0, .08, { type: 'triangle', vol: .07, slide: 1.35 }),
     stone: c => knock(c, 2100, .5, 7),                      // 내 돌: 딱
@@ -295,6 +300,9 @@ const Sound = (function () {
     first: c => { note(c, 784, 0, .13); note(c, 988, .08, .13); note(c, 1319, .16, .34); },
     no: c => note(c, 392, 0, .22, { type: 'triangle', vol: .09, slide: .8 }),
     warn: c => { note(c, 196, 0, .16, { type: 'triangle', vol: .16 }); note(c, 247, .17, .24, { type: 'triangle', vol: .16 }); }, // 두둥
+    janggun: c => { drum(c, 0, .42); drum(c, .2, .42); },            // 장군: 둥둥
+    meonggun: c => { drum(c, 0, .3); note(c, 523, .06, .16, { type: 'triangle', vol: .08 }); }, // 멍군: 둥
+    oetong: c => { drum(c, 0, .45); drum(c, .16, .45); note(c, 988, .3, .14, { type: 'triangle', vol: .1 }); note(c, 1319, .4, .14, { type: 'triangle', vol: .1 }); note(c, 1760, .5, .3, { type: 'triangle', vol: .1 }); },
     hint: c => { note(c, 1047, 0, .1, { type: 'triangle', vol: .08 }); note(c, 1397, .07, .14, { type: 'triangle', vol: .08 }); },
     think: c => note(c, 1250, 0, .04, { type: 'sine', vol: .035 }),
     end: c => [523, 659, 784, 1047].forEach((f, i) => note(c, f, i * .12, .32, { vol: .14 })),
@@ -401,14 +409,14 @@ const SCREENS = {
     const k = kid(); if (!k) return SCREENS.kids();
     const om = k.omok, lessonsDone = Object.keys(om.lessons).length;
     const dailyLeft = dailyRemaining();
-    const island = (id, em, nm, open, pct, flag) => '<button class="btn island sea' + (open ? '' : ' lock') + '" data-a="' + (open ? (id === 'chessGo' ? 'chessGo' : 'go') : 'locked') + '" data-v="' + id + '">' +
+    const island = (id, em, nm, open, pct, flag) => '<button class="btn island sea' + (open ? '' : ' lock') + '" data-a="' + (open ? (id === 'chessGo' || id === 'janggiGo' ? id : 'go') : 'locked') + '" data-v="' + id + '">' +
       (flag ? '<span class="flag">' + flag + '</span>' : '') + '<span class="em">' + em + '</span><span class="nm">' + nm + '</span>' +
       (open ? '<span class="pg"><i style="width:' + pct + '%"></i></span>' : '<span class="muted">🔒 곧 열려요</span>') + '</button>';
     return topbar(esc(k.emo) + ' ' + esc(k.name) + '의 섬 지도', 'kids') +
       (timeOver() ? '<div class="card center say" style="margin-bottom:12px">⏰ 오늘 게임 시간을 다 썼어. 내일 또 만나!</div>' : '') +
       '<div class="map">' +
       island('omok', '⚫', '오목 섬', true, Math.round((lessonsDone / 4) * 60 + Math.min(40, Object.keys(om.beaten).length * 8)), dailyLeft ? '오늘의 퍼즐 ' + dailyLeft : '') +
-      island('chessGo', '♞', '체스 섬', true, Math.round(Object.keys(k.chess.lessons).length / 8 * 60 + Math.min(40, Object.keys(k.chess.beaten).length * 8)), chessDailyLeft() ? '오늘의 퍼즐 ' + chessDailyLeft() : '') + island('janggi', '🀄', '장기 섬', false) + island('baduk', '⚪', '바둑 섬', false) +
+      island('chessGo', '♞', '체스 섬', true, Math.round(Object.keys(k.chess.lessons).length / 8 * 60 + Math.min(40, Object.keys(k.chess.beaten).length * 8)), chessDailyLeft() ? '오늘의 퍼즐 ' + chessDailyLeft() : '') + island('janggiGo', '🀄', '장기 섬', true, Math.round(Object.keys(k.janggi.lessons).length / 9 * 60 + Math.min(40, Object.keys(k.janggi.beaten).length * 8)), janggiDailyLeft() ? '오늘의 퍼즐 ' + janggiDailyLeft() : '') + island('baduk', '⚪', '바둑 섬', false) +
       '</div><button class="btn pink wide" style="margin-top:16px;min-height:70px;font-size:var(--big)" data-a="go" data-v="shop"><span class="icon">🛍️</span> 별 상점 <span class="chip" style="color:var(--ink)">⭐ ' + wallet() + '</span></button><p class="muted center" style="margin-top:14px">섬을 눌러서 들어가 봐!</p>';
   },
   /* --- 오목 섬 --- */
@@ -447,8 +455,7 @@ const SCREENS = {
     const tabs = '<div class="seg" style="justify-content:flex-start;margin-bottom:12px">' + Object.keys(SHOPCAT).map(c => '<button class="btn' + (c === tab ? ' on' : '') + '" data-a="go" data-v="shop:' + c + '">' + SHOPCAT[c].icon + ' ' + SHOPCAT[c].title + '</button>').join('') + '</div>';
     const items = Object.keys(cat.list).map(id => {
       const it = cat.list[id], have = owns(tab, id), using = k.shop.use[tab] === id;
-      const btn = cat.soon && it.price ? '<button class="btn gray small lock" data-a="locked" data-v="janggi">🔒 곧 열려요</button>'
-        : using ? '<button class="btn green small" data-a="noop" disabled>✔ 쓰는 중</button>'
+      const btn = using ? '<button class="btn green small" data-a="noop" disabled>✔ 쓰는 중</button>'
           : have ? '<button class="btn blue small" data-a="useItem" data-v="' + tab + ':' + id + '">쓰기</button>'
             : '<button class="btn small" data-a="buy" data-v="' + tab + ':' + id + '">⭐ ' + it.price + ' 사기</button>';
       return '<div class="card center" style="padding:12px"><div style="height:96px;display:flex;align-items:center;justify-content:center">' + shopPreview(tab, id) + '</div><div class="say">' + esc(it.name) + '</div>' + (it.price ? '<div class="muted">⭐ ' + it.price + '</div>' : '<div class="muted">기본</div>') + '<div style="margin-top:8px">' + btn + '</div></div>';
@@ -464,6 +471,12 @@ const SCREENS = {
       '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
     return topbar('⚙️ 어른 메뉴', 'kids') +
       '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">흑의 3·3, 4·4, 6목 이상 금지 (간단판)</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>장기 빅장</b><div class="muted">두 궁이 사이에 아무것도 없이 마주 보면 점수로 판정</div></div>' + seg('jBik', [[false, '끔'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>장기 수 제한</b><div class="muted">이만큼 두면 점수로 판정 (차13 포7 마5 상3 사3 졸2)</div></div>' + seg('jLimit', [[100, '100수'], [150, '150수'], [200, '200수'], [0, '끔']]) + '</div>' +
+      '<div class="row"><div><b>장기 덤</b><div class="muted">점수 판정 때 한(나중에 두는 쪽)에 1.5점</div></div>' + seg('jDum', [[true, '켬'], [false, '끔']]) + '</div>' +
+      '<div class="row"><div><b>장기 차림 고르기</b><div class="muted">끄면 기본 차림(마상마상)으로 시작</div></div>' + seg('jPick', [[false, '끔'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>장기 무르기</b><div class="muted">한 판에 무를 수 있는 횟수</div></div>' + seg('jUndo', [[0, '0'], [1, '1'], [3, '3'], [5, '5']]) + '</div>' +
+      '<div class="row"><div><b>장기 말 글자</b><div class="muted">자동: 1~2학년은 한글 크게, 3학년부터 한자 크게</div></div>' + seg('jText', [['auto', '자동'], ['hangul', '한글 크게'], ['hanja', '한자 크게']]) + '</div>' +
       '<div class="row"><div><b>하루 게임 시간</b><div class="muted">다 쓰면 그 판을 마치고 쉬어요</div></div>' + seg('timeLimit', [[0, '제한 없음'], [20, '20분'], [30, '30분'], [45, '45분'], [60, '60분']]) + '</div>' +
       '<div class="row"><div><b>모든 단계·상대 열기</b><div class="muted">처음부터 다 열어 둠</div></div>' + seg('unlockAll', [[false, '끔'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>소리</b></div><div class="seg"><button class="btn' + (Sound.on() ? ' on' : '') + '" data-a="sound">' + (Sound.on() ? '🔊 켜짐' : '🔇 꺼짐') + '</button></div></div></div>' +
@@ -497,10 +510,10 @@ function closeModal() { const o = document.getElementById('ov'); if (o) o.remove
 let G = null;                   // 지금 판의 모든 상태
 let SARG_LESSON = 0;            // 지금 하는 배우기 단계
 const WORKERS = {}, WCB = {}; let wid = 0;
-// kind: 'omok' | 'chess'. 일꾼이 안 되면(옛 기기) 화면 쪽에서 직접 계산
+// kind: 'omok' | 'chess' | 'janggi'. 일꾼이 안 되면(옛 기기) 화면 쪽에서 직접 계산
 function aiAsk(state, kind) {
   kind = kind || 'omok';
-  const local = () => kind === 'chess' ? Chess.aiMove(Object.assign({}, state, { level: Math.min(state.level, 3) })) : Omok.aiMove(state);
+  const local = () => kind === 'chess' ? Chess.aiMove(Object.assign({}, state, { level: Math.min(state.level, 3) })) : kind === 'janggi' ? Janggi.aiMove(Object.assign({}, state, { level: Math.min(state.level, 3) })) : Omok.aiMove(state);
   return new Promise(res => {
     try {
       let w = WORKERS[kind];
@@ -783,17 +796,17 @@ function shopPreview(cat, id) {
   if (cat === 'stone') { const K = STONES[id], g = (n, c) => '<radialGradient id="' + n + '" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".6" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></radialGradient>';
     return '<svg viewBox="0 0 120 70" width="120" height="70"><defs>' + g('sb' + id, K.b) + g('sw' + id, K.w) + '</defs><circle cx="36" cy="36" r="26" fill="url(#sb' + id + ')"/><circle cx="86" cy="36" r="26" fill="url(#sw' + id + ')" stroke="#bbb"/>' + (K.face ? '<text x="36" y="46" text-anchor="middle" font-size="26">' + K.face[0] + '</text><text x="86" y="46" text-anchor="middle" font-size="26">' + K.face[1] + '</text>' : '') + '</svg>'; }
   if (cat === 'chess') return window.chessPieceSvg ? window.chessPieceSvg(id) : '<span style="font-size:44px">♞</span>';
-  if (cat === 'janggi') return '<span style="font-size:48px">' + (id === 'jade' ? '🟢' : id === 'gold' ? '🟡' : '🀄') + '</span>';
+  if (cat === 'janggi') { if (window.janggiPieceSvg) return window.janggiPieceSvg(id); loadJanggi(() => { if (SCR === 'shop') render(); }); return '<span style="font-size:48px">🀄</span>'; }
   return '';
 }
 const ACT = {
   noop: () => { },
-  go: v => { if (v === 'board' || v === 'cboard') return; if (v && v.indexOf('shop:') === 0) { go('shop', v.slice(5)); return; } if (v === 'shop') { go('shop', 'board'); return; } if (SCR === 'board' && G && !G.over && G.hist && G.hist.length && G.mode !== 'pz') { askLeave(v); return; } G = SCR === 'board' ? null : G; closeModal(); go(v); },
+  go: v => { if (v === 'board' || v === 'cboard' || v === 'jboard') return; if (v && v.indexOf('shop:') === 0) { go('shop', v.slice(5)); return; } if (v === 'shop') { go('shop', 'board'); return; } if (SCR === 'board' && G && !G.over && G.hist && G.hist.length && G.mode !== 'pz') { askLeave(v); return; } G = SCR === 'board' ? null : G; closeModal(); go(v); },
   pickKid: v => { DB.cur = v; save(); go('map'); },
   pickFace: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.emo = v; render(); },
   pickAge: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.age = v; render(); },
   saveKid: (v, b) => { const n = ((document.getElementById('kname') || {}).value || '').trim(); if (!n) { shake(b); toast('이름을 써 줘!'); return; } newKid(n.slice(0, 6), SARG.emo, SARG.age); Sound.play('badge'); go('map'); },
-  locked: (v, b) => { shake(b); toast(v === 'janggi' || v === 'baduk' ? '이 섬은 곧 열려요! 오목·체스부터 해 보자 ⛵' : '아직 잠겨 있어. 앞 단계를 먼저 해 봐!'); },
+  locked: (v, b) => { shake(b); toast(v === 'baduk' ? '바둑 섬은 곧 열려요! 오목·체스·장기부터 해 보자 ⛵' : '아직 잠겨 있어. 앞 단계를 먼저 해 봐!'); },
   lesson: v => { closeModal(); const i = +v; SARG_LESSON = i; const L = Omok.LESSONS[i];
     modal('<div class="big">' + L.icon + '</div><h2>' + (i + 1) + '단계 · ' + L.title + '</h2>' + L.intro.map(t => '<p class="say">🦉 ' + esc(t) + '</p>').join('') + '<button class="btn green wide" data-a="lessonGo">해 볼래!</button>'); },
   lessonGo: () => { closeModal(); const L = Omok.LESSONS[SARG_LESSON]; const list = L.items.map((_, k) => Omok.lessonPuzzle(SARG_LESSON, k)).filter(Boolean); startPuzzle('lesson', list, 0); G.lesson = SARG_LESSON; rerender(); },
@@ -839,19 +852,20 @@ const ACT = {
     k.stars.spent += it.price; k.shop.owned[v] = today(); k.shop.use[cat] = id; save(); closeModal(); Sound.play('badge'); confetti(); toast(it.name + '을(를) 샀어! 바로 쓰는 중이야 🎉'); go('shop', cat); },
   useItem: v => { const [cat, id] = v.split(':'), k = kid(); if (!owns(cat, id)) return; k.shop.use[cat] = id; save(); Sound.play('ok'); go('shop', cat); },
   chessGo: () => openChess(),
+  janggiGo: () => openJanggi(),
   adultTap: (v, b) => { if (!document.getElementById('ov')) toast('어른 메뉴는 ⚙️를 길게 눌러 주세요'); },
   pinOk: () => { const i = document.getElementById('pin'); const p = (i && i.value || '').replace(/\D/g, ''); if (p.length !== 4) { shake(i); return; }
     if (!DB.adult.pin) { DB.adult.pin = p; save(); closeModal(); go('adult'); return; }
     if (p === DB.adult.pin) { closeModal(); go('adult'); } else { shake(i); i.value = ''; Sound.play('no'); } },
   pinChange: () => { DB.adult.pin = ''; save(); askPin(); },
-  setAdult: v => { const [key, val] = v.split(':'); DB.adult[key] = val === 'true' ? true : val === 'false' ? false : +val; save(); render(); },
+  setAdult: v => { const [key, val] = v.split(':'); DB.adult[key] = val === 'true' ? true : val === 'false' ? false : isNaN(+val) ? val : +val; save(); render(); },
   kidSet: v => { const [id, key] = v.split(':'); const k = DB.kids.find(q => q.id === id); if (!k) return; if (key === 'helper') k.set.helper = (k.set.helper + 1) % 3; else k.set[key] = !k.set[key]; save(); render(); },
   kidDel: v => { const k = DB.kids.find(q => q.id === v); if (!k) return; modal('<div class="big">🗑️</div><h2>' + esc(k.name) + ' 기록 지우기</h2><p class="say">별과 기록이 모두 지워져요. 되돌릴 수 없어요.</p><div class="grid g2"><button class="btn white" data-a="closeModal">그만두기</button><button class="btn pink" data-a="kidDelYes" data-v="' + v + '">지우기</button></div>'); },
   kidDelYes: v => { DB.kids = DB.kids.filter(q => q.id !== v); delete DB.time[v]; if (DB.cur === v) DB.cur = null; save(); closeModal(); render(); }
 };
 function askLeave(dest) { modal('<div class="big">🚪</div><h2>그만 둘까?</h2><p class="say">지금 판은 저장되지 않아.</p><div class="grid g2"><button class="btn white" data-a="closeModal">계속 두기</button><button class="btn pink" data-a="leaveYes" data-v="' + dest + '">나가기</button></div>'); }
 // 앱서랍 버튼: 두는 중이면 나가기 전에 물어봄
-window.appDrawerShouldConfirm = () => !!(G && SCR === 'board' && !G.over && G.mode !== 'pz' && G.hist && G.hist.length) || !!(window.CG && SCR === 'cboard' && !CG.over && (CG.mode === 'ai' || CG.mode === 'pvp') && CG.hist.length);
+window.appDrawerShouldConfirm = () => !!(G && SCR === 'board' && !G.over && G.mode !== 'pz' && G.hist && G.hist.length) || !!(window.CG && SCR === 'cboard' && !CG.over && (CG.mode === 'ai' || CG.mode === 'pvp') && CG.hist.length) || !!(window.JG && SCR === 'jboard' && !JG.over && (JG.mode === 'ai' || JG.mode === 'pvp') && JG.hist.length);
 
 /* 화면 처음 열기 */
 let chessLoading = false;
@@ -862,6 +876,16 @@ function openChess() {
   (window.Chess ? Promise.resolve() : load('chess.js?v=1.0')).then(() => load('chess-ui.js?v=1.0')).then(() => { chessLoading = false; go('chess'); })
     .catch(() => { chessLoading = false; toast('체스 파일을 못 불러왔어요. 인터넷을 확인해 주세요.'); });
 }
+let janggiLoading = false, janggiWait = [];
+function loadJanggi(done) {
+  if (window.Janggi && window.JanggiUI) { done && done(); return; }
+  if (done) janggiWait.push(done); if (janggiLoading) return; janggiLoading = true;
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  (window.Janggi ? Promise.resolve() : load('janggi.js?v=1.0')).then(() => load('janggi-ui.js?v=1.0')).then(() => { janggiLoading = false; const w = janggiWait; janggiWait = []; w.forEach(f => f()); })
+    .catch(() => { janggiLoading = false; janggiWait = []; toast('장기 파일을 못 불러왔어요. 인터넷을 확인해 주세요.'); });
+}
+function openJanggi() { if (!(window.Janggi && window.JanggiUI)) toast('장기 섬으로 가는 중… ⛵', 1200); loadJanggi(() => go('janggi')); }
+function janggiDailyLeft() { const k = kid(); if (!k) return 0; const d = k.janggi.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function chessDailyLeft() { const k = kid(); if (!k) return 0; const d = k.chess.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function boot() { if (DB.cur && kid()) go('map'); else go('kids'); }
 if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.0'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
