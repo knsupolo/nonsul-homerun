@@ -300,12 +300,12 @@
       ctx.strokeStyle = 'rgba(61,126,166,.35)'; ctx.lineWidth = 2; [0, 1, 2].forEach(i => { const R = G.r - G.lw * 0.5 + i * G.lw; ctx.beginPath(); ctx.moveTo(G.cx - G.L / 2, G.cy + R); ctx.lineTo(G.cx + G.L / 2, G.cy + R); ctx.arc(G.cx + G.L / 2, G.cy, R, Math.PI / 2, -Math.PI / 2, true); ctx.lineTo(G.cx - G.L / 2, G.cy - R); ctx.arc(G.cx - G.L / 2, G.cy, R, -Math.PI / 2, Math.PI / 2, true); ctx.stroke(); });
       const fin = pos(499.9, 0, G); ctx.strokeStyle = C.ring2; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(fin.x, fin.y - G.lw * 0.6); ctx.lineTo(fin.x, fin.y + G.lw * 1.6); ctx.stroke(); label(ctx, '결승', fin.x, fin.y + G.lw * 2.3, 14, C.ring2);
       // 박자 원
-      const ph = sc.phase === 'go' ? (sc.go % SK.BEAT) / SK.BEAT : 0, near = Math.min(ph, 1 - ph);
+      const ph = sc.phase === 'go' ? (sc.go % SK.BEAT) / SK.BEAT : 0.5, near = Math.min(ph, 1 - ph);
       disc(ctx, G.cx, G.cy, G.r * 0.42, C.cream, C.woodD, 3); disc(ctx, G.cx, G.cy, G.r * 0.42 * (0.35 + 0.65 * (1 - ph)), near < 0.14 ? 'rgba(47,125,91,.85)' : 'rgba(61,126,166,.35)');
       label(ctx, near < 0.14 ? '지금!' : '박자', G.cx, G.cy, 18, near < 0.14 ? '#fff' : C.ink);
       // 선수
-      runners.forEach((u, i) => { const p = pos(Math.min(u.st.x, 500), u.lane, G); disc(ctx, p.x, p.y, G.lw * 0.62, u.color || C.ring1, C.ink, 2); if (u.svg) drawImg(ctx, u.svg, p.x, p.y - G.lw * 1.3, G.lw * 1.7);
-        if (u.fbT > 0 && u.fb) bubble(ctx, u.fb, p.x, p.y - G.lw * 2.6, 15); });
+      runners.forEach((u, i) => { const p = pos(Math.min(u.st.x, 500), u.lane, G); disc(ctx, p.x, p.y, G.lw * 0.6, u.color || C.ring1, C.ink, 2.5); if (u.svg) drawImg(ctx, u.svg, p.x, p.y, G.lw * 0.95);
+        if (u.fbT > 0 && u.fb) bubble(ctx, u.fb, p.x, p.y + (u.lane ? 1 : -1) * G.lw * 1.6, 15); });
       // 기록판
       runners.forEach((u, i) => { const tx = 14, ty = 14 + i * 28; ctx.fillStyle = C.cream; rr(ctx, tx, ty, 210, 24, 12); ctx.fill(); ctx.strokeStyle = C.woodD; ctx.lineWidth = 1.5; ctx.stroke();
         label(ctx, u.name + '  ' + Math.round(Math.min(u.st.x, 500)) + 'm  ' + (u.fin ? u.time.toFixed(2) + '초' : (u.st.v * 3.6).toFixed(0) + 'km/h'), tx + 10, ty + 12, 14, C.ink, 'left'); });
