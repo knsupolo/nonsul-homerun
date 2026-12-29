@@ -667,6 +667,24 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .diftip .tipacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
 .pinwait{margin:6px 0 0;font-weight:800;color:var(--ink2,#5b6b7b);text-align:center;animation:pw 1.2s ease-in-out infinite}
 @keyframes pw{50%{opacity:.45}}
+/* 12-29 연습장: 넓은 화면은 문제 아래 하얀 판 · 펜/지우개 굵기 */
+#memo.dock{position:relative;inset:auto;z-index:auto;display:block;margin-top:14px;height:max(340px,46vh);background:#fff;border-radius:18px;box-shadow:0 2px 0 var(--line),0 8px 18px rgba(0,0,0,.10);background-image:radial-gradient(#E3E6EA 1.4px,transparent 1.4px);background-size:28px 28px;overflow:hidden}
+#memo.dock .memot{top:10px;bottom:auto}
+.memolab{display:none}#memo.dock .memolab{display:block;position:absolute;left:14px;bottom:10px;font-family:var(--fh),sans-serif;font-size:18px;color:#8a8f98;pointer-events:none}
+.inkws{display:inline-flex;gap:4px;align-items:center}.inksep{width:2px;align-self:stretch;background:var(--line,#ccc);margin:0 2px;opacity:.5}
+button.inkdot{min-width:42px;width:42px;min-height:42px;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+.inkdot i{display:block;border-radius:50%;background:#1b2a4a}
+.inkdot.on,.inkbar button.on{background:#fff0a8;color:#173049}
+/* 12-29 영단어 써 보기: 하얀 종이 */
+.wdpaper{background:#fff;border-radius:16px;box-shadow:0 2px 0 var(--line),0 8px 18px rgba(0,0,0,.10);overflow:hidden;margin:12px 0}
+.wdpaper .wdline{height:118px;border:0;border-radius:0;border-bottom:2px solid #E6E8EC;background:#fff}
+.wdpaper .wdline::before{content:'';position:absolute;left:0;right:0;top:42px;border-top:1px dashed #E6E8EC}
+.wdpaper .wdline .ghost{top:auto;bottom:14px;left:22px;font-size:82px;line-height:1;color:#C9CDD3;opacity:1;letter-spacing:6px}
+.wdpaper .wdline .lab{position:absolute;right:56px;top:8px;font-size:13px;color:#8a8f98;z-index:1;pointer-events:none}
+.wdpaper .wdline button{background:#fff;color:#173049}
+.inkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border-radius:16px;padding:6px 10px;margin-top:10px}
+.inkbar button{min-height:44px;font-size:17px;padding:2px 12px}
+.wdwchips button.done{opacity:.7}.wdwchips button.cur{outline:3px solid var(--hot)}
 .nmx{display:block;font-size:.42em;letter-spacing:0;opacity:.9;margin-top:2px}
 
 .rfkid{border-top:2px dashed var(--pale);padding:8px 0}.rfkid b{font-size:20px}.rfkid ul{margin:4px 0 0;padding-left:20px;font-size:16px;line-height:1.6}
@@ -2861,7 +2879,7 @@ function doImport(){
       · 우리집 별(가족 ⭐)과 상점·쿠폰·적금은 세 앱이 같이 쓰는 공용 상점(common/shop-kit.js)을 그대로 열어요.
       · 서버는 바꾸지 않아요. 지금 있는 서버 기능(login·profiles·enterProfile·fShop…)만 불러요.
    ===================================================================== */
-const GAS_URL='https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec';   // 12-29 저장 버튼판 (서버 버전 25)   // 가족앱 서버 주소 (비밀값 아님, 보안은 비밀번호·입장권이 지켜요)
+const GAS_URL='https://script.google.com/macros/s/AKfycbzctZ4rIchCJ72gkS3NUZJrEFgo7oE5Wvat1hlJ873sqM0wZwCf7-2TYLhejMrp7d918A/exec';   // 12-29 저장 버튼판 (서버 버전 26)   // 가족앱 서버 주소 (비밀값 아님, 보안은 비밀번호·입장권이 지켜요)
 const TOKEN_KEY='study_family';                                       // 이 앱의 가족 입장권 보관 이름
 const SHARED_KEYS=['nonsul_token','eng_family','chaenggim_family'];   // 같은 집 다른 앱에서 로그인했으면 그 입장권을 같이 써요
 const IDLE_MS=10*60*1000;                                             // 10분 동안 안 누르면 아이 고르기로 (형제끼리 섞이지 않게)
@@ -3168,48 +3186,72 @@ function freshStart(){
 })();
 window.__studyT={get S(){return S},sd:(k,s)=>sd(k,s),difTip:r=>difTip(r),tip:v=>ACT.tip(v),save:()=>save(),render:()=>render()};   // 시험·점검용
 
-/* ===== 수학 연습장 (문제 위에 겹치는 투명 판) =====
+/* ===== 수학 연습장 + 펜·지우개 굵기 (12-29) =====
    - 수학 문제 화면의 ✏️ 연습장 버튼으로 열고 닫아요
-   - 투명도 3단계: 문제가 비쳐 보이게 (맑게 · 중간 · 진하게)
+   - 화면이 넓으면(패드 가로) 문제 아래에 하얀 연습장이 펼쳐져서, 계산하면서 바로 위 보기를 누를 수 있어요
+   - 화면이 좁으면(폰) 예전처럼 문제 위에 겹치는 투명 판 (맑게 · 중간 · 진하게)
+   - 펜·지우개 굵기 3가지씩. 고른 굵기는 이 기기에 남아요 (영단어 써 보기와 같이 써요)
    - 같은 문제 안에서는 닫았다 열어도 그대로, 다음 문제로 넘어가면 저절로 지워져요
-   - 연필 · 지우개 · 전체 지우기. 손가락도 되고, 애플펜슬을 쓰면 손바닥이 닿아도 안 그려져요
+   - 손가락도 되고, 애플펜슬을 쓰면 손바닥이 닿아도 안 그려져요
    - 서버나 기록에는 남기지 않아요 */
-const MEMO={open:false,tool:'pen',op:1,strokes:[],key:null,pen:false,el:null,cv:null,cur:null};
+const INK={tool:'pen',pw:1,ew:1};
+const INK_PEN=[2.5,4.5,8],INK_ERA=[14,28,48];
+try{const o=JSON.parse(localStorage.getItem('starStudyRoom.ink')||'{}');if(o.tool==='pen'||o.tool==='eraser')INK.tool=o.tool;if(o.pw>=0&&o.pw<=2)INK.pw=o.pw;if(o.ew>=0&&o.ew<=2)INK.ew=o.ew}catch(e){}
+function inkSave(){try{localStorage.setItem('starStudyRoom.ink',JSON.stringify(INK))}catch(e){}}
+function inkW(t){return t==='eraser'?INK_ERA[INK.ew]:INK_PEN[INK.pw]}
+/* 펜·지우개 도구줄 (attr: 버튼에 붙일 data 이름, 예: data-m / data-ink) */
+function inkBar(attr,extra){const dot=(k,i,px)=>`<button ${attr}="${k}" data-i="${i}" class="inkdot${(k==='pw'?INK.tool==='pen'&&INK.pw===i:INK.tool==='eraser'&&INK.ew===i)?' on':''}" aria-label="${k==='pw'?'펜':'지우개'} 굵기 ${i+1}"><i style="width:${px}px;height:${px}px"></i></button>`;
+  return `<button ${attr}="pen" class="${INK.tool==='pen'?'on':''}">✏️ 펜</button><span class="inkws">${INK_PEN.map((w,i)=>dot('pw',i,[5,9,15][i])).join('')}</span><span class="inksep"></span>
+  <button ${attr}="eraser" class="${INK.tool==='eraser'?'on':''}">🧽 지우개</button><span class="inkws">${INK_ERA.map((w,i)=>dot('ew',i,[10,17,26][i])).join('')}</span><span class="inksep"></span>${extra||''}`}
+/* 도구줄 버튼 하나 누름 → true면 처리함 */
+function inkPick(k,i){if(k==='pen'||k==='eraser'){INK.tool=k;inkSave();return true}
+  if(k==='pw'){INK.tool='pen';INK.pw=i;inkSave();return true}if(k==='ew'){INK.tool='eraser';INK.ew=i;inkSave();return true}return false}
+
+const MEMO={open:false,op:1,strokes:[],key:null,pen:false,el:null,cv:null,cur:null,dock:false};
 const MEMO_OP=[{n:'맑게',a:.12},{n:'중간',a:.45},{n:'진하게',a:.85}];
 try{const o=+localStorage.getItem('starStudyRoom.memoOp');if(o>=0&&o<=2)MEMO.op=o}catch(e){}
-function memoBtn(){return `<button class="memob${MEMO.open?' on':''}" data-act="memo" aria-label="연습장 ${MEMO.open?'닫기':'열기'}">✏️ 연습장</button>`}
+function memoWide(){return window.innerWidth>=900&&window.innerHeight>=600}
+function memoBtn(){return `<button class="memob${MEMO.open?' on':''}" data-act="memo" aria-label="연습장 ${MEMO.open?'닫기':'열기'}">✏️ 연습장${MEMO.open?' 닫기':''}</button>`}
+function memoBar(){return inkBar('data-m',`<button data-m="clear">🗑 모두 지우기</button>${MEMO.dock?'':`<span class="memoop">${MEMO_OP.map((o,i)=>`<button data-m="op" data-i="${i}" class="${i===MEMO.op?'on':''}">${o.n}</button>`).join('')}</span>`}<button data-m="close" class="main">닫기 ✕</button>`)}
 function memoBuild(){if(MEMO.el)return;const d=document.createElement('div');d.id='memo';d.hidden=true;
-  d.innerHTML=`<canvas aria-label="연습장"></canvas><div class="memot" role="toolbar" aria-label="연습장 도구">
-    <button data-m="pen">✏️ 연필</button><button data-m="eraser">🧽 지우개</button><button data-m="clear">🗑 전체 지우기</button>
-    <span class="memoop">${MEMO_OP.map((o,i)=>`<button data-m="op" data-i="${i}">${o.n}</button>`).join('')}</span><button data-m="close" class="main">닫기 ✕</button></div>`;
-  document.body.appendChild(d);MEMO.el=d;MEMO.cv=d.querySelector('canvas');
+  d.innerHTML=`<canvas aria-label="연습장"></canvas><span class="memolab">연습장</span><div class="memot" role="toolbar" aria-label="연습장 도구"></div>`;
+  MEMO.el=d;MEMO.cv=d.querySelector('canvas');
   d.querySelector('.memot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;sfx('tap');
-    if(m==='pen'||m==='eraser')MEMO.tool=m;else if(m==='clear'){MEMO.strokes=[];memoDraw()}
+    if(inkPick(m,+b.dataset.i)){}else if(m==='clear'){MEMO.strokes=[];memoDraw()}
     else if(m==='op'){MEMO.op=+b.dataset.i;try{localStorage.setItem('starStudyRoom.memoOp',MEMO.op)}catch(x){}}
     else if(m==='close'){memoShow(false);return}memoTools()});
   const cv=MEMO.cv,pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')MEMO.pen=true;if(MEMO.pen&&e.pointerType==='touch')return;   // 펜슬을 쓰면 손바닥은 무시
-    e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}MEMO.cur={t:MEMO.tool,id:e.pointerId,p:[pt(e)]};MEMO.strokes.push(MEMO.cur);memoDraw()});
+    e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}MEMO.cur={t:INK.tool,w:inkW(INK.tool),id:e.pointerId,p:[pt(e)]};MEMO.strokes.push(MEMO.cur);memoDraw()});
   cv.addEventListener('pointermove',e=>{const c=MEMO.cur;if(!c||c.id!==e.pointerId)return;e.preventDefault();c.p.push(pt(e));memoDraw()});
   const end=e=>{if(MEMO.cur&&MEMO.cur.id===e.pointerId)MEMO.cur=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  window.addEventListener('resize',()=>{if(MEMO.open)memoSize()});
+  window.addEventListener('resize',()=>{if(MEMO.open){memoPlace();memoSize()}});
 }
-function memoSize(){const cv=MEMO.cv,dpr=window.devicePixelRatio||1;cv.width=Math.round(window.innerWidth*dpr);cv.height=Math.round(window.innerHeight*dpr);memoDraw()}
-function memoDraw(){const cv=MEMO.cv;if(!cv)return;const g=cv.getContext('2d'),dpr=window.devicePixelRatio||1;if(!g)return;
+function memoSize(){const cv=MEMO.cv;if(!cv)return;const dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect(),w=r.width||window.innerWidth,h=r.height||window.innerHeight;
+  cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));memoDraw()}
+function memoDraw(){const cv=MEMO.cv;if(!cv)return;const g=cv.getContext&&cv.getContext('2d'),dpr=window.devicePixelRatio||1;if(!g)return;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';
-  MEMO.strokes.forEach(s=>{g.globalCompositeOperation=s.t==='eraser'?'destination-out':'source-over';g.strokeStyle='#1b2a4a';g.lineWidth=s.t==='eraser'?28:3.5;
+  MEMO.strokes.forEach(s=>{g.globalCompositeOperation=s.t==='eraser'?'destination-out':'source-over';g.strokeStyle='#1b2a4a';g.lineWidth=s.w||(s.t==='eraser'?28:3.5);
     g.beginPath();s.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(s.p.length===1)g.lineTo(s.p[0][0]+.1,s.p[0][1]+.1);g.stroke()});
   g.globalCompositeOperation='source-over'}
-function memoTools(){const d=MEMO.el;if(!d)return;d.style.setProperty('--ma',MEMO_OP[MEMO.op].a);
-  d.querySelectorAll('[data-m]').forEach(b=>{const m=b.dataset.m;b.classList.toggle('on',m===MEMO.tool||(m==='op'&&+b.dataset.i===MEMO.op))})}
-function memoShow(on){memoBuild();MEMO.open=on;MEMO.el.hidden=!on;if(on){memoSize();memoTools()}const b=document.querySelector('.memob');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label','연습장 '+(on?'닫기':'열기'))}}
-/* 화면을 그린 뒤마다: 수학 문제가 아니면 숨기고, 다른 문제로 바뀌었으면 지워요 */
+function memoTools(){const d=MEMO.el;if(!d)return;d.style.setProperty('--ma',MEMO_OP[MEMO.op].a);d.querySelector('.memot').innerHTML=memoBar()}
+/* 넓은 화면은 문제 아래에, 좁은 화면은 화면 위에 겹쳐서 */
+function memoPlace(){const d=MEMO.el;if(!d||!MEMO.open)return;const want=memoWide();
+  if(want){const host=app.querySelector('.play');if(host){if(d.previousElementSibling!==host||!host.isConnected)host.after(d)}else if(d.parentNode!==document.body)document.body.appendChild(d)}
+  else if(d.parentNode!==document.body)document.body.appendChild(d);
+  const dock=want&&d.parentNode!==document.body;
+  if(dock!==MEMO.dock){MEMO.dock=dock;MEMO.strokes=[];memoTools()}   // 모양이 바뀌면 자리가 달라져서 비워요
+  d.classList.toggle('dock',dock)}
+function memoShow(on){memoBuild();MEMO.open=on;MEMO.el.hidden=!on;if(on){memoPlace();memoTools();memoSize()}else if(MEMO.el.parentNode&&MEMO.dock){MEMO.el.remove()}
+  const b=document.querySelector('.memob');if(b){b.classList.toggle('on',on);b.setAttribute('aria-label','연습장 '+(on?'닫기':'열기'));b.textContent='✏️ 연습장'+(on?' 닫기':'')}}
+/* 화면을 그린 뒤마다: 수학 문제가 아니면 숨기고, 다른 문제로 바뀌었으면 지우고, 넓은 화면이면 문제 아래에 다시 붙여요 */
 function memoSync(){const R=S.R,inQ=S.scr==='quiz'&&S.sub==='math'&&R;
   const key=inQ?R.qs[R.i]:null;
   if(key!==MEMO.key){MEMO.key=key;MEMO.strokes=[];MEMO.cur=null;if(MEMO.open)memoDraw()}
-  if(!inQ&&MEMO.open)memoShow(false)}
+  if(!inQ&&MEMO.open){memoShow(false);return}
+  if(MEMO.open){const was=MEMO.el.isConnected&&MEMO.el.parentNode!==document.body;memoPlace();if(MEMO.dock&&!was)memoSize()}}
 const MEMO_ACT={memo:()=>memoShow(!MEMO.open)};
-window.__studyMemo=MEMO;   // 시험·점검용
+window.__studyMemo=MEMO;window.__studyInk={INK,inkW};   // 시험·점검용
 
 /* ===== 별정원 공부방 서버 연결 (가족앱 서버 v22) =====
    - 문제 별: 한 판 끝 ⭐2, 모두 첫 번에 ⭐1, 무지개 도장 ⭐5 → 우리집 별(공용 지갑). 하루 상한은 서버가 계산
@@ -3426,7 +3468,16 @@ function wdActive(){const d=WD.d;if(!d)return [];const a={};(d.decks||[]).forEac
 function wdPlan(){const d=WD.d,ws=wdActive(),S=d.settings;
   const nw=ws.filter(w=>w.box===0).slice(0,S.newMax);
   const rv=ws.filter(w=>w.box>0&&!w.grad&&w.due&&w.due<=d.today).sort((a,b)=>(b.note-a.note)||(a.due<b.due?-1:1)).slice(0,S.dailyMax);
-  return {nw,rv}}
+  // 12-29 오답 노트 단어는 복습 날이 아니어도 하루 3개까지 오늘 저금에 섞어요 (오늘 틀린 것·오늘 이미 맞힌 것은 빼고)
+  const tmr=wdNextDay(d.today),nt=ws.filter(w=>w.note&&!w.grad&&w.box>0&&!(w.due&&w.due<=d.today)&&w.due!==tmr&&(w.overDays||[]).slice(-1)[0]!==d.today&&rv.indexOf(w)<0)
+    .sort((a,b)=>(a.overDays||[]).length-(b.overDays||[]).length).slice(0,3);
+  return {nw,rv,nt}}
+function wdNextDay(t){const x=new Date(String(t||'')+'T00:00:00Z');if(isNaN(x))return '';x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)}
+/* 12-29 오늘 저금할 단어 (써 보기 목록): 아직 안 한 새 단어 + 오늘 저금을 시작할 때 받은 새 단어 */
+function wdTodayKey(){return 'starStudyRoom.wdToday.'+(S.kid||'')}
+function wdTodayIds(){try{const o=JSON.parse(localStorage.getItem(wdTodayKey())||'{}');return o.d===WD.d.today&&Array.isArray(o.ids)?o.ids:[]}catch(e){return []}}
+function wdTodayKeep(ids){try{const all=[...new Set(wdTodayIds().concat(ids))];localStorage.setItem(wdTodayKey(),JSON.stringify({d:WD.d.today,ids:all.slice(0,60)}))}catch(e){}}
+function wdTodayWords(){const ws=wdActive(),p=wdPlan(),ids=[...new Set(p.nw.map(w=>w.id).concat(wdTodayIds()))];return ids.map(id=>ws.find(w=>w.id===id)).filter(Boolean)}
 function wdLatestDeck(){return ((WD.d&&WD.d.decks)||[]).filter(x=>x.status==='active').sort((a,b)=>(a.lesson||a.created)<(b.lesson||b.created)?1:-1)[0]}
 function wdCoin(){const d=WD.d;return Math.max(0,((d&&d.coins&&d.coins.balance)||0)-(WD.ses?WD.ses.spent:0))}
 function wdPassLeft(){const d=WD.d;return d.rule.passMax-d.today_.pass-(WD.ses?WD.ses.passUsed:0)}
@@ -3473,13 +3524,13 @@ function wdBar(back,title){return `<div class="bar" style="--sc:${WD_COLOR}"><bu
 function wdView(){
   const d=WD.d;
   if(!d)return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><p>${WD.err?`😢 ${esc(WD.err)}`:'단어 저금통을 여는 중…'}</p>${WD.err?'<div class="acts"><button class="main" data-act="wdreload">다시 해 보기</button></div>':''}</section>`;
-  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note&&!w.writeNeeded).length,wn=ws.filter(w=>w.writeNeeded),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
+  const S2=d.settings,p=wdPlan(),T=d.today_,ws=wdActive(),noteN=ws.filter(w=>w.note).length,wn=wdTodayWords(),saved=ws.filter(w=>w.box>0).length,grad=ws.filter(w=>w.grad).length,deck=wdLatestDeck(),X=d.exchange||{};
   if(S2.status!=='active')return wdBar(['kid','← 과목 고르기'],'단어 저금')+`<section class="card"><h3>🐷 단어 저금통이 아직 쉬는 중이야</h3><p>부모님이 영단어 저금통 부모 화면에서 켜 주면 여기서 바로 시작할 수 있어.</p></section>`;
-  const todo=p.nw.length+p.rv.length;
+  const todo=p.nw.length+p.rv.length+p.nt.length;
   return wdBar(['kid','← 과목 고르기'],'단어 저금')+`
   <div class="dash">
     <section class="card wdtoday"><h3>${T.daily?'✔ 오늘 저금 끝!':'오늘의 저금'}</h3>
-      <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
+      <div class="wdnums"><span><b>${p.nw.length}</b>새 단어</span><span><b>${p.rv.length+p.nt.length}</b>복습</span><span><b>${saved}</b>저금한 단어</span><span><b>${grad}</b>졸업</span></div>
       ${todo?`<button class="wide main" data-act="wdgo" data-v="daily">${T.daily?'🔁 남은 것도 저금하기':'🐷 오늘 저금 시작'} · ${todo}개</button>`:T.daily?'<p>오늘 분량을 다 했어. 내일 또 만나!</p>':`<button class="wide main" data-act="wdfill">🌱 새 단어 채우고 오늘 저금 시작</button><p class="tip">학년에 맞는 단어 창고에서 새 단어를 채워 줘. 창고에서 직접 골라도 돼.</p>`}</section>
     <section class="card"><h3>🪙 코인 ${d.coins.balance}개</h3><p class="wdsm">오늘 받은 코인 ${T.coins||0} / ${d.rule.capDay} · 이번 주 ${d.coins.week}</p>
       ${X.mode==='shop'?`<div class="wdex"><p>🪙${X.unit} → ⭐${X.stars} 바꾸기 <small>(오늘 ⭐${X.dayUsed}/${X.dayMax} · 이번 주 ⭐${X.weekUsed}/${X.weekMax})</small></p>
@@ -3493,7 +3544,7 @@ function wdView(){
     <button class="subc" data-act="wdstore" style="--sc:#e0a100"><span class="badge">📚</span><b>단어 창고</b><small>학년·주제별 단어를 골라 저금</small><span class="meta"><span>골라 담으면 바로 오늘 저금에 들어가</span></span></button>
     ${S2.canAdd?`<button class="subc" data-act="wdadd" style="--sc:#7a5cff"><span class="badge">✍️</span><b>단어 넣기</b><small>학교·학원 단어장 넣기</small><span class="meta"><span>부모님이 확인하면 저금 시작</span></span></button>`:''}
   </div>
-  ${wn.length?`<h2 class="h2">✏️ 써 보기 (${wn.length})</h2><section class="card"><p class="wdsm">틀린 단어는 손으로 써 봐야 오답 복습에 들어가. 쓰면 코인도 받아.</p><div class="wdchips">${wn.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}">✏️ ${esc(w.word)}</button>`).join('')}</div></section>`:''}`;
+  ${wn.length?`<h2 class="h2">✏️ 써 보기 (${wn.length})</h2><section class="card"><p class="wdsm">오늘 저금할 단어를 손으로 써 봐. 첫 줄은 보고 따라 쓰고, 나머지 줄은 안 보고 써. 단어 하나에 하루 ${d.rule.writePerWordDay||3}번까지 코인을 받아.</p><div class="wdchips wdwchips">${wn.map(w=>{const n=(T.writes||{})[w.id]||0;return `<button data-act="wdwrite" data-v="${esc(w.id)}" class="${n?'done':''}">✏️ ${esc(w.word)}${n?` ✓${n>1?n:''}`:''}</button>`}).join('')}</div></section>`:''}`;
 }
 /* ---------- 공부 한 판 ---------- */
 function wdQ(w,kind){const mode=WD.d.settings.quizMode;let type;
@@ -3505,9 +3556,9 @@ function wdSayQ(q){if(q&&(q.type==='listen'||q.type==='choice'))speak(q.w.word)}
 function wdStart(kind,ids,round){
   const ws0=wdActive();let cards=[],ws=[],testKey='';
   if(ids)ws=ids.map(id=>ws0.find(w=>w.id===id)).filter(Boolean);
-  else if(kind==='daily'){const p=wdPlan();cards=p.nw;ws=wdShuf([...p.nw,...p.rv])}
+  else if(kind==='daily'){const p=wdPlan();cards=p.nw;ws=wdShuf([...p.nw,...p.rv,...p.nt]);wdTodayKeep(p.nw.map(w=>w.id))}
   else if(kind==='repeat'){const sv=ws0.filter(w=>w.box>0);ws=wdShuf(wdShuf(sv.filter(w=>w.note)).concat(wdShuf(sv.filter(w=>!w.note))).slice(0,10))}
-  else if(kind==='wrong'){ws=wdShuf(ws0.filter(w=>w.note&&!w.writeNeeded)).slice(0,15);if(!ws.length){toast2('✏️ 쓰기를 먼저 끝낸 오답 단어만 복습할 수 있어');return}}
+  else if(kind==='wrong'){ws=wdShuf(ws0.filter(w=>w.note)).slice(0,15);if(!ws.length){toast2('오답 노트가 비었어. 멋져!');return}}
   else if(kind==='test'){const dd=wdLatestDeck();if(!dd){toast2('시험 볼 단어장이 없어');return}ws=wdShuf(ws0.filter(w=>w.deckId===dd.id)).slice(0,20)}
   if(kind==='test'){const dd=wdLatestDeck();testKey=(WD.ses&&WD.ses.testKey)||`${dd?dd.id:'x'}|${WD.d.today}`}
   if(!ws.length){toast2('지금은 풀 단어가 없어');return}
@@ -3517,8 +3568,11 @@ function wdStart(kind,ids,round){
 }
 function wdAnswer(out,extra){const s=WD.ses;if(!s||s.ans)return;const q=s.qs[s.qi];
   if(q.passed&&(out==='right'||out==='hint'))out='passRight';
-  s.ans=Object.assign({out},extra);s.log.push({wordId:q.w.id,result:out,hints:s.hints,given:(extra&&extra.given)||''});
-  const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
+  s.ans=Object.assign({out},extra);
+  if(!q.retry){s.log.push({wordId:q.w.id,result:out,hints:s.hints,given:(extra&&extra.given)||''});const k=out==='passRight'?'hint':out;s.o[k]=(s.o[k]||0)+1;
+    if((out==='wrong'||out==='unknown')&&s.kind!=='test'){   // 12-29 틀린 단어는 두세 문제 뒤에 두 번 더 나와요 (연습이라 기록·코인에는 안 들어가요)
+      const mk=n=>Object.assign({},wdQ(q.w,s.kind),{retry:n,rv:false,passed:false});
+      const a=Math.min(s.qi+3,s.qs.length);s.qs.splice(a,0,mk(1));const b=Math.min(a+3,s.qs.length);s.qs.splice(b,0,mk(2))}}
   if(out==='pass'){s.passUsed++;s.qs.push(Object.assign({},q,{passed:true}))}
   sfx({right:'first',hint:'ok',passRight:'ok',wrong:'no',unknown:'no',pass:'hint'}[out]||'tap');
   render();if(out==='right'||out==='hint'||out==='passRight')speak(q.w.word);
@@ -3557,40 +3611,48 @@ function wdQView(){const s=WD.ses;if(!s||!WD.d){S.scr='wd';return wdView()}
   let area='';
   if(q.type==='choice'||q.type==='listen'){area=`<div class="opts">${q.opts.map((o,i)=>{const cls=A?(o.id===w.id?' ok':A.pick===i?' x':' x'):'';return `<button class="opt${cls}" data-act="wdpick" data-v="${i}"${A?' disabled':''}><span class="n">${i+1}</span>${o.emoji?`<span class="emo">${esc(o.emoji)}</span> `:''}${esc(o.text)}</button>`}).join('')}</div>`}
   else{const L=w.word.replace(/ /g,''),hn=Math.max(0,Math.min(3,L.length-(q.type==='hint'?1:0)-1)),show=q.type==='hint'?1+s.hints:s.hints,mask=w.word.split('').map((c,i)=>c===' '?' ':i<show?c:'_').join('');
-    const cost=WD.d.rule.hintCost[s.hints+1]||0;
+    const cost=q.retry?0:(WD.d.rule.hintCost[s.hints+1]||0);
     area=A?'':`<div class="wdspell"><p class="wdmask" aria-label="힌트">${esc(mask)}</p><input id="wdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써 봐" aria-label="영어 단어 쓰기"><div class="acts"><button class="main" data-act="wdspell">확인</button></div>
-      <div class="tools">${s.hints<hn?`<button data-act="wdhint">💡 한 글자 보기${cost?` 🪙${cost}`:' (무료)'}</button>`:''}<button data-act="wdunk">모르겠어</button>${wdPassLeft()>0&&!q.passed?`<button data-act="wdpass">⏭ 패스 (${wdPassLeft()})</button>`:''}</div></div>`}
+      <div class="tools">${s.hints<hn?`<button data-act="wdhint">💡 한 글자 보기${cost?` 🪙${cost}`:' (무료)'}</button>`:''}<button data-act="wdunk">모르겠어</button>${wdPassLeft()>0&&!q.passed&&!q.retry?`<button data-act="wdpass">⏭ 패스 (${wdPassLeft()})</button>`:''}</div></div>`}
   const fb=A?`<div class="${ok?'good':'fb'}">${ok?`<div class="gs">🪙</div><div class="j">${A.out==='right'?'딩동댕! 한 번에!':'맞았어!'}</div>`:A.out==='pass'?'<b class="t">⏭ 나중에 다시 나와</b>':`<b class="t">${A.out==='unknown'?'괜찮아, 이번에 외우자':'아쉬워!'}</b>`}
     <div class="ex"><b>${esc(w.word)}</b> = ${esc(w.meaning)}${A.given&&!ok?` · 내가 쓴 답: ${esc(A.given)}`:''}</div>
     <div class="acts"><button data-say="${esc(w.word)}">🔊 듣기</button><button class="main" data-act="wdnextq">${s.qi+1<s.qs.length?'다음 ▶':'다 풀었어! ▶'}</button></div></div>`:'';
   return top+`<div style="--sc:${WD_COLOR}"><div class="prog">${s.qs.map((_,j)=>`<i class="${j<s.qi?'on':j===s.qi?'now':''}"></i>`).join('')}</div>
-  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.rv?' · <span class="wdrv">🔁 복습</span>':s.kind==='daily'&&!q.passed?' · <span class="wdnew">✨ 새 단어</span>':''}${q.passed?' · ⏭ 패스했던 단어':''}${w.note?' · 📕 오답 노트':''}</div>${s.qi===0&&!s.ans&&s.kind==='daily'&&s.nRv?`<p class="wdplan">새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개가 섞여 나와.</p>`:''}
+  <div class="play"><section class="card qbox"><div class="qk">${s.qi+1} / ${s.qs.length}${q.retry?` · <span class="wdrv">📕 아까 틀린 단어 · 다시 ${q.retry}/2</span>`:q.rv?' · <span class="wdrv">🔁 복습</span>':s.kind==='daily'&&!q.passed?' · <span class="wdnew">✨ 새 단어</span>':''}${q.passed?' · ⏭ 패스했던 단어':''}${w.note&&!q.retry?' · 📕 오답 노트':''}</div>${s.qi===0&&!s.ans&&s.kind==='daily'&&s.nRv?`<p class="wdplan">새 단어 ${s.nNew}개 + 🔁 복습 ${s.nRv}개가 섞여 나와.</p>`:''}
     ${q.type==='listen'?`<button class="wdbig" data-say="${esc(w.word)}">🔊 듣고 뜻 고르기</button>`:q.type==='choice'?`<div class="wdq"><b class="wdword">${esc(w.word)}</b><button data-say="${esc(w.word)}" aria-label="듣기">🔊</button></div><p>뜻을 골라 봐</p>`:`<div class="wdq"><span class="wdemo">${esc(w.emoji||'')}</span><b class="wdmean">${esc(w.meaning)}</b></div><p>영어로 써 봐${q.type==='hint'?' (첫 글자를 보여 줄게)':''}</p>`}
     ${fb}</section><section>${area}</section></div></div>`;
 }
 /* ---------- 쓰기 연습 (줄마다 손가락으로 쓰고 마지막에 쳐 보기) ---------- */
-function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;const S2=WD.d.settings,n=Math.max(1,S2.traceLines)+Math.max(0,S2.writeLines);
-  WD.pad={w,trace:Math.max(1,S2.traceLines),inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0)}
+function wdOpenPad(id){const w=(WD.d.words||[]).find(x=>x.id===id);if(!w)return;const S2=WD.d.settings,n=1+Math.max(3,S2.writeLines||0);
+  WD.pad={w,trace:1,inked:Array(n).fill(false),step:'lines',err:''};S.scr='wdpad';render();window.scrollTo(0,0);speak(w.word)}
+/* 12-29 써 보기: 하얀 종이 · 첫 줄은 연한 글자 따라 쓰기 · 나머지는 안 보고 · 펜/지우개 굵기 */
 function wdPadView(){const P=WD.pad;if(!P){S.scr='wd';return wdView()}
+  const list=wdTodayWords(),T=WD.d.today_||{},wr=T.writes||{};
   const top=`<div class="bar" style="--sc:${WD_COLOR}"><button class="back" data-act="wdpadx">← 단어 저금</button><h2>✏️ 써 보기</h2>${sndBtn()}</div>`;
-  if(P.step==='check')return top+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
+  const chips=list.length>1?`<div class="wdchips wdwchips">${list.map(w=>`<button data-act="wdwrite" data-v="${esc(w.id)}" class="${w.id===P.w.id?'cur':''}${wr[w.id]?' done':''}">${esc(w.word)}${wr[w.id]?' ✓':''}</button>`).join('')}</div>`:'';
+  if(P.step==='check')return top+chips+`<section class="card qbox"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdmean">${esc(P.w.meaning)}</b></div><p>이제 안 보고 쳐 봐</p>
     <input id="wdPadIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="영어 단어 치기">${P.err?`<p class="wderr">${esc(P.err)}</p>`:''}
     <div class="acts"><button data-act="wdpadback">다시 쓰기</button><button class="main" data-act="wdpadok">확인</button></div></section>`;
   const all=P.inked.every(Boolean);
-  return top+`<section class="card"><div class="wdq"><b class="wdword">${esc(P.w.word)}</b><button data-say="${esc(P.w.word)}" aria-label="듣기">🔊</button><span class="wdmean">${esc(P.w.meaning)}</span></div>
-    <p class="wdsm">위 ${P.trace}줄은 보고 따라 쓰고, 아래 줄은 안 보고 써 봐. 다 쓰면 확인!</p>
-    <div class="wdlines">${P.inked.map((d,i)=>`<div class="wdline${i<P.trace?' tr':''}"><canvas data-line="${i}" aria-label="${i+1}번째 줄"></canvas>${i<P.trace?`<span class="ghost">${esc(P.w.word)}</span>`:''}<button data-act="wdpadclr" data-v="${i}" aria-label="${i+1}번째 줄 지우기">↺</button></div>`).join('')}</div>
-    <div class="acts"><button class="main" data-act="wdpadnext"${all?'':' disabled'}>다 썼어 ▶</button></div></section>`;
+  return top+chips+`<section class="card"><div class="wdq"><span class="wdemo">${esc(P.w.emoji||'')}</span><b class="wdword">${esc(P.w.word)}</b><button data-say="${esc(P.w.word)}" aria-label="듣기">🔊</button><span class="wdmean">${esc(P.w.meaning)}</span></div>
+    <p class="wdsm">첫 줄은 연한 글자를 보고 따라 쓰고, 아래 ${P.inked.length-1}줄은 안 보고 써 봐. 다 쓰면 확인!</p>
+    <div class="inkbar" role="toolbar" aria-label="펜과 지우개">${wdInkBar()}</div>
+    <div class="wdpaper"><div class="wdlines">${P.inked.map((d,i)=>`<div class="wdline${i<P.trace?' tr':''}"><canvas data-line="${i}" aria-label="${i+1}번째 줄"></canvas>${i<P.trace?`<span class="ghost">${esc(P.w.word)}</span>`:''}<span class="lab">${i+1}줄 · ${i<P.trace?'보고 따라 쓰기':'안 보고 쓰기'}</span><button data-act="wdpadclr" data-v="${i}" aria-label="${i+1}번째 줄 지우기">↺</button></div>`).join('')}</div></div>
+    <div class="acts"><button data-act="wdpadall">🗑 모두 지우기</button><button class="main" data-act="wdpadnext"${all?'':' disabled'}>다 썼어 ▶</button></div></section>`;
 }
-function wdInitPad(){const P=WD.pad;if(!P||P.step!=='lines')return;
+function wdInkBar(){return inkBar('data-act="wdink" data-v').replace(/data-v="(pw|ew)" data-i="(\d)"/g,'data-v="$1:$2"')}
+function wdInitPad(){const P=WD.pad;if(!P||P.step!=='lines')return;let penSeen=false;
   app.querySelectorAll('.wdline canvas').forEach(cv=>{const i=+cv.dataset.line,r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-    cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);const g=cv.getContext&&cv.getContext('2d');if(!g)return;g.scale(dpr,dpr);g.lineWidth=4;g.lineCap='round';g.strokeStyle='#173049';
+    cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);const g=cv.getContext&&cv.getContext('2d');if(!g)return;g.scale(dpr,dpr);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#1b2a4a';
     let on=false;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
-    const down=e=>{on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const [x,y]=pt(e);g.beginPath();g.moveTo(x,y)};
-    const move=e=>{if(!on)return;e.preventDefault&&e.preventDefault();const [x,y]=pt(e);g.lineTo(x,y);g.stroke();if(!P.inked[i]){P.inked[i]=true;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=!P.inked.every(Boolean)}};
-    const up=()=>{on=false};
+    const down=e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;   // 펜슬을 쓰면 손바닥은 무시
+      on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}const [x,y]=pt(e);const er=INK.tool==='eraser';
+      g.globalCompositeOperation=er?'destination-out':'source-over';g.lineWidth=inkW(INK.tool)*(er?1:1.4);g.beginPath();g.moveTo(x,y);g.lineTo(x+.1,y+.1);g.stroke()};
+    const move=e=>{if(!on)return;e.preventDefault&&e.preventDefault();const [x,y]=pt(e);g.lineTo(x,y);g.stroke();
+      if(INK.tool!=='eraser'&&!P.inked[i]){P.inked[i]=true;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=!P.inked.every(Boolean)}};
+    const up=()=>{on=false;g.globalCompositeOperation='source-over'};
     cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-    cv._clear=()=>{g.clearRect(0,0,cv.width,cv.height);P.inked[i]=false;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=true}})}
+    cv._clear=()=>{g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.restore();P.inked[i]=false;const b=app.querySelector('[data-act="wdpadnext"]');if(b)b.disabled=true}})}
 /* ---------- 단어 창고 ---------- */
 function wdStoreView(){const T=WD.st||{};
   const top=`<div class="bar" style="--sc:#e0a100"><button class="back" data-act="${T.level?'wdstlv':'wdhome'}">${T.level?'← 학년 고르기':'← 단어 저금'}</button><h2>📚 단어 창고</h2>${sndBtn()}</div>`;
@@ -3625,7 +3687,7 @@ const WD_ACT={
   wdpick:v=>{const s=WD.ses,q=s.qs[s.qi],i=+v;wdAnswer(q.opts[i].id===q.w.id?'right':'wrong',{pick:i})},
   wdspell:()=>{const s=WD.ses,el=document.getElementById('wdIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 써 줘');return}
     const ok=wdNorm(v)===wdNorm(s.qs[s.qi].w.word);if(!ok&&el){el.classList.add('shake')}wdAnswer(ok?(s.hints?'hint':'right'):'wrong',{given:v})},
-  wdhint:()=>{const s=WD.ses,cost=WD.d.rule.hintCost[s.hints+1]||0;if(cost>wdCoin()){toast2(`코인이 모자라 (🪙${cost} 필요). 「모르겠어」를 눌러도 괜찮아`);return}
+  wdhint:()=>{const s=WD.ses,cost=s.qs[s.qi].retry?0:(WD.d.rule.hintCost[s.hints+1]||0);if(cost>wdCoin()){toast2(`코인이 모자라 (🪙${cost} 필요). 「모르겠어」를 눌러도 괜찮아`);return}
     const el=document.getElementById('wdIn'),v=el?el.value:'';s.spent+=cost;s.hints++;sfx('hint');render();const e2=document.getElementById('wdIn');if(e2){e2.value=v;e2.focus()}},
   wdunk:()=>wdAnswer('unknown',{given:''}),
   wdpass:()=>{if(wdPassLeft()<=0){toast2('오늘 패스를 다 썼어');return}wdAnswer('pass',{given:''})},
@@ -3641,13 +3703,16 @@ const WD_ACT={
   wdwrite:v=>{sfx('tap');wdOpenPad(v)},
   wdpadx:()=>{WD.pad=null;S.scr='wd';render()},
   wdpadclr:v=>{const cv=app.querySelector(`canvas[data-line="${v}"]`);if(cv&&cv._clear)cv._clear()},
+  wdpadall:()=>{app.querySelectorAll('.wdline canvas').forEach(cv=>{if(cv._clear)cv._clear()})},
+  wdink:v=>{const [k,i]=String(v).split(':');inkPick(k,+i||0);const b=app.querySelector('.inkbar');if(b)b.innerHTML=wdInkBar()},   // 다시 그리지 않아서 쓴 글씨는 그대로
   wdpadnext:()=>{WD.pad.step='check';WD.pad.err='';render();const el=document.getElementById('wdPadIn');if(el)el.focus()},
   wdpadback:()=>{const P=WD.pad;P.step='lines';P.inked=P.inked.map(()=>false);render()},
   wdpadok:()=>{const P=WD.pad,el=document.getElementById('wdPadIn'),v=el?el.value:'';if(!v.trim()){toast2('영어로 쳐 줘');return}
     if(wdNorm(v)!==wdNorm(P.w.word)){sfx('no');P.err='조금 달라. 다시 보고 써 볼까?';render();return}
     famApi('eWriteDone',{wordId:P.w.id,lines:P.inked.length,typed:v}).then(r=>{const w=WD.d.words.find(x=>x.id===P.w.id);if(w)w.writeNeeded=false;
-      WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
-      toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');render()})
+      WD.d.today_.writes=WD.d.today_.writes||{};WD.d.today_.writes[P.w.id]=r.countToday;WD.d.coins.balance=r.balance;WD.pad=null;S.scr='wd';sfx('stamp');gainXP(S.kid,XP_ENG.write,0,'영단어 쓰기','ew');
+      toast2(r.coin?`✏️ 다 썼어! 🪙+${r.coin}`:'✏️ 다 썼어! (오늘 이 단어 코인은 다 받았어)');
+      const nx=wdTodayWords().find(w=>w.id!==P.w.id&&!(WD.d.today_.writes||{})[w.id]);if(nx){wdOpenPad(nx.id);return}render()})
     .catch(e=>{sfx('no');P.err=e.message||'보내지 못했어';render()})},
   wdfill:()=>{if(WD.busy)return;WD.busy=true;sfx('tap');render();wdAutoFill(WD.d,true).then(d=>{WD.busy=false;WD.d=d;rvCache.eng={at:Date.now(),d};const p=wdPlan();if(p.nw.length+p.rv.length){wdStart('daily')}else{toast2('창고에서 채울 새 단어를 못 찾았어. 창고에서 골라 봐!');render()}})},
   wdstore:()=>{WD.st={busy:true};S.scr='wdst';render();famApi('eBankList',{}).then(d=>{WD.st={levels:d.levels||[]};render()}).catch(e=>{WD.st={err:e.message||'창고를 못 열었어',levels:null};render()})},
@@ -3679,6 +3744,7 @@ function subjCards(){const kr=kd(S.kid),c=kr.cal[dk()]||{};
     <span class="meta"><span>${c.nw?`오늘 ${c.nw}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>주제를 골라 쓰고, 코치 힌트로 고쳐 써</span></span></button>
   <button class="subc" data-act="wd" style="--sc:${WD_COLOR}"><span class="badge">🐷</span><b>영단어</b><small>단어 저금${E?` · 🪙${E.coins.balance}`:''}</small>
     <span class="meta"><span>${c.ew?`오늘 ${c.ew}번 했어 ✔`:'오늘 아직 안 했어'}</span><span>${P?`오늘 저금 ${P.nw.length+P.rv.length}개${E.today_.daily?' · 끝냈어':''}`:'새 단어 + 복습을 저금통에 쏙'}</span></span></button>`}
+window.__studyWD=WD;   // 시험·점검용
 
 /* =====================================================================
    11) 오늘의 복습 — 세 가지 복습을 한 화면에 모아요
@@ -5753,7 +5819,7 @@ function eSubmit_(pid, p) {
         if (box >= 5) P.graduated = true; else box++;
         P.box = box; P.dueDate = addDays_(t, E_RULE.GAP[Math.min(box, 5)]); coinWord += E_RULE.COIN.right; ups.push(a.wordId);
       }
-      if (bool_(w.inWrongNote) && !bool_(w.writeNeeded)) { // 오답 극복 세기 (쓰기를 끝낸 뒤부터, 다른 날만)
+      if (bool_(w.inWrongNote)) { P.writeNeeded = false; // 오답 극복 세기 (다른 날만, 12-29 쓰기 조건 뺌)
         const days = String(w.overDays || '').split(',').filter(String);
         if (days[days.length - 1] !== t) days.push(t);
         if (days.length >= E_RULE.OVER_NEED) { P.inWrongNote = false; P.overDays = ''; P.overcomeCount = eNum_(w.overcomeCount) + 1; overs.push(a.wordId); }
@@ -5765,7 +5831,7 @@ function eSubmit_(pid, p) {
       if (isDue) { coinWord += E_RULE.COIN.hint; P.dueDate = tmr; } else if (due > tmr) P.dueDate = tmr; // 단계는 그대로, 내일 다시
     } else { // wrong / unknown → 1단계부터, 오답 노트, 쓰기 필수
       if (res === 'wrong') { o.wrong++; P.wrongCount = eNum_(w.wrongCount) + 1; } else { o.unknown++; P.unknownCount = eNum_(w.unknownCount) + 1; }
-      P.box = 1; P.graduated = false; P.dueDate = tmr; P.inWrongNote = true; P.wrongTag = res; P.overDays = ''; P.writeNeeded = true;
+      P.box = 1; P.graduated = false; P.dueDate = tmr; P.inWrongNote = true; P.wrongTag = res; P.overDays = ''; P.writeNeeded = false; // 12-29 쓰기 없이 바로 오답 복습
     }
     if (kind === 'test' && round > 0 && (res === 'right' || res === 'hint')) retestCoins += E_RULE.COIN.retest;
     P.lastResult = res; P.lastDate = t;
@@ -5955,7 +6021,7 @@ function eOral_(pid, results) {
   (Array.isArray(results) ? results : []).slice(0, 50).forEach(r => {
     const w = my[r.wordId]; if (!w) return;
     if (r.ok) { right++; patches[w.id] = { rightCount: eNum_(w.rightCount) + 1, box: Math.max(1, eNum_(w.box)), lastResult: 'right', lastDate: t }; }
-    else { wrong++; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'wrong', overDays: '', writeNeeded: true, lastResult: 'wrong', lastDate: t }; }
+    else { wrong++; patches[w.id] = { wrongCount: eNum_(w.wrongCount) + 1, box: 1, graduated: false, dueDate: tmr, inWrongNote: true, wrongTag: 'wrong', overDays: '', writeNeeded: false, lastResult: 'wrong', lastDate: t }; }
   });
   ePatchMany_('E_Words', patches);
   eInsert_('E_Sessions', { id: 'oral' + Utilities.getUuid().slice(0, 12), profileId: pid, date: t, kind: 'oral', round: 0, right, hint: 0, wrong, unknown: 0, pass: 0, coins: 0, by: eActor_() });
