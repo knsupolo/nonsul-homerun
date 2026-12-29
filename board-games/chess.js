@@ -178,7 +178,10 @@
       const caps = ms.filter(m => m.cap);
       return caps.length && r() < 0.45 ? pick(caps) : pick(ms);
     }
-    const cfg = { 2: [1, false, 2000, 0.25], 3: [2, false, 8000, 0.08], 4: [3, true, 40000, 0], 5: [4, true, 90000, 0] }[lv];
+    // 부엉이·용: 한 수 앞 → 두 수 앞 → … 차례로 깊게 보고, 계산량 안에서 끝까지 본 깊이의 답만 씀
+    // (예전엔 계산량이 바닥나면 뒤쪽 후보를 대충 보고 골라서, 용이 부엉이보다 약했음)
+    if (lv >= 4) return deepMove(st, ms, lv === 4 ? 3 : 4, lv === 4 ? 40000 : 150000);
+    const cfg = { 2: [1, false, 2000, 0.25], 3: [2, false, 8000, 0.08] }[lv];
     if (r() < cfg[3]) return pick(ms);
     const nodes = { n: 0, max: cfg[2] };
     let best = [], bestV = -Infinity;
@@ -187,6 +190,24 @@
       if (v > bestV + 0.001) { bestV = v; best = [m]; }
     }
     return best[0];
+  }
+
+  function deepMove(st, ms, maxD, budget) {
+    const nodes = { n: 0, max: budget };
+    let list = order(ms.slice()), best = list[0];
+    for (let d = 1; d <= maxD; d++) {
+      let alpha = -Infinity, bm = null; const sc = [];
+      for (const m of list) {
+        const v = -negamax(make(st, m), d - 1, -Infinity, -alpha, nodes, true);
+        if (nodes.n > nodes.max) { bm = null; break; }
+        sc.push([m, v]); if (v > alpha) { alpha = v; bm = m; }
+      }
+      if (!bm) break;
+      best = bm;
+      if (alpha >= MATE) break;
+      sc.sort((a, b) => b[1] - a[1]); list = sc.map(x => x[0]).concat(list.filter(m => !sc.some(x => x[0] === m)));
+    }
+    return best;
   }
 
   /* ---------- 잘한 수 ---------- */
