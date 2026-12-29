@@ -57,17 +57,18 @@ h1,h2,h3,p{margin:0}
 .say{font-weight:800;line-height:1.45}
 .home{flex:1;display:flex;gap:14px;min-height:0}
 .evgrid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
-.ev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:20px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:150px}
+.ev{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:20px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:min(56vh,380px)}
 .ev:active{transform:translateY(3px);box-shadow:0 1px 0 #D8BF95}
-.ev .ic{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center}
-.ev b{font-family:var(--head);font-size:22px;font-weight:400}
+.ev .ic{width:clamp(48px,9vh,84px);height:clamp(48px,9vh,84px);border-radius:18px;display:flex;align-items:center;justify-content:center}
+.ev b{font-family:var(--head);font-size:clamp(20px,3.2vh,28px);font-weight:400}
+.ev .how{font-size:14px;font-weight:700;line-height:1.4;color:var(--ink)}
 .ev small{font-size:13px;color:var(--ink2);font-weight:700;line-height:1.35}
 .ev .rec{margin-top:auto;font-size:13px;font-weight:800;color:var(--green)}
 .side{width:210px;display:flex;flex-direction:column;gap:10px}
 .medals{display:flex;justify-content:space-between;font-weight:900;font-size:15px}
 .m-g{color:#8A6508}.m-s{color:#5B6570}.m-b{color:#8B4E1E}
 .kids{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:center;flex:1}
-.kidbtn{width:150px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:22px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;font-weight:900;font-size:18px;color:var(--ink);cursor:pointer}
+.kidbtn{width:clamp(140px,18vw,190px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:22px;background:var(--cream);border:2px solid #D8BF95;box-shadow:0 4px 0 #D8BF95;font:inherit;font-weight:900;font-size:18px;color:var(--ink);cursor:pointer}
 .kidbtn.on{border:3px solid var(--green);background:#FFF2D6}
 .kidbtn:active{transform:translateY(3px)}
 .av-svg{display:block}
@@ -114,7 +115,7 @@ table.rk td,table.rk th{padding:7px 6px;border-bottom:2px dashed #E6D3B3;text-al
 table.rk th{font-size:13px;color:var(--ink2)}
 #rot{display:none}
 @media (orientation:portrait){#rot{display:flex;position:fixed;inset:0;z-index:99;background:var(--paper);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-weight:900;font-size:20px}}
-@media (max-height:430px){.ev{min-height:118px;padding:10px}.ev .ic{width:42px;height:42px}.ev b{font-size:19px}.ttl{font-size:22px}.side{width:180px}.btn{min-height:44px}.btn.foot{height:78px;width:104px}}
+@media (max-height:430px){.ev{min-height:0;padding:10px}.ev .how{display:none}.ev .ic{width:42px;height:42px}.ev b{font-size:19px}.ttl{font-size:22px}.side{width:180px}.btn{min-height:44px}.btn.foot{height:78px;width:104px}}
 </style>
 </head>
 <body>
@@ -227,13 +228,13 @@ const SCREENS = {
   kids() {
     const list = kids();
     return topbar('별정원 하계 올림픽', '누가 할까요? 보드게임방 친구들이 그대로 나와요') +
-      '<div class="kids">' + list.map(k => '<button class="kidbtn' + (k.id === O.cur ? ' on' : '') + '" data-a="pickKid" data-v="' + k.id + '">' + avatarSvg(k, 86) + esc(k.name) + '</button>').join('') +
+      '<div class="kids">' + list.map(k => '<button class="kidbtn' + (k.id === O.cur ? ' on' : '') + '" data-a="pickKid" data-v="' + k.id + '">' + avatarSvg(k, 104) + esc(k.name) + '</button>').join('') +
       '<button class="kidbtn" data-a="newKid"><svg aria-hidden="true" width="86" height="86" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#D8BF95" stroke-width="3" stroke-dasharray="8 6"/><path d="M50 32v36M32 50h36" stroke="#2F7D5B" stroke-width="7" stroke-linecap="round"/></svg>새 친구</button></div>';
   },
   home() {
     const k = cur(); if (!k) return SCREENS.kids();
     const ok = oKid(k.id);
-    const cards = E.EVENTS.map(e => '<button class="ev" data-a="event" data-v="' + e.id + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 32) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small><span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
+    const cards = E.EVENTS.map(e => '<button class="ev" data-a="event" data-v="' + e.id + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small><span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
     return topbar('별정원 하계 올림픽', esc(k.name) + ', 종목을 골라 봐!') +
       '<div class="home"><div class="evgrid">' + cards + '</div><div class="side">' +
       '<button class="btn honey" style="min-height:64px;font-size:20px" data-a="go" data-v="tour">' + ic(IC.trophy, 24) + '대회 열기</button>' +

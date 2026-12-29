@@ -15,7 +15,7 @@
 
   /* ---------- 무대: 캔버스 하나와 그리기 반복 ---------- */
   function Stage(host) {
-    const cv = document.createElement('canvas'); cv.className = 'stage-cv'; host.appendChild(cv);
+    const cv = document.createElement('canvas'); cv.className = 'stage-cv'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '경기 화면'); host.appendChild(cv);
     const ctx = cv.getContext('2d'); const S = { cv, ctx, W: 0, H: 0, scene: null, raf: 0, last: 0, host };
     function fit() { const r = host.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); S.W = r.width; S.H = r.height; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; ctx.setTransform(d, 0, 0, d, 0, 0); }
     fit(); S.ro = new ResizeObserver(fit); S.ro.observe(host);
@@ -61,7 +61,7 @@
       // 바람 깃발
       const wx = W - 70, wy = 54, w = opts.wind || 0;
       ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx, wy - 26); ctx.lineTo(wx, wy + 30); ctx.stroke();
-      ctx.fillStyle = C.red; ctx.beginPath(); ctx.moveTo(wx, wy - 26); ctx.lineTo(wx + w * 12, wy - 18); ctx.lineTo(wx, wy - 10); ctx.fill();
+      ctx.fillStyle = C.red; ctx.beginPath(); ctx.moveTo(wx, wy - 26); ctx.lineTo(wx + (w === 0 ? 0 : Math.sign(w) * (14 + Math.abs(w) * 10)), wy - 18); ctx.lineTo(wx, wy - 10); ctx.fill();
       label(ctx, w === 0 ? '바람 없음' : '바람 ' + (w < 0 ? '← ' : '→ ') + Math.abs(w), wx, wy + 44, 15, C.ink);
       if (sc.fly) { const f = sc.fly, k = f.k, x = g.cx + f.x * g.R, y = g.cy + f.y * g.R, sx = W * 0.5, sy = H + 20; ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.beginPath(); const px = sx + (x - sx) * k, py = sy + (y - sy) * k; ctx.moveTo(px, py); ctx.lineTo(px + (sx - x) * 0.08, py + (sy - y) * 0.08); ctx.stroke(); }
       // 당기기 막대 + 조준경
@@ -74,7 +74,7 @@
           if (opts.help === 'low') { const lx = x + w * E.Archery.WIND_DRIFT * g.R; ctx.setLineDash([5, 5]); ctx.strokeStyle = C.red; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(lx, y, 5, 0, 7); ctx.fill(); }
           if (sc.holdT > 3) label(ctx, '팔이 떨려요! 얼른 쏴요', W / 2, H - 30, 17, C.red);
         }
-      } else if (!sc.fly && !sc.wait && !sc.msg) bubble(ctx, '화면을 누르고 아래로 쭉 당겨요', W / 2, H - 34, 17);
+      } else if (!sc.fly && !sc.wait && sc.done) bubble(ctx, '화면을 누르고 아래로 쭉 당긴 다음, 가운데에 오면 손을 떼요', W / 2, H - 34, 17);
       if (sc.msg) bubble(ctx, sc.msg, W / 2, H * 0.14, 22);
     };
     sc.down = p => { if (sc.fly || sc.wait || !sc.done) return; sc.start = p; sc.aim = { x: (r() - 0.5) * 0.5, y: (r() - 0.5) * 0.5 }; sc.pull = 0; sc.full = false; sc.holdT = 0; sc.msg = ''; };
@@ -125,7 +125,7 @@
         const s = sway(), x = g.cx + (sc.aim.x + s.x) * g.R, y = g.cy + (sc.aim.y + s.y) * g.R, rad = g.R * 0.12;
         ctx.strokeStyle = C.red; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.moveTo(x - rad * 1.6, y); ctx.lineTo(x + rad * 1.6, y); ctx.moveTo(x, y - rad * 1.6); ctx.lineTo(x, y + rad * 1.6); ctx.stroke();
         if (sc.hold > 5) label(ctx, '손이 떨려요! 지금 쏴요', W / 2, H * 0.93, 17, '#fff');
-      } else if (!sc.wait && !sc.msg) bubble(ctx, '표적 아래를 누르고 끌어서 조준, 손을 떼면 쏴요', W / 2, H * 0.93, 16);
+      } else if (!sc.wait && sc.done) bubble(ctx, '표적 아래를 누르고 끌어서 조준, 손을 떼면 쏴요', W / 2, H * 0.93, 16);
       if (sc.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (sc.flash * 2) + ')'; ctx.fillRect(0, 0, W, H); }
       if (sc.msg) bubble(ctx, sc.msg, W / 2, H * 0.09, 22);
     };
