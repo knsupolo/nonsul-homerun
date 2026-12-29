@@ -1,0 +1,98 @@
+/* =====================================================================
+ * 나무 놀이판 테마 (theme-wood.css) v1.0 — 별정원 보드게임방
+ * ---------------------------------------------------------------------
+ * 운용샘이 고른 화면 개편안 3번 '나무 놀이판'.
+ *  - index.html 안의 기본 스타일 위에 덮어씌우는 파일이에요. 색·버튼·글꼴만 바꾸고 기록·별·산 물건은 건드리지 않아요.
+ *  - 이 파일과 theme-wood.js 두 줄(index.html <head>)을 빼면 예전 하늘색 화면으로 돌아가요.
+ *  - 색 이름: 바탕 #F3E7D3 · 나무 #E8BE84 · 숲 #2F7D5B · 꿀 #E9A23B · 글자 #3B2A1A
+ * ===================================================================== */
+:root{
+  --ink:#3B2A1A; --ink2:#7A6450; --card:#FFF8EC; --cream:#FFF8EC; --paper:#F3E7D3; --track:#E6D3B3; --base:#B98B57;
+  --orange:#E9A23B; --orangeD:#B87818; --green:#2F7D5B; --greenD:#1F5A40; --blue:#3E7CA8; --blueD:#2B5B7E;
+  --pink:#C8623F; --pinkD:#94442A; --gray:#E6D3B3; --grayD:#B89E78; --red:#C23B2E; --gold:#E9A23B;
+  --head:"Gaegu","Apple SD Gothic Neo","Noto Sans KR",cursive;
+}
+body{
+  background:
+    repeating-linear-gradient(90deg,rgba(122,84,38,.035) 0 2px,transparent 2px 26px),
+    repeating-linear-gradient(0deg,rgba(122,84,38,.025) 0 1px,transparent 1px 9px),
+    linear-gradient(180deg,#F6EBDA 0%,#F3E7D3 55%,#EEDDC2 100%) fixed;
+}
+/* 손글씨 제목 (개구체). 개구체는 작아 보여서 조금 크게 */
+.top .ttl{font-family:var(--head);font-size:calc(var(--big) * 1.18);font-weight:700;text-shadow:none;letter-spacing:0}
+.top .sub{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.ov h2,.kid .nm,.island .nm{font-family:var(--head);font-weight:700;letter-spacing:0}
+.ov h2{font-size:32px}
+.island .nm,.kid .nm{font-size:calc(var(--big) * 1.15)}
+.chip{background:var(--cream);box-shadow:0 3px 0 #D9C09A;border:1px solid #EAD9BD}
+.chip svg{vertical-align:-3px}
+.card{background:var(--cream);border-radius:18px;border:1px solid #EAD9BD;box-shadow:0 5px 0 #D9C09A,0 10px 20px rgba(90,62,37,.10)}
+
+/* ===== 두툼한 나무 버튼 =====
+   평소엔 6px 나무 받침 위에 올라와 있다가, 누르는 순간 5px 꾹 내려가 받침이 1px만 남아요. */
+.btn{border-radius:16px;color:var(--fg,#fff);font-weight:800;
+  background:var(--c,var(--orange));box-shadow:0 6px 0 var(--d,var(--orangeD)),0 9px 14px rgba(90,62,37,.20);
+  border:1px solid rgba(59,42,26,.10)}
+.btn:not(.green):not(.blue):not(.pink):not(.white):not(.gray){--fg:var(--ink)}
+.btn.down{transform:translateY(5px) scale(.97);box-shadow:0 1px 0 var(--d,var(--orangeD)),0 2px 4px rgba(90,62,37,.16)}
+.btn.white{--c:var(--cream);--d:var(--base);color:var(--ink)}
+.btn.gray{--c:var(--gray);--d:var(--grayD);color:var(--ink)}
+.btn.lock{filter:grayscale(.7) sepia(.25);opacity:.75}
+.btn[disabled]{filter:grayscale(.6) sepia(.2);opacity:.55}
+.btn .badge{background:var(--red);box-shadow:0 2px 0 #8E2A20}
+.btn.small{border-radius:13px}
+.icon svg{display:block;width:1em;height:1em}
+.menu .btn{border-radius:18px;font-family:var(--head);font-weight:700;font-size:calc(var(--big) * 1.12)}
+.menu .btn small{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;font-weight:700}
+.menu .btn .icon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;background:rgba(255,248,236,.9);box-shadow:inset 0 -3px 0 rgba(90,62,37,.15);font-size:26px;flex:none}
+
+/* 아이 카드 */
+.kid{background:var(--cream);--c:var(--cream);--d:var(--base);border-radius:18px}
+.kid .st{color:var(--ink2)}
+
+/* 섬 지도: 나무 판 위 크림색 칸 */
+.map{gap:14px}
+.island,.island.sea{background:var(--cream);--c:var(--cream);--d:var(--base);border-radius:18px;min-height:176px;gap:8px}
+.island .em{font-size:64px;filter:none;display:flex;align-items:center;justify-content:center;width:72px;height:72px}
+.island .em svg{width:100%;height:100%}
+.island .pg{background:var(--track);height:9px}
+.island .pg i{background:var(--green)}
+.island .flag{background:var(--gold);color:#3B2A1A;box-shadow:0 2px 0 #B87818}
+.island.lock .em{filter:grayscale(1) opacity(.45)}
+
+/* 컴퓨터 친구 (도장처럼 테두리 있는 얼굴) */
+.ch{background:var(--cream);--c:var(--cream);--d:var(--base);border-radius:18px}
+.ch .face{font-size:58px;line-height:1;display:flex;align-items:center;justify-content:center;height:62px}
+.ch .face svg{width:62px;height:62px}
+.ch .nm{font-family:var(--head);font-weight:700;font-size:calc(var(--fs) * 1.2)}
+.ch .lv{color:var(--ink2)}
+
+/* 판 화면 */
+.who{background:var(--cream);border:1px solid #EAD9BD;box-shadow:0 4px 0 #D9C09A;border-radius:16px}
+.who .av{display:flex;align-items:center;justify-content:center;width:48px;height:48px;font-size:40px}
+.who .av svg{width:48px;height:48px}
+.who .bub{background:var(--paper);border-radius:12px;color:var(--ink)}
+.who .bub.warn{background:#FBE1D8;color:#9C3320}
+.who .bub.good{background:#E2F0E0;color:#1F5A40}
+.boardwrap svg{border-radius:12px;box-shadow:0 8px 0 var(--edge,#A87745),0 14px 22px rgba(90,62,37,.28)}
+.bar .btn{border-radius:14px;font-weight:800}
+.bar .btn .icon{font-size:24px;height:24px}
+.bar .btn .icon svg{width:24px;height:24px}
+.lessonstep i{background:var(--track)} .lessonstep i.on{background:var(--green)} .lessonstep i.now{background:var(--orange)}
+
+/* 팝업·알림 */
+.ov{background:rgba(59,42,26,.45)}
+.ov .big{display:flex;align-items:center;justify-content:center;min-height:62px}
+.ov .big svg{width:72px;height:72px}
+.starline{color:#B87818}
+.toast{background:#3B2A1A;color:#FFF8EC;border-radius:14px}
+input.t{border-color:var(--track);background:#FFFDF8}
+input.t:focus{border-color:var(--green)}
+.pick .btn{--c:var(--cream);--d:var(--base)}
+.pick .btn.on{--c:#F8DFA9;--d:#B87818;outline:3px solid var(--gold)}
+.row{border-bottom-color:#EAD9BD}
+.seg .btn{--c:var(--paper);--d:#D9C09A;color:var(--ink)}
+.seg .btn.on{--c:var(--green);--d:var(--greenD);color:#fff}
+.hold i{background:var(--green)}
+/* 글 사이에 들어간 친구 얼굴 */
+.fc{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.3em}

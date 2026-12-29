@@ -12,6 +12,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 나무 놀이판 테마 (화면 개편안 3번). 아래 세 줄을 빼면 예전 화면으로 돌아가요 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
+<script src="theme-wood.js?v=1.0"></script>
 <!--
   별정원 보드게임방 v1.0 (2026-12-29)
   ─────────────────────────────────────
@@ -158,6 +161,7 @@ input.t:focus{border-color:var(--blue)}
 .lessonstep i.on{background:var(--green)} .lessonstep i.now{background:var(--orange)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="theme-wood.css?v=1.0">
 </head>
 <body>
 <div id="app"></div>
@@ -201,7 +205,7 @@ function giveStars(n, why) {
 /* ===== 별 지갑과 상점 =====
  * 모은 별(total)에서 상점에서 쓴 별(spent)을 뺀 만큼이 지갑. 하루 상한은 '모으는' 별에만 걸려요. */
 const THEMES = {
-  wood:   { name: '나무 판', price: 0,  omok: ['#f6d79c', '#eec27a', '#e3ad62'], line: '#7a5426', edge: '#b98943', chess: ['#f3dcb2', '#b9875a'], ink: '#6b4820' },
+  wood:   { name: '나무 판', price: 0,  omok: ['#EFC991', '#E8BE84', '#DDAE6F'], line: '#6E4A24', edge: '#A87745', chess: ['#F3DCB2', '#B9875A'], ink: '#5A3E25' },
   sea:    { name: '바다 판', price: 20, omok: ['#c9ecff', '#9bd6f7', '#72bfe8'], line: '#1d4f7a', edge: '#3d7fb0', chess: ['#e3f4ff', '#6fb0dc'], ink: '#174166' },
   forest: { name: '숲속 판', price: 20, omok: ['#dcf2cc', '#b5e19d', '#93cf79'], line: '#2f5d1e', edge: '#5d9a45', chess: ['#eef7df', '#7fb069'], ink: '#264d18' },
   candy:  { name: '사탕 판', price: 25, omok: ['#ffe3f1', '#ffc8e3', '#f7aad2'], line: '#8a2a5c', edge: '#d46aa3', chess: ['#fff0f7', '#e895c0'], ink: '#7a2150' },
