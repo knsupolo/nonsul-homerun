@@ -1,0 +1,16 @@
+{
+  "name": "별정원 하계 올림픽",
+  "short_name": "하계 올림픽",
+  "description": "양궁·사격·100m·역도·멀리뛰기를 혼자, 컴퓨터랑, 둘이서, 대회로 하는 가족 올림픽. 기록은 쓰는 기기에만 저장돼요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F3E7D3",
+  "theme_color": "#E8BE84",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
