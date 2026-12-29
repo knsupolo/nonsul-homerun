@@ -2,9 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style id="zg-inline">/* 확대 막기 (2026-12-29): 1배 고정·두 번 톡톡 확대 막기·가로 넘침 잘라 냄 */html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}body,a,button,input,select,textarea,label,summary,[role="button"]{touch-action:manipulation}@supports (overflow-x:clip){html,body{overflow-x:clip}}@supports not (overflow-x:clip){body{overflow-x:hidden}}</style>
-<script src="https://knsupolo.github.io/app-drawer/zoom-guard.js?v=1.0" async></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>별정원 공부방(국영수+@)</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2826,7 +2824,7 @@ async function doorBoot(){
 /* 12/28 빠르게 열기: 지난번에 받은 프로필 목록을 이 기기에 적어 두고, 다음에 열 때는 그걸로 첫 화면을 바로 보여 줘요.
    서버에서 새 목록을 받으면 조용히 바꿔요. 서버를 미리 깨워 두는 효과도 있어서 숫자 4개 확인도 덜 기다려요. */
 const PCACHE='sr_pcache_v1';
-function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&GATE.fam&&Array.isArray(c.profiles)&&c.profiles.length?c:null}catch(e){return null}}   // 12/29: 가족 입장권이 바뀌어도(다른 앱에서 다시 로그인) 적어 둔 목록으로 먼저 열고 뒤에서 확인
+function pcRead(){try{const c=JSON.parse(localStorage.getItem(PCACHE)||'null');return c&&c.fam===GATE.fam&&Array.isArray(c.profiles)?c:null}catch(e){return null}}
 function pcWrite(d){try{localStorage.setItem(PCACHE,JSON.stringify({fam:GATE.fam,profiles:(d&&d.profiles)||[],parents:(d&&d.parents)||[]}))}catch(e){}}
 function pcApply(d){GATE.profiles=(d&&d.profiles)||[];GATE.parents=(d&&d.parents)||[];setKids(GATE.profiles);if(typeof freshStart==='function')freshStart()}
 async function loadProfiles(){
@@ -6983,9 +6981,19 @@ function hLogin(pid,pin){
       HS.tok[pid]=d.token;if(GATE.pid===pid&&GATE.kid==='LOCAL')GATE.kid=d.token;return d.token})
     .catch(e=>{if(e&&!e.offline&&/숫자가 달라요|숫자를 여러 번/.test(e.message||'')){hPinDel(pid);delete HS.cred[pid];
         if(GATE.pid===pid){toProfiles();GATE.err='숫자가 바뀌었어요. 새 숫자로 다시 들어와 주세요.';render()}}
-      if(e&&e.code==='AUTH')doorErr(e);return null})
+      if(e&&e.code==='AUTH')hFamLock();return null})
     .finally(()=>{delete HS.tokP[pid]});
   HS.tokP[pid]=p;return p}
+// 12/29: 다른 기기에서 가족 비밀번호를 바꾸면 이 기기의 가족 입장권도 끝나요. 그때는 아이 화면이 아니라 가족 비밀번호 화면으로.
+// 못 보낸 기록(저장 목록)은 지우지 않아요. 새 비밀번호로 들어와 아이가 다시 들어가면 그때 보내요.
+function hFamLock(){
+  if(GATE.view==='lock'&&!GATE.fam)return;
+  try{ls.del(TOKEN_KEY);(typeof SHARED_KEYS!=='undefined'?SHARED_KEYS:[]).forEach(k=>ls.del(k));localStorage.removeItem(PCACHE)}catch(e){}
+  HS.tok={};HS.tokP={};
+  if(typeof closeIsland==='function')closeIsland(true);
+  GATE.fam='';GATE.kid='';GATE.pid='';GATE.pin=null;GATE.view='lock';S={scr:'home'};
+  GATE.err='가족 비밀번호가 바뀌었어요. 새 비밀번호로 들어와 주세요.'+(hOut().some(o=>o.action!=='sSave')?' 저장 못 한 기록은 이 기기에 그대로 있어요.':'');
+  render()}
 async function hTok(pid){if(HS.tok[pid])return HS.tok[pid];
   if(!HS.tokP[pid]&&HS.cred[pid])hLogin(pid,HS.cred[pid]);
   if(HS.tokP[pid])return await Promise.race([HS.tokP[pid],new Promise(r=>setTimeout(()=>r(null),20000))]);
