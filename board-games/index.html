@@ -89,6 +89,7 @@ h1,h2,h3{margin:0}
 .island .flag{position:absolute;top:10px;right:10px;background:var(--gold);color:#5a3b00;font-size:13px;border-radius:10px;padding:3px 8px;font-weight:900}
 .island.sea{background:linear-gradient(180deg,#fff 0%,#fff 62%,#bfe9ff 62%,#9edcff 100%)}
 .island.lock .em{filter:grayscale(1) opacity(.5)}
+.island.stadium{grid-column:1/-1;min-height:150px;background:linear-gradient(180deg,#fff 0%,#fff 60%,#cfe8c6 60%,#a9d79c 100%)}
 
 /* 메뉴 큰 버튼 */
 .menu .btn{justify-content:flex-start;text-align:left;min-height:76px;font-size:var(--big);border-radius:22px}
@@ -482,6 +483,7 @@ const SCREENS = {
       '<div class="map">' +
       island('omok', '⚫', '오목 섬', true, Math.round((lessonsDone / 4) * 60 + Math.min(40, Object.keys(om.beaten).length * 8)), dailyLeft ? '오늘의 퍼즐 ' + dailyLeft : '') +
       island('chessGo', '♞', '체스 섬', true, Math.round(Object.keys(k.chess.lessons).length / 8 * 60 + Math.min(40, Object.keys(k.chess.beaten).length * 8)), chessDailyLeft() ? '오늘의 퍼즐 ' + chessDailyLeft() : '') + island('janggiGo', '🀄', '장기 섬', true, Math.round(Object.keys(k.janggi.lessons).length / 9 * 60 + Math.min(40, Object.keys(k.janggi.beaten).length * 8)), janggiDailyLeft() ? '오늘의 퍼즐 ' + janggiDailyLeft() : '') + island('badukGo', '⚪', '바둑 섬', true, Math.round(Object.keys(k.baduk.lessons).length / 8 * 60 + Math.min(40, (Object.keys(k.baduk.beaten['9'] || {}).length + Object.keys(k.baduk.beaten['13'] || {}).length + Object.keys(k.baduk.beaten.cap || {}).length) * 8)), badukDailyLeft() ? '오늘의 퍼즐 ' + badukDailyLeft() : '') +
+      '<button class="btn island stadium" data-a="olympics"><span class="flag">새로 열림</span><span class="em">🏅</span><span class="nm">하계 올림픽 경기장</span><span class="muted">양궁·사격·100m·역도·멀리뛰기</span></button>' +
       '</div><button class="btn pink wide" style="margin-top:16px;min-height:70px;font-size:var(--big)" data-a="go" data-v="shop"><span class="icon">🛍️</span> 별 상점 <span class="chip" style="color:var(--ink)">⭐ ' + wallet() + '</span></button><p class="muted center" style="margin-top:14px">섬을 눌러서 들어가 봐!</p>';
   },
   /* --- 오목 섬 --- */
@@ -879,6 +881,7 @@ const ACT = {
   noop: () => { },
   go: v => { if (v === 'board' || v === 'cboard' || v === 'jboard' || v === 'bboard') return; if (v && v.indexOf('bChars:') === 0) { closeModal(); go('bChars', v.slice(7)); return; } if (v && v.indexOf('shop:') === 0) { go('shop', v.slice(5)); return; } if (v === 'shop') { go('shop', 'board'); return; } if (SCR === 'board' && G && !G.over && G.hist && G.hist.length && G.mode !== 'pz') { askLeave(v); return; } G = SCR === 'board' ? null : G; closeModal(); go(v); },
   pickKid: v => { DB.cur = v; save(); go('map'); },
+  olympics: () => { stopTicker(); save(); location.href = '../summer-olympics/'; },
   pickAvatar: v => { keepName(); SARG.avatar = v; Sound.play('star'); render(); },
   pickSchool: v => { keepName(); if (SARG.school !== v) { SARG.school = v; SARG.grade = v === 'adult' ? 0 : Math.min(SARG.grade || 1, v === 'elem' ? 6 : 3) || 1; } render(); },
   pickGrade: v => { keepName(); SARG.grade = +v; render(); },
