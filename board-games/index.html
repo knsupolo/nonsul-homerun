@@ -588,7 +588,7 @@ function aiAsk(state, kind) {
   return new Promise(res => {
     try {
       let w = WORKERS[kind];
-      if (!w) { w = WORKERS[kind] = new Worker(kind + '-worker.js?v=1.1'); w.onmessage = e => { const f = WCB[e.data.id]; delete WCB[e.data.id]; f && f(e.data.move); }; w.onerror = () => { WORKERS[kind] = null; }; }
+      if (!w) { w = WORKERS[kind] = new Worker(kind + '-worker.js?v=' + (kind === 'omok' ? '1.2' : '1.1')); w.onmessage = e => { const f = WCB[e.data.id]; delete WCB[e.data.id]; f && f(e.data.move); }; w.onerror = () => { WORKERS[kind] = null; }; }
       const id = ++wid; WCB[id] = res; w.postMessage({ id, state });
       setTimeout(() => { if (WCB[id]) { delete WCB[id]; try { w.terminate(); } catch (e) { } WORKERS[kind] = null; res(local()); } }, 20000);
     } catch (e) { res(local()); }
@@ -992,7 +992,7 @@ function openBaduk() { if (!(window.Baduk && window.BadukUI)) toast('바둑 섬�
 function badukDailyLeft() { const k = kid(); if (!k) return 0; const d = k.baduk.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function chessDailyLeft() { const k = kid(); if (!k) return 0; const d = k.chess.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function boot() { if (DB.cur && kid()) go('map'); else go('kids'); }
-if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.0'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
+if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.1'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
 </script>
 <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->

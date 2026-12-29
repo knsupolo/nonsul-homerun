@@ -200,7 +200,7 @@
     nodes.n++;
     const o = other(c);
     const myWin = winPoints(g, c, rule); if (myWin.length) return 900000 + depth;
-    if (depth === 0 || nodes.n > nodes.max) return boardEval(g, c);
+    if (depth === 0 || nodes.n > nodes.max) { const t = candidates(g, c, rule, 1)[0]; return boardEval(g, c) + (t ? pointScore(g, t[0], t[1], c) * 0.5 : 0); }
     const oppWin = winPoints(g, o, rule);
     let moves;
     if (oppWin.length) { if (oppWin.length > 1) return -800000 - depth; moves = oppWin.filter(p => canPlay(g, p[0], p[1], c, rule)).map(p => [p[0], p[1], 0]); if (!moves.length) return -800000; }
@@ -232,35 +232,98 @@
       const miss = lv === 1 ? 0.55 : lv === 2 ? 0.15 : 0;
       if (r() >= miss) { const p = oppWin.find(q => canPlay(g, q[0], q[1], c, rule)) || oppWin[0]; return { x: p[0], y: p[1], why: 'block' }; }
     }
-    // 3) 꾀돌이부터: 열린 넷 만들기 / 상대 열린 셋 막기
+    // 3) 꾀돌이부터: 열린 넷 만들기
     if (lv >= 3) {
       const myOF = openFourPoints(g, c, rule);
       if (myOF.length) { const p = myOF[0]; return { x: p[0], y: p[1], why: 'open4' }; }
     }
     if (lv <= 2) {
       const top = cand.slice(0, lv === 1 ? 10 : 4);
-      if (r() < mistake) return near(cand, r);
+      if (r() < mistake) return near(cand, lv === 1 ? 14 : 6, r);
       const p = lv === 1 ? pick(top, r) : weighted(top, r);
       return { x: p[0], y: p[1], why: 'shape' };
     }
-    if (lv === 3) {
-      if (r() < mistake) { const p = pick(cand.slice(0, 3), r); return { x: p[0], y: p[1], why: 'shape' }; }
-      const p = cand[0]; return { x: p[0], y: p[1], why: 'best' };
+    // 4) 박사·마루: 넷을 계속 만들어 이기는 길(VCF)이 있으면 그 길로
+    if (lv >= 4) {
+      const f = vcf(g, c, rule, lv === 4 ? 6 : 10, { n: 0, max: lv === 4 ? 3000 : 12000 });
+      if (f) return { x: f[0], y: f[1], why: 'vcf' };
     }
-    // 부엉이 박사(4)·용 마루(5): 몇 수 앞을 내다봄
-    const depth = lv === 4 ? 2 : 4, nodes = { n: 0, max: lv === 4 ? 4000 : 30000 };
-    const top = cand.slice(0, lv === 4 ? 8 : 10);
+    // 5) 상대가 열린 셋(다음에 열린 넷)을 만들었으면 막기. 막는 자리·내 넷 만드는 자리 중 가장 좋은 곳
+    const oppOF = openFourPoints(g, o, rule);
+    let pool = cand;
+    if (oppOF.length) {
+      const key = new Set(oppOF.map(q => q[0] + ',' + q[1]));
+      const defend = cand.filter(q => key.has(q[0] + ',' + q[1]) || fourAfter(g, q[0], q[1], c, rule).length);
+      if (defend.length) pool = defend;
+    }
+    if (lv === 3) {
+      if (!oppOF.length && r() < mistake) { const p = pick(pool.slice(0, 2), r); return { x: p[0], y: p[1], why: 'shape' }; }
+      const p = pool[0]; return { x: p[0], y: p[1], why: 'best' };
+    }
+    // 6) 박사(4): 꾀돌이처럼 가장 좋아 보이는 수를 두되, 상대에게 넷으로 몰아 이기는 길(VCF)을 주는 수는 피함
+    if (lv === 4) {
+      for (const q of pool.slice(0, 6)) {
+        g.b[q[1] * g.N + q[0]] = c; const bad = vcf(g, o, rule, 8, { n: 0, max: 3000 }); g.b[q[1] * g.N + q[0]] = 0;
+        if (!bad) return { x: q[0], y: q[1], why: 'safe' };
+      }
+      const p = pool[0]; return { x: p[0], y: p[1], why: 'best' };
+    }
+    // 7) 마루(5): 좋은 후보 몇 개를 몇 수 앞까지 둬 보고 고름. 마루는 상대에게 VCF를 주는 수도 피함
+    const depth = lv === 4 ? 2 : 4, nodes = { n: 0, max: lv === 4 ? 6000 : 40000 };
+    const top = pool.slice(0, lv === 4 ? 6 : 8);
     let best = null, bestV = -Infinity;
-    for (const [x, y] of top) {
+    for (let k = 0; k < top.length; k++) {
+      const [x, y, sc] = top[k];
       g.b[y * g.N + x] = c;
-      const v = -search(g, o, depth - 1, -Infinity, Infinity, rule, nodes) + r() * 3;
+      let v = -search(g, o, depth - 1, -Infinity, Infinity, rule, nodes);
+      if (lv === 5 && v > -700000) {
+        if (vcf(g, o, rule, 8, { n: 0, max: 4000 })) v = -700000;
+        else v += openFourPoints(g, c, rule).length * 1500;   // 마루: 다음에 열린 넷을 만들 수 있는 공격 모양을 좋아함
+      }
       g.b[y * g.N + x] = 0;
+      v += sc * 0.15 - k * 5;   // 같은 값이면 원래 순위가 높은 수
       if (v > bestV) { bestV = v; best = [x, y]; }
     }
     return { x: best[0], y: best[1], why: 'search' };
   }
+  // (x,y)에 c를 두면 생기는 '이기는 자리' (그 줄 위에서만 찾음)
+  function fourAfter(g, x, y, c, rule) {
+    if (!canPlay(g, x, y, c, rule)) return [];
+    const N = g.N, out = []; g.b[y * N + x] = c;
+    for (const [dx, dy] of DIRS) for (let t = -4; t <= 4; t++) {
+      if (!t) continue; const qx = x + dx * t, qy = y + dy * t;
+      if (at(g, qx, qy) === 0 && winsAt(g, qx, qy, c, rule) && !out.some(p => p[0] === qx && p[1] === qy)) out.push([qx, qy]);
+    }
+    g.b[y * N + x] = 0; return out;
+  }
+  // 넷을 계속 만들어 이기는 길 찾기: 찾으면 첫 수 [x,y], 없으면 null
+  function vcf(g, c, rule, depth, nodes) {
+    const o = other(c);
+    if (winPoints(g, o, rule).length) return null;   // 상대가 바로 이길 수 있으면 넷으로 몰아도 소용없음
+    return vcfIn(g, c, o, rule, depth, nodes);
+  }
+  function vcfIn(g, c, o, rule, depth, nodes) {
+    if (depth <= 0 || ++nodes.n > nodes.max) return null;
+    const N = g.N;
+    for (const [x, y] of candidates(g, c, rule, 24)) {
+      const w = fourAfter(g, x, y, c, rule); if (!w.length) continue;
+      if (w.length >= 2) return [x, y];
+      g.b[y * N + x] = c; const [bx, by] = w[0];
+      // 상대는 막아야 함. 막으면서 상대가 넷을 만들면(되받기) 이 길은 포기
+      let ok = false;
+      if (canPlay(g, bx, by, o, rule)) {
+        g.b[by * N + bx] = o;
+        const counter = fourAfter(g, bx, by, o, rule).length;
+        if (!counter && vcfIn(g, c, o, rule, depth - 1, nodes)) ok = true;
+        g.b[by * N + bx] = 0;
+      } else ok = true;   // 상대가 막을 수 없는 자리(렌주 금수)
+      g.b[y * N + x] = 0;
+      if (ok) return [x, y];
+    }
+    return null;
+  }
   function weighted(top, r) { const w = top.map((_, i) => 1 / (i + 1)), s = w.reduce((a, b) => a + b, 0); let t = r() * s; for (let i = 0; i < top.length; i++) { t -= w[i]; if (t <= 0) return top[i]; } return top[0]; }
-  function near(cand, r) { const p = pick(cand.slice(0, Math.min(cand.length, 14)), r); return { x: p[0], y: p[1], why: 'oops' }; }
+  function near(cand, n, r) { const p = pick(cand.slice(0, Math.min(cand.length, n)), r); return { x: p[0], y: p[1], why: 'oops' }; }
 
   /* ---------- 칭찬할 만한 수 찾기 (대국 뒤 '가장 잘한 수') ---------- */
   function judgeMove(before, x, y, c, rule) {
