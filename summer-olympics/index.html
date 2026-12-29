@@ -234,7 +234,7 @@ const SCREENS = {
   home() {
     const k = cur(); if (!k) return SCREENS.kids();
     const ok = oKid(k.id);
-    const cards = E.EVENTS.map(e => '<button class="ev" data-a="event" data-v="' + e.id + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small><span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
+    const cards = E.EVENTS.map(e => '<button class="ev" data-a="event" data-v="' + e.id + '"><span class="ic" style="' + EVC[e.id] + '">' + ic(IC[e.id], 40) + '</span><b>' + e.name + '</b><small>' + e.rule + '</small><span class="how">' + e.how + '</span><span class="rec">내 기록 ' + fmt(e.id, ok.best[e.id]) + '</span></button>').join('');
     return topbar('별정원 하계 올림픽', esc(k.name) + ', 종목을 골라 봐!') +
       '<div class="home"><div class="evgrid">' + cards + '</div><div class="side">' +
       '<button class="btn honey" style="min-height:64px;font-size:20px" data-a="go" data-v="tour">' + ic(IC.trophy, 24) + '대회 열기</button>' +
