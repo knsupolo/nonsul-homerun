@@ -15,6 +15,7 @@
 <!-- 나무 놀이판 테마 (화면 개편안 3번). 아래 세 줄을 빼면 예전 화면으로 돌아가요 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <script src="theme-wood.js?v=1.1"></script>
+<script src="avatars.js?v=1.0"></script>
 <!--
   별정원 보드게임방 v1.0 (2026-12-29)
   ─────────────────────────────────────
@@ -160,6 +161,39 @@ input.t:focus{border-color:var(--blue)}
 .lessonstep i{width:14px;height:14px;border-radius:50%;background:#dfe6f2}
 .lessonstep i.on{background:var(--green)} .lessonstep i.now{background:var(--orange)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== 새 친구 화면 (스티커판, 시안 D) — 패드 가로에선 넓게, 좁은 화면에선 위아래로 ===== */
+body.wide #app{max-width:1240px}
+.nk{display:flex;gap:24px;align-items:stretch}
+.nk-board{flex:1;min-width:0;border-radius:26px;background:linear-gradient(160deg,#EFC991,#DDAE6F);box-shadow:inset 0 0 0 10px #C9935E,0 10px 0 #A87745;padding:30px 24px}
+.nk-stk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 8px;justify-items:center;align-items:center}
+.stk{border:0;background:none;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transform:rotate(var(--r,0deg));transition:transform .15s cubic-bezier(.3,1.7,.5,1);font:inherit;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.stk .av-svg{width:min(128px,15vw);height:min(128px,15vw);filter:drop-shadow(0 4px 0 rgba(90,62,37,.25))}
+.stk span{font-family:var(--head,inherit);font-size:20px;background:#FFF8EC;padding:2px 12px;border-radius:10px;box-shadow:0 2px 0 #D9C09A}
+.stk:active{transform:rotate(0) scale(.94)}
+.stk.on{transform:rotate(0) scale(1.08)}
+.stk.on .av-svg{border-radius:50%;outline:5px dashed #2F7D5B;outline-offset:4px}
+.stk.on span{background:#2F7D5B;color:#fff;box-shadow:0 2px 0 #1F5A40}
+.nk-hint{grid-column:span 2;font-family:var(--head,inherit);font-size:24px;text-align:center;color:#3B2A1A}
+.nk-note{width:440px;flex:none;display:flex;flex-direction:column;gap:6px;background-image:repeating-linear-gradient(180deg,transparent 0 38px,rgba(122,84,38,.06) 38px 40px)}
+.nk-me{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.nk-small{font-family:var(--head,inherit);font-size:18px;color:var(--ink2)}
+.nk-name{font-family:var(--head,inherit);font-size:40px;line-height:1.1;word-break:keep-all}
+.nk-lb{font-family:var(--head,inherit);font-size:22px;margin:10px 0 4px}
+.nk-lb small{font-family:inherit;font-size:14px;color:var(--ink2)}
+.nk-school{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nk-school .btn{min-height:68px;font-size:22px}
+.nk-grade{display:grid;gap:8px}
+.nk-grade .btn{min-height:60px;font-size:22px;padding:6px 2px}
+.nk-birth{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.nk-birth select{font-size:20px;padding:12px 8px;background:#FFFDF8;-webkit-appearance:none;appearance:none;text-align:center}
+.nk-go{margin-top:auto;min-height:80px;font-size:28px}
+.nk-note .nk-go{margin-top:18px}
+@media (max-width:900px){.nk{flex-direction:column}.nk-note{width:auto}.nk-stk{grid-template-columns:repeat(5,minmax(0,1fr))}.nk-hint{grid-column:span 5}.stk .av-svg{width:min(110px,16vw);height:min(110px,16vw)}.stk span{font-size:16px}}
+/* 섬 지도 제목의 내 캐릭터 (누르면 바꾸기) */
+.me-av{position:relative;border:0;background:none;padding:0;margin-right:6px;vertical-align:middle;cursor:pointer;display:inline-flex}
+.me-av i{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:11px;font-weight:800;background:#2F7D5B;color:#fff;border-radius:8px;padding:1px 5px;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif}
+.kid .face .av-svg{display:block}
 </style>
 <link rel="stylesheet" href="theme-wood.css?v=1.2">
 </head>
@@ -184,8 +218,13 @@ function load() {
 let DB = load();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('저장 공간이 꽉 찼어요. 어른에게 알려 주세요.'); } }
 function kid() { return fixKid(DB.kids.find(k => k.id === DB.cur) || null); }
-function newKid(name, emo, age) {
-  const k = { id: 'k' + Date.now().toString(36), name, emo, age,
+// 학교·학년으로 처음 도움 설정을 정함: 초1~2 'low', 초3~4 'mid', 초5부터 어른까지 'high' (컴퓨터 세기·퍼즐 레벨과는 상관없음)
+function ageOf(school, grade) { return school === 'elem' ? (grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high') : 'high'; }
+function newKid(name, emo, age, info) {
+  info = info || {};
+  if (info.school) age = ageOf(info.school, info.grade);
+  const k = { id: 'k' + Date.now().toString(36), name, emo, age, avatar: info.avatar || (window.Avatars ? Avatars.fromEmoji(emo) : 'rabbit'),
+    school: info.school || '', grade: info.grade || 0, birth: info.birth || '',
     stars: { total: 0, day: '', got: 0 },
     omok: { lessons: {}, pz: 1, daily: null, beaten: {}, games: { day: '', n: 0 }, wins: 0, played: 0, practice: 0 },
     set: { confirm: age === 'low', helper: age === 'low' ? 2 : age === 'mid' ? 1 : 0, small: age === 'low', big: age === 'low' } };
@@ -377,6 +416,7 @@ let SCR = 'kids', SARG = null;
 function go(s, arg) { stopTicker(); SCR = s; SARG = arg; if (!/board$/i.test(s)) try { window.AppDrawerButton && window.AppDrawerButton.show(); } catch (e) { } render(); window.scrollTo(0, 0); }
 function render() {
   const k = kid(); document.body.classList.toggle('bigtext', !!(k && k.set.big));
+  document.body.classList.toggle('wide', SCR === 'addKid' || SCR === 'kids');
   const f = SCREENS[SCR] || SCREENS.kids; app.innerHTML = f(SARG); if (f.after) f.after(SARG);
 }
 function topbar(title, back, sub) {
@@ -397,20 +437,37 @@ const FACES = ['🐰', '🦁', '🐻', '🐼', '🐯', '🐶', '🐱', '🐥', '
 const SCREENS = {
   /* --- 누가 할래? --- */
   kids() {
-    const list = DB.kids.map(k => '<button class="btn kid" data-a="pickKid" data-v="' + k.id + '"><span class="face">' + esc(k.emo) + '</span><span class="nm">' + esc(k.name) + '</span><span class="st">⭐ ' + (k.stars.total - (k.stars.spent || 0)) + '</span></button>').join('');
+    const list = DB.kids.map(k => '<button class="btn kid" data-a="pickKid" data-v="' + k.id + '"><span class="face">' + Avatars.svg(Avatars.ofKid(k), 92) + '</span><span class="nm">' + esc(k.name) + '</span><span class="st">⭐ ' + (k.stars.total - (k.stars.spent || 0)) + '</span></button>').join('');
     return '<div class="top"><div class="ttl">🎲 별정원 보드게임방<div class="sub">누가 할래?</div></div>' + adultBtn() + '</div>' +
       (DB.kids.length ? '<div class="grid g3">' + list + (DB.kids.length < 4 ? '<button class="btn kid" data-a="go" data-v="addKid"><span class="face">➕</span><span class="nm">새 친구</span><span class="st">추가하기</span></button>' : '') + '</div>'
-        : '<div class="card center"><div style="font-size:64px">🎲</div><h2 style="margin:6px 0 4px">처음 왔구나!</h2><p class="say">이름이랑 좋아하는 동물을 골라 줘.</p><button class="btn green wide" data-a="go" data-v="addKid">✨ 시작하기</button></div>');
+        : '<div class="card center"><div style="font-size:64px">🎲</div><h2 style="margin:6px 0 4px">처음 왔구나!</h2><p class="say">내 캐릭터 스티커랑 이름을 골라 줘.</p><button class="btn green wide" data-a="go" data-v="addKid">✨ 시작하기</button></div>');
   },
   addKid(arg) {
-    const st = SARG || { name: '', emo: '🐰', age: 'mid' };
+    // 새 친구 만들기 / 내 캐릭터 바꾸기 (운용샘 선택 시안 D: 왼쪽 스티커판 + 오른쪽 수첩)
+    const st = SARG && SARG.nk ? SARG : { nk: true, name: '', avatar: 'rabbit', school: 'elem', grade: 3, by: '', bm: '', bd: '', edit: null };
     SARG = st;
-    return topbar('새 친구', DB.kids.length ? 'kids' : '') +
-      '<div class="card grid"><div><div class="say" style="margin-bottom:8px">이름(별명)</div><input class="t" id="kname" maxlength="6" placeholder="예: 하늘" value="' + esc(st.name) + '" autocomplete="off"></div>' +
-      '<div><div class="say" style="margin-bottom:8px">좋아하는 동물</div><div class="pick">' + FACES.map(f => '<button class="btn' + (st.emo === f ? ' on' : '') + '" data-a="pickFace" data-v="' + f + '">' + f + '</button>').join('') + '</div></div>' +
-      '<div><div class="say" style="margin-bottom:8px">몇 학년이야?</div><div class="grid g3">' +
-      [['low', '1~2학년'], ['mid', '3~4학년'], ['high', '5학년 이상']].map(([v, t]) => '<button class="btn ' + (st.age === v ? 'blue' : 'white') + '" data-a="pickAge" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>' +
-      '<button class="btn green wide" data-a="saveKid">좋아, 시작!</button></div>';
+    const A = Avatars, isEdit = !!st.edit;
+    const stick = A.LIST.map(([id, nm], i) => '<button class="stk' + (st.avatar === id ? ' on' : '') + '" data-a="pickAvatar" data-v="' + id + '" style="--r:' + [-6, 4, -3, 7, -5, 3, -7, 5, -2, 6][i] + 'deg" aria-label="' + nm + '" aria-pressed="' + (st.avatar === id) + '">' + A.svg(id) + '<span>' + nm + '</span></button>').join('');
+    const schools = [['elem', '초등학생'], ['mid', '중학생'], ['high', '고등학생'], ['adult', '어른']];
+    let second;
+    if (st.school === 'adult') {
+      const yNow = new Date().getFullYear(), opt = (arr, cur, unit) => '<option value="">' + unit + '</option>' + arr.map(v => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + v + unit + '</option>').join('');
+      const years = []; for (let y = yNow - 19; y >= 1930; y--) years.push(y);
+      second = '<div class="nk-lb">생년월일 <small>이 기기에만 저장돼요</small></div><div class="nk-birth">' +
+        '<select class="t" id="by" aria-label="태어난 해">' + opt(years, st.by, '년') + '</select>' +
+        '<select class="t" id="bm" aria-label="태어난 달">' + opt([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], st.bm, '월') + '</select>' +
+        '<select class="t" id="bd" aria-label="태어난 날">' + opt(Array.from({ length: 31 }, (_, i) => i + 1), st.bd, '일') + '</select></div>';
+    } else {
+      const n = st.school === 'elem' ? 6 : 3;
+      second = '<div class="nk-lb">몇 학년?</div><div class="nk-grade" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' +
+        Array.from({ length: n }, (_, i) => i + 1).map(g => '<button class="btn ' + (st.grade === g ? '' : 'white') + '" data-a="pickGrade" data-v="' + g + '">' + g + (n === 3 ? '학년' : '') + '</button>').join('') + '</div>';
+    }
+    return topbar(isEdit ? '내 캐릭터 바꾸기' : '새 친구', isEdit ? 'map' : DB.kids.length ? 'kids' : '') +
+      '<div class="nk"><div class="nk-board"><div class="nk-stk">' + stick + '<div class="nk-hint">스티커를 하나 골라 붙여 봐!</div></div></div>' +
+      '<div class="card nk-note"><div class="nk-me">' + A.svg(st.avatar, 104) + '<div><div class="nk-small">내 수첩</div><div class="nk-name" id="nkname">' + (esc(st.name) || A.NAME[st.avatar]) + '</div></div></div>' +
+      '<div class="nk-lb">이름(별명)</div><input class="t" id="kname" maxlength="6" placeholder="예: 하늘" value="' + esc(st.name) + '" autocomplete="off">' +
+      '<div class="nk-lb">나는…</div><div class="nk-school">' + schools.map(([v, t]) => '<button class="btn ' + (st.school === v ? 'green' : 'white') + '" data-a="pickSchool" data-v="' + v + '">' + t + '</button>').join('') + '</div>' +
+      second + '<button class="btn green wide nk-go" data-a="saveKid">' + (isEdit ? '좋아, 바꿀래!' : '좋아, 시작!') + '</button></div></div>';
   },
   /* --- 게임 섬 지도 --- */
   map() {
@@ -420,7 +477,7 @@ const SCREENS = {
     const island = (id, em, nm, open, pct, flag) => '<button class="btn island sea' + (open ? '' : ' lock') + '" data-a="' + (open ? (id === 'chessGo' || id === 'janggiGo' || id === 'badukGo' ? id : 'go') : 'locked') + '" data-v="' + id + '">' +
       (flag ? '<span class="flag">' + flag + '</span>' : '') + '<span class="em">' + em + '</span><span class="nm">' + nm + '</span>' +
       (open ? '<span class="pg"><i style="width:' + pct + '%"></i></span>' : '<span class="muted">🔒 곧 열려요</span>') + '</button>';
-    return topbar(esc(k.emo) + ' ' + esc(k.name) + '의 섬 지도', 'kids') +
+    return topbar('<button class="me-av" data-a="editKid" data-v="' + k.id + '" aria-label="내 캐릭터 바꾸기">' + Avatars.svg(Avatars.ofKid(k), 52) + '<i>바꾸기</i></button>' + esc(k.name) + '의 섬 지도', 'kids') +
       (timeOver() ? '<div class="card center say" style="margin-bottom:12px">⏰ 오늘 게임 시간을 다 썼어. 내일 또 만나!</div>' : '') +
       '<div class="map">' +
       island('omok', '⚫', '오목 섬', true, Math.round((lessonsDone / 4) * 60 + Math.min(40, Object.keys(om.beaten).length * 8)), dailyLeft ? '오늘의 퍼즐 ' + dailyLeft : '') +
@@ -475,8 +532,8 @@ const SCREENS = {
   /* --- 어른 메뉴 --- */
   adult() {
     const a = DB.adult, seg = (key, opts) => '<div class="seg">' + opts.map(([v, t]) => '<button class="btn' + (String(a[key]) === String(v) ? ' on' : '') + '" data-a="setAdult" data-v="' + key + ':' + v + '">' + t + '</button>').join('') + '</div>';
-    const kids = DB.kids.map(k => '<div class="row"><div><b>' + esc(k.emo + ' ' + k.name) + '</b><div class="muted">⭐ 모두 ' + k.stars.total + ' · 오늘 ' + (k.stars.day === today() ? k.stars.got : 0) + '/' + DAY_STAR_CAP + ' · 오늘 ' + Math.round((DB.time[k.id] && DB.time[k.id].day === today() ? DB.time[k.id].s : 0) / 60) + '분</div></div>' +
-      '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
+    const kids = DB.kids.map(k => '<div class="row"><div><b>' + esc(k.name) + '</b> <span class="muted">' + schoolTxt(k) + '</span><div class="muted">⭐ 모두 ' + k.stars.total + ' · 오늘 ' + (k.stars.day === today() ? k.stars.got : 0) + '/' + DAY_STAR_CAP + ' · 오늘 ' + Math.round((DB.time[k.id] && DB.time[k.id].day === today() ? DB.time[k.id].s : 0) / 60) + '분</div></div>' +
+      '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="editKid" data-v="' + k.id + '">캐릭터·학년</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
     return topbar('⚙️ 어른 메뉴', 'kids') +
       '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">흑의 3·3, 4·4, 6목 이상 금지 (간단판)</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>장기 빅장</b><div class="muted">두 궁이 사이에 아무것도 없이 마주 보면 점수로 판정</div></div>' + seg('jBik', [[false, '끔'], [true, '켬']]) + '</div>' +
@@ -498,6 +555,7 @@ const SCREENS = {
       '<button class="btn white wide" data-a="pinChange">🔑 어른 비번 바꾸기</button>';
   }
 };
+function schoolTxt(k) { const S = { elem: '초등', mid: '중등', high: '고등' }; if (k.school === 'adult') return '어른'; if (S[k.school]) return S[k.school] + ' ' + k.grade + '학년'; return { low: '1~2학년', mid: '3~4학년', high: '5학년 이상' }[k.age] || ''; }
 function adultBtn() { return '<button class="btn white small hold" data-a="adultTap" data-sfx="none" aria-label="어른 메뉴 (길게 누르기)"><span class="icon">⚙️</span><i></i></button>'; }
 function dailyRemaining() {
   const k = kid(); if (!k) return 0; const d = k.omok.daily;
@@ -575,6 +633,11 @@ function boardScreen() {
   return topbar(title, back) + '<div class="play">' + who + steps + '<div class="turn" id="turn">' + turnTxt + '</div>' +
     '<div class="boardwrap" id="bw">' + drawBoard() + '</div>' + pend + bar + '</div>';
 }
+SCREENS.addKid.after = function () {
+  const i = document.getElementById('kname'), nm = document.getElementById('nkname');
+  if (i) i.addEventListener('input', () => { SARG.name = i.value; if (nm) nm.textContent = i.value.trim() || Avatars.NAME[SARG.avatar]; });
+  ['by', 'bm', 'bd'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { SARG[id] = el.value === '' ? '' : +el.value; }); });
+};
 SCREENS.board.after = function () {
   bindBoard(document.getElementById('bw'));
   document.getElementById('bw').style.setProperty('--edge', theme().edge);
@@ -816,9 +879,25 @@ const ACT = {
   noop: () => { },
   go: v => { if (v === 'board' || v === 'cboard' || v === 'jboard' || v === 'bboard') return; if (v && v.indexOf('bChars:') === 0) { closeModal(); go('bChars', v.slice(7)); return; } if (v && v.indexOf('shop:') === 0) { go('shop', v.slice(5)); return; } if (v === 'shop') { go('shop', 'board'); return; } if (SCR === 'board' && G && !G.over && G.hist && G.hist.length && G.mode !== 'pz') { askLeave(v); return; } G = SCR === 'board' ? null : G; closeModal(); go(v); },
   pickKid: v => { DB.cur = v; save(); go('map'); },
-  pickFace: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.emo = v; render(); },
-  pickAge: v => { SARG.name = (document.getElementById('kname') || {}).value || ''; SARG.age = v; render(); },
-  saveKid: (v, b) => { const n = ((document.getElementById('kname') || {}).value || '').trim(); if (!n) { shake(b); toast('이름을 써 줘!'); return; } newKid(n.slice(0, 6), SARG.emo, SARG.age); Sound.play('badge'); go('map'); },
+  pickAvatar: v => { keepName(); SARG.avatar = v; Sound.play('star'); render(); },
+  pickSchool: v => { keepName(); if (SARG.school !== v) { SARG.school = v; SARG.grade = v === 'adult' ? 0 : Math.min(SARG.grade || 1, v === 'elem' ? 6 : 3) || 1; } render(); },
+  pickGrade: v => { keepName(); SARG.grade = +v; render(); },
+  editKid: v => { const k = DB.kids.find(q => q.id === v); if (!k) return; closeModal(); const b = (k.birth || '').split('-');
+    SARG = { nk: true, edit: k.id, name: k.name, avatar: Avatars.ofKid(k), school: k.school || 'elem', grade: k.grade || (k.age === 'low' ? 1 : k.age === 'mid' ? 3 : 5), by: b[0] || '', bm: b[1] ? +b[1] : '', bd: b[2] ? +b[2] : '' }; go('addKid', SARG); },
+  saveKid: (v, b) => {
+    keepName(); const st = SARG, n = (st.name || '').trim();
+    if (!n) { shake(b); toast('이름을 써 줘!'); return; }
+    let birth = '';
+    if (st.school === 'adult') { if (!st.by || !st.bm || !st.bd) { shake(b); toast('생년월일을 골라 줘!'); return; } birth = st.by + '-' + String(st.bm).padStart(2, '0') + '-' + String(st.bd).padStart(2, '0'); }
+    else if (!st.grade) { shake(b); toast('몇 학년인지 골라 줘!'); return; }
+    if (st.edit) {
+      // 바꾸기: 캐릭터·이름·학교·학년만 바꾸고, 별·기록·산 물건·도움 설정은 그대로
+      const k = DB.kids.find(q => q.id === st.edit); if (!k) { go('kids'); return; }
+      Object.assign(k, { name: n.slice(0, 6), avatar: st.avatar, school: st.school, grade: st.school === 'adult' ? 0 : st.grade, birth, age: ageOf(st.school, st.grade) });
+      save(); Sound.play('badge'); toast('바꿨어! ✨'); go('map'); return;
+    }
+    newKid(n.slice(0, 6), '', 'mid', { avatar: st.avatar, school: st.school, grade: st.school === 'adult' ? 0 : st.grade, birth }); Sound.play('badge'); go('map');
+  },
   locked: (v, b) => { shake(b); toast('아직 잠겨 있어. 앞 단계를 먼저 해 봐!'); },
   lesson: v => { closeModal(); const i = +v; SARG_LESSON = i; const L = Omok.LESSONS[i];
     modal('<div class="big">' + L.icon + '</div><h2>' + (i + 1) + '단계 · ' + L.title + '</h2>' + L.intro.map(t => '<p class="say">🦉 ' + esc(t) + '</p>').join('') + '<button class="btn green wide" data-a="lessonGo">해 볼래!</button>'); },
@@ -877,6 +956,7 @@ const ACT = {
   kidDel: v => { const k = DB.kids.find(q => q.id === v); if (!k) return; modal('<div class="big">🗑️</div><h2>' + esc(k.name) + ' 기록 지우기</h2><p class="say">별과 기록이 모두 지워져요. 되돌릴 수 없어요.</p><div class="grid g2"><button class="btn white" data-a="closeModal">그만두기</button><button class="btn pink" data-a="kidDelYes" data-v="' + v + '">지우기</button></div>'); },
   kidDelYes: v => { DB.kids = DB.kids.filter(q => q.id !== v); delete DB.time[v]; if (DB.cur === v) DB.cur = null; save(); closeModal(); render(); }
 };
+function keepName() { const i = document.getElementById('kname'); if (i && SARG && SARG.nk) SARG.name = i.value; }
 function askLeave(dest) { modal('<div class="big">🚪</div><h2>그만 둘까?</h2><p class="say">지금 판은 저장되지 않아.</p><div class="grid g2"><button class="btn white" data-a="closeModal">계속 두기</button><button class="btn pink" data-a="leaveYes" data-v="' + dest + '">나가기</button></div>'); }
 // 앱서랍 버튼: 두는 중이면 나가기 전에 물어봄
 window.appDrawerShouldConfirm = () => !!(G && SCR === 'board' && !G.over && G.mode !== 'pz' && G.hist && G.hist.length) || !!(window.CG && SCR === 'cboard' && !CG.over && (CG.mode === 'ai' || CG.mode === 'pvp') && CG.hist.length) || !!(window.JG && SCR === 'jboard' && !JG.over && (JG.mode === 'ai' || JG.mode === 'pvp') && JG.hist.length) || !!(window.BG && SCR === 'bboard' && !BG.over && (BG.mode === 'ai' || BG.mode === 'pvp') && BG.hist.length);
