@@ -17,6 +17,7 @@
 <script src="friends.js?v=1.0"></script>
 <script src="events.js?v=1.2"></script>
 <script src="play.js?v=1.5"></script>
+<script src="rank.js?v=1.0"></script>
 <!--
   별정원 하계 올림픽 v1.0 (2026-12-30)
   ─────────────────────────────────────
@@ -120,6 +121,9 @@ h1,h2,h3,p{margin:0}
 .rkrow .n{width:34px;text-align:center;font-size:20px}
 .rkrow .v{margin-left:auto;font-size:20px;color:var(--green)}
 .rklist{display:flex;flex-direction:column;gap:8px}
+.rkinfo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0}
+.rkinfo .btn{min-height:44px;font-size:16px;padding:0 14px}
+.pwin{width:100%;min-height:54px;font-size:20px;border-radius:14px;border:3px solid #D8BF95;padding:0 14px;font-family:inherit;background:#fff}
 /* 시상식 */
 .ov.cere{background:linear-gradient(#DFEEF3,#F7F1E6)}
 .ov.cere .sheet{background:transparent;border:0;max-width:760px}
@@ -191,6 +195,8 @@ function record(kidId, ev, val) { // 돌려줌: {pb, family, stars}
   const f = O.family[ev]; if (!f || better(ev, val, f.v)) { O.family[ev] = { v: val, kid: kidId, at: today() }; fam = !!f; }
   oSave(); return { pb, family: fam, stars };
 }
+// 순위판용: 이 기기 아이들 기록 (서버에 올리는 것과 같은 모양)
+function rankKids() { return kids().map(k => { const ok = oKid(k.id), m = ok.medals; return { kid: k.id, name: k.name, look: { avatar: k.avatar || '', emo: k.emo || '' }, best: ok.best, medals: m, st: oStars(k.id).total, score: Object.keys(ok.best).filter(e => ok.best[e] > 0).length + (m.g || 0) + (m.s || 0) + (m.b || 0) }; }); }
 function fmt(ev, v) { if (v == null) return '—'; if (ev === 'sprint') return v.toFixed(2) + '초'; if (ev === 'jump') return v.toFixed(2) + 'm'; if (ev === 'lift') return v + 'kg'; if (ev === 'shooting') return v.toFixed(1) + '점'; return v + '점'; }
 
 /* =====================================================================
@@ -264,27 +270,32 @@ const SCREENS = {
       '</div></div>';
   },
   board() {
-    const list = kids(), me = O.cur, tab = O.rankTab || 'medal';
+    const me = O.cur, tab = O.rankTab || 'medal', R = OlyRank.state();
+    const list = OlyRank.merged(better);
     const tabs = '<div class="tabs">' + [['medal', '메달 순위']].concat(E.EVENTS.map(e => [e.id, e.name])).map(t => '<button class="btn ' + (t[0] === tab ? '' : 'white') + '" data-a="rankTab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    const av = g => Avatars.svg(Avatars.ofKid(g.look), 40);
     let rows;
     if (tab === 'medal') {
-      const L = list.map(k => ({ k, m: oKid(k.id).medals, st: wallet(k) })).sort((a, b) => b.m.g - a.m.g || b.m.s - a.m.s || b.m.b - a.m.b || b.st - a.st);
-      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, L.length && (o.m.g + o.m.s + o.m.b) > 0) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v"><span class="m-g">금 ' + o.m.g + '</span> · <span class="m-s">은 ' + o.m.s + '</span> · <span class="m-b">동 ' + o.m.b + '</span></span><span class="muted" style="margin-left:10px">⭐ ' + o.st + '</span></div>');
+      const L = list.slice().sort((a, b) => b.medals.g - a.medals.g || b.medals.s - a.medals.s || b.medals.b - a.medals.b || b.st - a.st);
+      rows = L.map((o, i) => '<div class="rkrow' + (o.kid && o.kid === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, (o.medals.g + o.medals.s + o.medals.b) > 0) + '</span>' + av(o) + esc(o.name) + '<span class="v"><span class="m-g">금 ' + o.medals.g + '</span> · <span class="m-s">은 ' + o.medals.s + '</span> · <span class="m-b">동 ' + o.medals.b + '</span></span><span class="muted" style="margin-left:10px">⭐ ' + o.st + '</span></div>');
     } else {
       const e = E.EVENTS.find(x => x.id === tab);
-      const L = list.map(k => ({ k, v: oKid(k.id).best[tab] })).sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (e.better === 'low' ? a.v - b.v : b.v - a.v));
-      rows = L.map((o, i) => '<div class="rkrow' + (o.k.id === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, o.v != null) + '</span>' + avatarSvg(o.k, 40) + esc(o.k.name) + '<span class="v">' + fmt(tab, o.v) + '</span></div>');
-      const f = O.family[tab], fk = f && kidById(f.kid);
-      if (f) rows.unshift('<p class="muted">우리 집 최고 기록: ' + fmt(tab, f.v) + ' · ' + esc(fk ? fk.name : '?') + ' · ' + f.at + '</p>');
+      const L = list.map(g => ({ g, v: g.best[tab] })).sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (e.better === 'low' ? a.v - b.v : b.v - a.v));
+      rows = L.map((o, i) => '<div class="rkrow' + (o.g.kid && o.g.kid === me ? ' me' : '') + '"><span class="n">' + rankBadge(i, o.v != null) + '</span>' + av(o.g) + esc(o.g.name) + '<span class="v">' + fmt(tab, o.v) + '</span></div>');
+      if (L.length && L[0].v != null) rows.unshift('<p class="muted">우리 집 최고 기록: ' + fmt(tab, L[0].v) + ' · ' + esc(L[0].g.name) + '</p>');
     }
-    return topbar('순위판', '우리 집 친구들 순위예요 (메달은 대회에서, 기록은 모든 경기에서)', 'home') + tabs +
+    let info;
+    if (!R.linked) info = '<span class="muted">지금은 이 기기 기록만 보여요.</span><button class="btn honey" data-a="rkLink">' + ic(IC.trophy, 18) + '다른 기기 기록도 합치기</button>';
+    else if (R.busy && !R.rows) info = '<span class="muted">우리 집 서버에서 기록을 받는 중이에요…</span>';
+    else info = '<span class="muted">' + (R.err === 'net' ? '인터넷이 안 돼서 마지막으로 받은 기록이에요' : (R.others ? '패드·폰 기록을 합친 우리 집 순위예요' : '우리 집 서버와 연결됐어요. 다른 기기 기록은 아직 없어요')) + (R.at ? ' · ' + new Date(R.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '') + '</span><button class="btn white" data-a="rkSync">' + (R.busy ? '받는 중…' : '새로 받기') + '</button>';
+    return topbar('순위판', '메달은 대회에서, 기록은 모든 경기에서 모여요', 'home') + '<div class="rkinfo">' + info + '</div>' + tabs +
       '<div class="rklist">' + (rows.length ? rows.join('') : '<p class="muted">아직 친구가 없어요.</p>') + '</div>';
   },
   adult() {
     return topbar('설정', '어른이 바꾸는 곳이에요', 'home') +
       '<div class="card grid2"><button class="btn ' + (Sound.on() ? '' : 'white') + '" data-a="sound">소리 ' + (Sound.on() ? '켜짐' : '꺼짐') + '</button><span class="muted">소리 켜기·끄기는 다른 가족 앱과 같이 바뀌어요.</span>' +
       '<button class="btn white" data-a="backup">기록 파일로 저장</button><label class="btn white" style="position:relative">기록 파일 불러오기<input type="file" accept="application/json" data-a="restore" style="position:absolute;inset:0;opacity:0"></label></div>' +
-      '<p class="muted">올림픽 기록·메달·별은 이 기기의 하계 올림픽 안에만 저장돼요. 기기를 바꿀 때 파일로 옮겨요. 아이 아이디(이름·캐릭터)는 보드게임방과 하나로 써요.</p>' +
+      '<p class="muted">올림픽 기록·메달·별은 이 기기의 하계 올림픽 안에 저장돼요. 순위판에서 우리 집 서버와 연결하면 기록 사본을 서버에도 올려 패드·폰 순위를 합쳐 보여요(서버 기록이 이 기기 기록을 바꾸지는 않아요). 아이 아이디(이름·캐릭터)는 보드게임방과 하나로 써요.</p>' +
       '<a class="btn white" href="../board-games/" style="text-decoration:none;align-self:flex-start">' + ic(IC.home, 22) + '보드게임방 열기</a>';
   },
   tour() {
@@ -299,10 +310,18 @@ const SCREENS = {
 let TOURSET = { kids: [], ai: [2, 3], ev: E.EVENTS.map(e => e.id) };
 function rankBadge(i, has) { if (!has) return '·'; return i < 3 ? medalHtml(i) : String(i + 1); }
 function render() { if (VIEW !== 'kids' && !cur()) VIEW = 'kids'; app.innerHTML = (SCREENS[VIEW] || SCREENS.home)(); }
-function go(v) { VIEW = v; if (v === 'tour' && cur() && !TOURSET.kids.length) TOURSET.kids = [cur().id]; render(); }
+function go(v) { VIEW = v; if (v === 'board' && OlyRank.state().linked && !OlyRank.state().busy && (!OlyRank.state().at || Date.now() - new Date(OlyRank.state().at) > 60000)) OlyRank.sync(); if (v === 'tour' && cur() && !TOURSET.kids.length) TOURSET.kids = [cur().id]; render(); }
 
 /* ---------- 바텀 시트 ---------- */
 function sheet(html) { const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>'; ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); document.body.appendChild(ov); return ov; }
+// 다른 기기 기록 합치기: 가족 앱들과 같은 '앱 여는 비밀번호'로 한 번 들어가요 (비밀번호는 저장 안 함)
+function linkSheet() {
+  sheet('<h2>다른 기기 기록도 합치기</h2><p class="say">패드·폰 기록을 우리 집 서버에 모아서 순위판에 같이 보여 줘요. 공부방·챙김이와 같은 <b>앱 여는 비밀번호</b>를 넣어 주세요. 어른이 넣어 주세요.</p>' +
+    '<input id="rkPw" class="pwin" type="password" autocomplete="current-password" placeholder="앱 여는 비밀번호">' +
+    '<p class="muted" id="rkMsg">비밀번호는 저장하지 않아요. 한 번 들어가면 30일 동안 그대로 이어져요.</p>' +
+    '<div class="row"><button class="btn" data-a="rkLogin">들어가기</button><button class="btn white" data-a="close">닫기</button></div>');
+  setTimeout(() => { const i = document.getElementById('rkPw'); if (i) i.focus(); }, 50);
+}
 function closeSheets() { document.querySelectorAll('.ov').forEach(x => x.remove()); }
 function eventSheet(id) {
   const e = E.EVENTS.find(x => x.id === id), list = kids().filter(k => k.id !== O.cur);
@@ -517,6 +536,7 @@ function settle(ev, rows, withPlayStar) {
     if (r.val != null) { const rc = record(r.p.kidId, ev, r.val); st += rc.stars; if (rc.family) notes.push('🎉 ' + r.p.name + ' 우리 집 신기록! ' + fmt(ev, r.val)); else if (rc.pb) notes.push(r.p.name + ' 개인 신기록! ' + fmt(ev, r.val)); }
     if (st) notes.push(r.p.name + ' 별 ⭐' + st + '개');
   });
+  OlyRank.soon();
   return notes;
 }
 async function quick(ev, mode, other) {
@@ -551,7 +571,7 @@ async function tournament() {
     // 메달 순위 (금 → 은 → 동 많은 순)
     const order = ps.map((p, i) => ({ p, m: med[i] })).sort((a, b) => b.m.g - a.m.g || b.m.s - a.m.s || b.m.b - a.m.b);
     order.forEach(o => { if (!o.p.kidId) return; const ok = oKid(o.p.kidId); ok.medals.g += o.m.g; ok.medals.s += o.m.s; ok.medals.b += o.m.b; });
-    oSave();
+    oSave(); OlyRank.soon();
     const notes = [];
     order.forEach((o, i) => { if (!o.p.kidId) return; let st = giveStars(o.p.kidId, 2); if (o.m.g) st += giveStars(o.p.kidId, 1); if (st) notes.push(o.p.name + ' 대회 별 ⭐' + st + '개'); });
     await ceremony(order, notes);
@@ -585,6 +605,9 @@ document.addEventListener('click', e => {
   if (a === 'event') { MODEV = v; return eventSheet(v); }
   if (a === 'sel') { SEL = v; O.sel = v; oSave(); return render(); }
   if (a === 'rankTab') { O.rankTab = v; oSave(); return render(); }
+  if (a === 'rkSync') { OlyRank.sync(); return render(); }
+  if (a === 'rkLink') return linkSheet();
+  if (a === 'rkLogin') { const inp = document.getElementById('rkPw'), msg = document.getElementById('rkMsg'); if (!inp || !inp.value) return; b.disabled = true; msg.textContent = '들어가는 중…'; OlyRank.login(inp.value).then(err => { if (err) { b.disabled = false; msg.textContent = err; inp.value = ''; return; } closeSheets(); toast('우리 집 서버와 연결됐어요'); render(); }); return; }
   if (a === 'mode') { closeSheets(); if (!MODEV || VIEW === 'home') MODEV = SEL || 'archery'; if (v === 'pvp' && kids().length < 2) return toast('둘이 하려면 친구가 한 명 더 있어야 해요'); if (v === 'solo') return quick(MODEV, 'solo'); if (v === 'ai') return friendSheet(); if (v === 'pvp') return mateSheet(); }
   if (a === 'vsAi') { closeSheets(); return quick(MODEV, 'ai', +v); }
   if (a === 'vsKid') { closeSheets(); return quick(MODEV, 'pvp', v); }
@@ -601,6 +624,7 @@ document.addEventListener('change', e => {
 });
 window.addEventListener('storage', ev => { if (ev.key === OKEY) O = oLoad(); if (!PLAY) render(); });
 if (cur()) VIEW = 'home';
+OlyRank.init('summer', rankKids, () => { if (VIEW === 'board' && !PLAY) render(); });
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>

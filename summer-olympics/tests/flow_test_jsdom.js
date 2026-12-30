@@ -5,7 +5,7 @@ let html=fs.readFileSync(D+'index.html','utf8');
 const inl=(src,file)=>{const n=src.split('?')[0].replace(/[.\/]/g,'\\$&');html=html.replace(new RegExp('<script src="'+n+'\\?v=[0-9.]+"[^>]*></script>'),()=>'<script>'+fs.readFileSync(file,'utf8')+'</script>');};
 html=html.replace(/<script src="https:\/\/knsupolo[^>]*><\/script>/,'');
 inl('../board-games/avatars.js','/home/claude/nonsul-homerun/board-games/avatars.js');
-inl('friends.js',D+'friends.js'); inl('events.js',D+'events.js'); inl('play.js',D+'play.js');
+inl('friends.js',D+'friends.js'); inl('events.js',D+'events.js'); inl('play.js',D+'play.js'); inl('rank.js',D+'rank.js');
 const errs=[];
 const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://knsupolo.github.io/nonsul-homerun/summer-olympics/',
  beforeParse(w){

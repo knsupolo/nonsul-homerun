@@ -5,7 +5,7 @@ const D = path.join(__dirname, '..') + '/';
 let html = fs.readFileSync(D + 'index.html', 'utf8');
 const inl = (src, file) => { const n = src.replace(/[.\/]/g, '\\$&'); html = html.replace(new RegExp('<script src="' + n + '\\?v=[0-9.]+"[^>]*></script>'), () => '<script>' + fs.readFileSync(file, 'utf8') + '</script>'); };
 html = html.replace(/<script src="https:\/\/knsupolo[^>]*><\/script>/, '');
-inl('../board-games/avatars.js', D + '../board-games/avatars.js'); inl('friends.js', D + 'friends.js'); inl('events.js', D + 'events.js'); inl('play.js', D + 'play.js');
+inl('../board-games/avatars.js', D + '../board-games/avatars.js'); inl('friends.js', D + 'friends.js'); inl('events.js', D + 'events.js'); inl('play.js', D + 'play.js'); inl('rank.js', D + 'rank.js');
 const errs = []; let fakeT = 0, botFn = null;
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://knsupolo.github.io/nonsul-homerun/winter-olympics/',
   beforeParse(w) {
