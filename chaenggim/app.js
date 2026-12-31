@@ -1,7 +1,7 @@
 /**
  * 챙김이 — 앱 동작 (app.js) v1.8 (할 일 버튼 기기 먼저·뒤에서 서버로, 2026-12-29) · v1.6 (저장+새 데이터 한 번에, 서버 v1.8 thenBoot) · v1.5 (빠른 시작: 저장된 오늘 데이터로 먼저 그리고 뒤에서 새로 받기, common/fast-kit.js) · v1.0
  * - 섹션: CONFIG / STATE / 저장소 / API / DATA 도우미 / 흐름(잠금·거실·아이·부모) / ACTIONS / EVENTS / 시작
- * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 앱 여는 비밀번호·아이 숫자·포인트는 논술홈런과 같음
+ * - 서버: "가족앱 서버"(논술홈런 Code.gs + Chaenggim.gs). 비밀번호·아이 숫자·포인트는 논술홈런과 같음
  * - 입장권 3종: 가족(기기에 기억) → 아이(숫자 4개, 12시간) / 부모(부모 비밀번호, 2시간). 아이·부모 입장권은 기기에 저장하지 않음
  * - 화면 그리기는 render.js·theme.js, 이 파일은 "언제 무엇을 서버에 묻고 저장할지"만 담당
  */
@@ -563,7 +563,7 @@ const ACTIONS = {
     const who = (DATA.parents || []).find(x => x.id === STATE.parentId) || null;
     ParentKit.changePassword({ api, me: who,
       onParentChanged: m => toast(m ? `🔑 ${m.name} 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요` : '🔑 부모 비밀번호를 바꿨어요'),
-      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; closeModal(); showLock('🔑 앱 여는 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
+      onFamilyChanged: () => { safeDel(CONFIG.TOKEN_KEY); fastClear(); STATE.familyToken = ''; STATE.roleToken = ''; closeModal(); showLock('🔑 비밀번호를 바꿨어요. 모든 기기에서 새 비밀번호로 들어와 주세요'); },
       onError: err => handleError(err) });
   },
   'set-device': id => { DEVICE.role = id; safeSet(CONFIG.DEVICE_KEY, id); closeModal(); toast('이 기기: ' + (deviceLabels()[id] || id)); goHome(); },
@@ -586,13 +586,13 @@ document.addEventListener('submit', e => {
   const v = id => ($(id) ? $(id).value : '');
   if (f.dataset.form === 'lock') {
     const pw = v('familyPw');
-    if (!pw) return renderLock('앱 여는 비밀번호를 넣어 주세요');
+    if (!pw) return renderLock('비밀번호를 넣어 주세요');
     run(async () => { try { const r = await api('login', { password: pw }); await afterLogin(r.token, $('rememberMe').checked); } catch (err) { renderLock(err.message); } });
   }
   if (f.dataset.form === 'setup') {
     if (v('pw1').length < 6 || v('pp1').length < 6) return renderLock('비밀번호는 6자 이상이에요');
     if (v('pw1') !== v('pw2') || v('pp1') !== v('pp2')) return renderLock('한 번 더 넣은 비밀번호가 달라요');
-    if (v('pw1') === v('pp1')) return renderLock('앱 여는 비밀번호와 부모 비밀번호는 달라야 해요');
+    if (v('pw1') === v('pp1')) return renderLock('비밀번호와 부모 비밀번호는 달라야 해요');
     run(async () => { try { const r = await api('setupPassword', { familyPassword: v('pw1'), parentPassword: v('pp1') }); await afterLogin(r.token, true); } catch (err) { renderLock(err.message); } });
   }
   if (f.dataset.form === 'parent') {

@@ -17,7 +17,7 @@
 <script src="friends.js?v=1.0"></script>
 <script src="events.js?v=1.0"></script>
 <script src="play.js?v=1.5"></script>
-<script src="rank.js?v=1.0"></script>
+<script src="rank.js?v=1.1"></script>
 <!--
   별정원 동계 올림픽 v1.0 (2026-12-30)
   ─────────────────────────────────────
@@ -320,10 +320,10 @@ function go(v) { VIEW = v; if (v === 'board' && OlyRank.state().linked && !OlyRa
 
 /* ---------- 바텀 시트 ---------- */
 function sheet(html) { const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>'; ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); document.body.appendChild(ov); return ov; }
-// 다른 기기 기록 합치기: 가족 앱들과 같은 '앱 여는 비밀번호'로 한 번 들어가요 (비밀번호는 저장 안 함)
+// 다른 기기 기록 합치기: 가족 앱들과 같은 '비밀번호'로 한 번 들어가요 (비밀번호는 저장 안 함)
 function linkSheet() {
-  sheet('<h2>다른 기기 기록도 합치기</h2><p class="say">패드·폰 기록을 우리 집 서버에 모아서 순위판에 같이 보여 줘요. 공부방·챙김이와 같은 <b>앱 여는 비밀번호</b>를 넣어 주세요. 어른이 넣어 주세요.</p>' +
-    '<input id="rkPw" class="pwin" type="password" autocomplete="current-password" placeholder="앱 여는 비밀번호">' +
+  sheet('<h2>다른 기기 기록도 합치기</h2><p class="say">패드·폰 기록을 우리 집 서버에 모아서 순위판에 같이 보여 줘요. 가족 앱과 같은 <b>비밀번호</b>를 넣어 주세요. 어른이 넣어 주세요.</p>' +
+    '<input id="rkPw" class="pwin" type="password" autocomplete="current-password" placeholder="비밀번호">' +
     '<p class="muted" id="rkMsg">비밀번호는 저장하지 않아요. 한 번 들어가면 30일 동안 그대로 이어져요.</p>' +
     '<div class="row"><button class="btn" data-a="rkLogin">들어가기</button><button class="btn white" data-a="close">닫기</button></div>');
   setTimeout(() => { const i = document.getElementById('rkPw'); if (i) i.focus(); }, 50);

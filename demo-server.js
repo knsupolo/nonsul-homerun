@@ -204,7 +204,7 @@ const DemoServer = (() => {
     authStatus: () => ({ hasPassword: !!localStorage.getItem('nonsul_demo_haspw') }),
     setupPassword: p => {
       if ((p.familyPassword || '').length < 4 || (p.parentPassword || '').length < 4) fail('비밀번호는 4자 이상 넣어 주세요. (체험판)');
-      if (p.familyPassword === p.parentPassword) fail('앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요.');
+      if (p.familyPassword === p.parentPassword) fail('비밀번호와 부모 비밀번호는 서로 달라야 해요.');
       try { localStorage.setItem('nonsul_demo_haspw', '1'); } catch (e) { /* 무시 */ }
       return { token: tok('family') };
     },

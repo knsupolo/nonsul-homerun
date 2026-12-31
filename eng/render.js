@@ -58,11 +58,11 @@ const byTag = id => id ? ` <span class="tag">${esc(byName(id))}</span>` : '';
 function vLock() {
   return `<main class="wrap center narrow" style="padding-top:6vh">${pig(0.55)}
   <h1 style="margin:8px 0">영단어 저금통</h1><p class="muted">매일 조금씩 저금하는 우리 집 단어장</p>
-  <form data-a="login" class="card"><label for="fpw" class="muted">앱 여는 비밀번호</label>
+  <form data-a="login" class="card"><label for="fpw" class="muted">비밀번호</label>
   <input id="fpw" class="inp" type="password" autocomplete="current-password" style="margin:8px 0 12px" data-focus>
   <label class="row muted" style="justify-content:flex-start;gap:8px;margin-bottom:12px"><input type="checkbox" id="remember" checked style="width:22px;height:22px"> 이 기기 기억하기</label>
   <button class="btn big">들어가기</button>${STATE.lockErr ? `<p class="err">${esc(STATE.lockErr)}</p>` : ''}</form>
-  <p class="demo">챙김이·논술홈런과 같은 앱 여는 비밀번호예요.</p></main>`;
+  <p class="demo">모든 가족 앱이 같은 비밀번호예요.</p></main>`;
 }
 /** 첫 화면 그림: ABC 동전이 들어가는 돼지 저금통 (A 시안) */
 function abcPig() {
@@ -443,7 +443,7 @@ function vSettings() {
       <label>아이가 단어 넣기${sel('canAdd', [['true', '허용(부모 확인)'], ['false', '부모만']])}</label>
     </div>
     <form class="row" data-a="coinAdj" data-kid="${esc(k.id)}" style="margin-top:10px"><span class="muted small">🪙 ${k.coins.balance}</span><input class="inp" name="amt" type="number" inputmode="numeric" placeholder="+10 / -5" style="flex:1;min-width:90px"><input class="inp" name="memo" placeholder="이유" style="flex:2"><button class="btn sm">코인 조정</button></form></div>`; }).join('')}
-  <div class="card"><h3>🔑 비밀번호 바꾸기</h3><p class="muted small">앱 여는 비밀번호·내 부모 비밀번호를 바꿔요. 세 앱(챙김이·논술홈런·영단어 저금통)이 같이 바뀌어요.</p><button class="btn ghost" style="width:100%" data-a="pwChange">🔑 비밀번호 바꾸기</button></div>
+  <div class="card"><h3>🔑 비밀번호 바꾸기</h3><p class="muted small">비밀번호·내 부모 비밀번호를 바꿔요. 모든 가족 앱이 같이 바뀌어요.</p><button class="btn ghost" style="width:100%" data-a="pwChange">🔑 비밀번호 바꾸기</button></div>
   <div class="card"><h3>🔊 소리</h3><p class="muted small">버튼 "톡"·정답 "딩동"·한 판 끝 "빠라밤" 같은 효과음이에요. 영어 발음 듣기는 따로 계속 나와요. 이 기기에서 세 앱이 같이 켜지고 꺼져요.</p>${window.SoundKit ? SoundKit.toggleHtml('btn ghost') : '<p class="muted small">소리 부품을 불러오지 못했어요. 새로고침해 주세요.</p>'}</div>
   <div class="card"><h3>📖 부모 가이드</h3><button class="btn ghost" data-a="kit-guide">사용법 다시 보기</button></div>`;
 }

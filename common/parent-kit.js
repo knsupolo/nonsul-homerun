@@ -1,7 +1,7 @@
 /**
  * parent-kit.js — 🧢 부모 입장 창 (챙김이·논술홈런·영단어 저금통 같이 씀) v1.1 (🔑 비밀번호 바꾸기 창 추가)
  *
- * 세 앱 모두 같은 방법·같은 비밀번호로 부모 모드에 들어가요.
+ * 모든 가족 앱 같은 방법·같은 비밀번호로 부모 모드에 들어가요.
  *   👨 아빠 / 👩 엄마 고르기 → 그 사람 비밀번호 → 같은 부모 모드
  *   (아빠·엄마 전용 비밀번호를 아직 안 만들었으면 원래 부모 비밀번호로 들어가요)
  * 들어간 사람은 서버가 기억해서(입장권), 확인·승인·댓글에 "누가 했는지"가 남아요.
@@ -59,7 +59,7 @@
           <div class="ptk-err" role="alert">${esc(err)}</div>
           <button class="ptk-btn main" ${busy || (list.length && !who) ? 'disabled' : ''}>${busy ? '확인 중…' : '들어가기'}</button>
           <button type="button" class="ptk-btn" data-k="x">취소</button></form>
-        ${who && !who.ownPw ? `<p class="ptk-note">${esc(who.name)} 전용 비밀번호를 아직 안 만들었어요. 지금은 원래 부모 비밀번호로 들어가요.</p>` : '<p class="ptk-note">세 앱(챙김이·논술홈런·영단어 저금통) 모두 같은 비밀번호예요</p>'}
+        ${who && !who.ownPw ? `<p class="ptk-note">${esc(who.name)} 전용 비밀번호를 아직 안 만들었어요. 지금은 원래 부모 비밀번호로 들어가요.</p>` : '<p class="ptk-note">챙김이·논술홈런·영단어 저금통·공부방 모두 같은 부모 비밀번호예요</p>'}
       </div>`;
       const pw = root.querySelector('[data-k=pw]'); if (pw && !pw.disabled) setTimeout(() => pw.focus(), 30);
     };
@@ -99,11 +99,11 @@
       const keep = { c: val('c'), n1: val('n1'), n2: val('n2') };   // 다시 그려도 넣던 값은 그대로 (화면 안에서만)
       root.innerHTML = `<div class="ptk-box" style="text-align:left">
         <div class="ptk-face" style="text-align:center">🔑</div><h2 class="ptk-h" style="text-align:center">비밀번호 바꾸기</h2>
-        <p class="ptk-sub" style="text-align:center">세 앱(챙김이·논술홈런·영단어 저금통)이 같이 써요. 한 곳에서 바꾸면 세 앱 모두 바뀌어요</p>
+        <p class="ptk-sub" style="text-align:center">모든 가족 앱이 같이 써요. 한 곳에서 바꾸면 모든 가족 앱이 같이 바뀌어요</p>
         <div class="ptk-who" role="group" aria-label="무엇을 바꿀까요?">
           <button type="button" class="ptk-w" data-sfx="tap" data-which="parent" aria-pressed="${which === 'parent'}"><span>${me ? esc(me.emoji) : '🧢'}</span><b>${me ? esc(me.name) + ' 비밀번호' : '부모 비밀번호'}</b></button>
-          <button type="button" class="ptk-w" data-sfx="tap" data-which="family" aria-pressed="${which === 'family'}"><span>🏠</span><b>앱 여는 비밀번호</b></button></div>
-        <p class="ptk-note" style="margin:0 0 8px">${which === 'family' ? '⚠️ 앱 여는 비밀번호를 바꾸면 세 앱 모든 기기(거실 아이패드·아이 기기 포함)가 로그아웃돼요. 새 비밀번호로 다시 들어와요.'
+          <button type="button" class="ptk-w" data-sfx="tap" data-which="family" aria-pressed="${which === 'family'}"><span>🏠</span><b>비밀번호</b></button></div>
+        <p class="ptk-note" style="margin:0 0 8px">${which === 'family' ? '⚠️ 비밀번호를 바꾸면 모든 가족 앱·기기(거실 아이패드·아이 기기 포함)가 로그아웃돼요. 새 비밀번호로 다시 들어와요.'
           : me && !me.ownPw ? `${esc(me.name)} 전용 비밀번호가 아직 없어요. "지금 비밀번호"에 원래 부모 비밀번호를 넣으면, 그때부터 ${esc(me.name)} 것만 따로 써요.` : '지금 부모 모드에 들어온 사람의 비밀번호가 바뀌어요.'}</p>
         <form data-k="f">
           <input class="ptk-in" type="password" autocomplete="current-password" placeholder="지금 비밀번호" data-k="c">
@@ -112,7 +112,7 @@
           <div class="ptk-err" role="alert">${esc(err)}</div>
           <button class="ptk-btn main" ${busy ? 'disabled' : ''}>${busy ? '바꾸는 중…' : '바꾸기'}</button>
           <button type="button" class="ptk-btn" data-k="x">취소</button></form>
-        <p class="ptk-note">앱 여는 비밀번호와 부모 비밀번호는 서로 달라야 해요. 아이 숫자 비밀번호는 아이 설정에서 따로 지워요.</p>
+        <p class="ptk-note">비밀번호(앱을 켤 때)와 부모 비밀번호는 서로 달라야 해요. 아이 숫자 비밀번호는 아이 설정에서 따로 지워요.</p>
       </div>`;
       Object.keys(keep).forEach(k => { const el = root.querySelector('[data-k=' + k + ']'); if (el) el.value = keep[k]; });
     };
