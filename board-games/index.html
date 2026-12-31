@@ -490,7 +490,7 @@ const SCREENS = {
   /* --- 오목 섬 --- */
   omok() {
     const k = kid(), om = k.omok, ld = Object.keys(om.lessons).length, dl = dailyRemaining();
-    return topbar('⚫ 오목 섬', 'map', '다섯 줄을 먼저 이으면 이겨') +
+    return topbar('⚫ 오목 섬', 'map', '다섯 줄을 먼저 이으면 이겨 · ' + ruleTxt()) +
       '<div class="grid menu">' +
       '<button class="btn green" data-a="go" data-v="lessons"><span class="icon">📘</span><span>배우기<small>' + ld + ' / 4 단계</small></span></button>' +
       '<button class="btn" data-a="daily"><span class="icon">🧩</span><span>오늘의 퍼즐<small>' + (dl ? '남은 문제 ' + dl + '개 · 레벨 ' + om.pz : '오늘 퍼즐 끝! 내일 또 나와') + '</small></span>' + (dl ? '<span class="badge">' + dl + '</span>' : '') + '</button>' +
@@ -538,7 +538,7 @@ const SCREENS = {
     const kids = DB.kids.map(k => '<div class="row"><div><b>' + esc(k.name) + '</b> <span class="muted">' + schoolTxt(k) + '</span><div class="muted">⭐ 모두 ' + k.stars.total + ' · 오늘 ' + (k.stars.day === today() ? k.stars.got : 0) + '/' + DAY_STAR_CAP + ' · 오늘 ' + Math.round((DB.time[k.id] && DB.time[k.id].day === today() ? DB.time[k.id].s : 0) / 60) + '분</div></div>' +
       '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="editKid" data-v="' + k.id + '">캐릭터·학년</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
     return topbar('⚙️ 어른 메뉴', 'kids') +
-      '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">흑의 3·3, 4·4, 6목 이상 금지 (간단판)</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
+      '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">켬: 흑(먼저 두는 쪽, 컴퓨터와 둘 땐 아이)만 3·3, 4·4, 6목 이상 금지, 백(컴퓨터)은 돼요 · 끔: 흑·백 모두 자유</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>오목 넷 경고</b><div class="muted">상대가 넷을 만들면 소리·말·빨간 동그라미로 알려 줘요. 자동: 아이 도움 설정을 따라요(자리까지 → 동그라미까지, 말로 → 소리·말만, 없음 → 끔)</div></div>' + seg('omokWarn', [['auto', '자동'], ['on', '켬'], ['off', '끔']]) + '</div>' +
       '<div class="row"><div><b>장기 빅장</b><div class="muted">두 궁이 사이에 아무것도 없이 마주 보면 점수로 판정</div></div>' + seg('jBik', [[false, '끔'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>장기 수 제한</b><div class="muted">이만큼 두면 점수로 판정 (차13 포7 마5 상3 사3 졸2)</div></div>' + seg('jLimit', [[100, '100수'], [150, '150수'], [200, '200수'], [0, '끔']]) + '</div>' +
@@ -599,6 +599,8 @@ function aiAsk(state, kind) {
   });
 }
 const RULE = () => DB.adult.renju ? 'renju' : 'free';
+// 지금 규칙 안내 (어른 메뉴 '오목 렌주룰'): 켬이면 흑(먼저 두는 쪽, 컴퓨터와 둘 땐 나)만 금수, 끔이면 둘 다 삼삼 가능
+function ruleTxt() { return DB.adult.renju ? '렌주룰: 흑만 삼삼·사사·장목 금지 (백은 돼요)' : '자유룰: 흑·백 모두 삼삼 돼요'; }
 
 function startGame(mode, lv) {
   const k = kid(), N = k.set.small ? 11 : 15;
@@ -634,7 +636,8 @@ function boardScreen() {
   const bar = G.mode === 'pz'
     ? '<div class="bar"><button class="btn white" data-a="pzHint"><span class="icon">💡</span>힌트</button><button class="btn white" data-a="pzRetry"><span class="icon">🔄</span>처음부터</button><button class="btn white" data-a="sound" data-sfx="none"><span class="icon">' + (Sound.on() ? '🔊' : '🔇') + '</span>소리</button><button class="btn white" data-a="leave"><span class="icon">🚪</span>나가기</button></div>'
     : '<div class="bar"><button class="btn white" data-a="undo"' + (G.undo <= 0 || G.over || !G.hist.length ? ' disabled' : '') + '><span class="icon">↩️</span>무르기 ' + G.undo + '</button><button class="btn white" data-a="hint"' + (G.over ? ' disabled' : '') + '><span class="icon">💡</span>힌트</button><button class="btn white" data-a="sound" data-sfx="none"><span class="icon">' + (Sound.on() ? '🔊' : '🔇') + '</span>소리</button><button class="btn white" data-a="leave"><span class="icon">🚪</span>나가기</button></div>';
-  return topbar(title, back) + '<div class="play">' + who + steps + '<div class="turn" id="turn">' + turnTxt + '</div>' +
+  const ruleLine = G.mode === 'pz' ? '' : '<div class="muted center" style="margin-top:-4px">' + ruleTxt() + '</div>';
+  return topbar(title, back) + '<div class="play">' + who + steps + '<div class="turn" id="turn">' + turnTxt + '</div>' + ruleLine +
     '<div class="boardwrap" id="bw">' + drawBoard() + '</div>' + pend + bar + '</div>';
 }
 SCREENS.addKid.after = function () {
