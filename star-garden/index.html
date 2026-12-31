@@ -458,6 +458,7 @@ button{font-size:22px;min-height:56px;border-radius:20px}
 .mode.rvm b{color:var(--firec)}
 .rvc{font-family:'Jua',sans-serif;font-size:16px;color:var(--firec)}
 .mastl{font-family:'Jua',sans-serif;font-size:22px;color:var(--lv);margin:4px 0;animation:pop .5s ease-out}
+.adm .parpw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.adm .parpw input{flex:1 1 160px;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #cbd5e1;font-family:inherit}.adm .err{color:#c0392b;font-weight:700}.adm .tip{font-size:15px;opacity:.8}
 </style>
 </head>
 <body>
@@ -2651,6 +2652,7 @@ function adminView(){
   <section class="card"><h3>기록 가져오기</h3><p>코드를 붙여 넣거나 파일을 고르면, 지금 이 기기에 등록된 친구와 기록이 모두 그 기록으로 바뀌어요.</p>
     <textarea id="imp" aria-label="가져올 코드" placeholder="SGP1: 로 시작하는 코드를 붙여 넣어 주세요">${esc(S.impText||'')}</textarea>
     <button class="${S.impAsk?'warn':''}" data-act="imp">${S.impAsk?'정말 바꿀까요? 한 번 더 누르면 바뀌어요':'불러오기'}</button> <label class="filebtn">📁 파일에서 고르기<input type="file" id="impf" accept=".txt,.json,text/plain,application/json"></label>${S.impMsg?`<p class="msg">${esc(S.impMsg)}</p>`:''}</section>
+  ${APPLOCK.card()}
   <section class="card"><h3>이 앱에 대해</h3><p>초1부터 중3까지 연습 문제를 기기 안에서 바로 만들어요. 아이 이름 대신 별명을 써 주세요. 서버로 보내는 기록은 없어요.</p><p>한 번 연 뒤에는 인터넷이 없어도 열려요. 홈 화면에 추가해 두면 앱처럼 쓸 수 있어요.</p></section>
   </div>`;
 }
@@ -2918,6 +2920,110 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Backspace'){e.preventDefault();press('del')}else if(e.key==='Enter'){e.preventDefault();okPad()}
   }else if(q.kind==='pick'&&/^[1-9]$/.test(e.key))pick(+e.key-1);
 });
+
+/* 12-31 앱 여는 비밀번호 설정: 처음엔 꺼짐, 어른 메뉴에서 켜고 끔. 잊으면 이 기기 기록을 지우고 새로 시작 */
+window.APPLOCK_CFG={key:'banjjakStarGarden.appLock',wipe:()=>{try{localStorage.removeItem(KEY)}catch(e){}},rerender:()=>{try{if(S.scr==='admin')render()}catch(e){}}};
+/* =====================================================================
+   12-31 앱 여는 '비밀번호' (지인 배포판 _share 전용, 듀엣)
+   · 처음에는 꺼져 있어요. 쓰는 사람이 어른 메뉴에서 켜고 끌 수 있어요.
+   · 켜 두면 앱을 새로 열 때마다 비밀번호를 물어요. (같은 창에서 새로 고침하면 다시 묻지 않아요)
+   · 비밀번호는 이 기기에만, 알아볼 수 없게 바꾼 값으로 저장해요. 서버로 보내지 않아요.
+   · 가벼운 잠금이에요. 아이가 몰래 여는 것을 막는 정도로 생각해 주세요.
+   쓰는 법: 이 코드 앞에 window.APPLOCK_CFG = { key, recover, wipe, rerender } 를 정해 두면 돼요.
+     key      : 저장 이름(앱마다 달라야 해요)
+     recover  : (있으면) 잊었을 때 확인하는 방법 { label, check(값) → 맞으면 true }
+     wipe     : (있으면) 잊었을 때 이 기기 기록을 모두 지우고 새로 시작하는 함수
+     rerender : 어른 메뉴를 다시 그리는 함수
+   ===================================================================== */
+const APPLOCK=(function(){
+  const C=window.APPLOCK_CFG||{};
+  const K=C.key||'appLock',OPEN=K+'.open';
+  const hash=s=>{let h=2166136261,g=5381;const t='appLock:'+K+':'+s;for(let r=0;r<4;r++)for(let i=0;i<t.length;i++){const c=t.charCodeAt(i)+r;h^=c;h=Math.imul(h,16777619);g=Math.imul(g,33)^c}return 'h'+(h>>>0).toString(36)+(g>>>0).toString(36)};
+  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+  const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+  const isOn=()=>!!ls.get(K);
+  const M={msg:'',err:'',offAsk:false,lockErr:'',forgot:false,wipeAsk:false,fails:0,until:0};
+  const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rerender=()=>{try{C.rerender&&C.rerender()}catch(x){}};
+
+  /* ---- 잠금 화면 (앱 위를 덮어요) ---- */
+  let box=null;
+  function lockHtml(){
+    const wait=M.until>Date.now();
+    let forgot='';
+    if(M.forgot){
+      if(C.recover)forgot=`<form data-alf="rec"><p style="margin:10px 0 6px">${e(C.recover.label)}를 넣으면 비밀번호가 꺼지고 바로 열려요.</p>
+        <input type="password" id="alrec" inputmode="numeric" autocomplete="off" aria-label="${e(C.recover.label)}" placeholder="${e(C.recover.label)}" style="${IN}">
+        <button type="submit" style="${BT}">비밀번호 끄고 열기</button></form>`;
+      if(C.wipe)forgot+=`<p style="margin:12px 0 6px;font-size:14px">${C.recover?'그것도 잊었으면':'비밀번호를 잊었으면'} 이 기기의 기록을 모두 지워야 다시 쓸 수 있어요. 백업 코드가 있으면 지운 뒤 되살릴 수 있어요.</p>
+        <button type="button" data-al="wipe" style="${BT};background:${M.wipeAsk?'#dc2626':'#fff'};color:${M.wipeAsk?'#fff':'#b91c1c'};border:2px solid #dc2626">${M.wipeAsk?'정말 지울까요? 한 번 더 누르면 모두 지워져요':'기록 모두 지우고 새로 시작'}</button>`;
+    }
+    return `<div style="max-width:360px;width:calc(100% - 40px);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:24px;padding:26px 22px;box-shadow:0 10px 40px rgba(0,0,0,.18);text-align:center;font-family:inherit">
+      <div style="font-size:44px;line-height:1">🔒</div><h2 style="margin:8px 0 4px;font-size:24px">비밀번호</h2>
+      <p style="margin:0 0 14px;font-size:15px;opacity:.8">이 기기에서 정한 비밀번호를 넣어 주세요.</p>
+      <form data-alf="open"><input type="password" id="alpw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호" ${wait?'disabled':''} style="${IN}">
+      ${M.lockErr?`<p role="alert" style="color:#b91c1c;margin:6px 0;font-size:15px">${e(M.lockErr)}</p>`:''}
+      <button type="submit" ${wait?'disabled':''} style="${BT}">열기</button></form>
+      ${M.forgot?forgot:'<button type="button" data-al="forgot" style="margin-top:12px;background:none;border:0;color:inherit;text-decoration:underline;font-size:14px;opacity:.75">비밀번호를 잊었어요</button>'}
+    </div>`;
+  }
+  const IN='display:block;width:100%;box-sizing:border-box;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid #cbd5e1;margin:0 0 8px;font-family:inherit;text-align:center';
+  const BT='display:block;width:100%;font-size:18px;font-weight:700;padding:12px;border-radius:14px;border:0;background:var(--accent,#f59e0b);color:#fff;margin-top:6px;font-family:inherit';
+  function drawLock(){
+    if(!box){box=document.createElement('div');box.id='applock';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','비밀번호');
+      box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:var(--bg,#fef9ef);overflow:auto';
+      document.body.appendChild(box);document.documentElement.style.overflow='hidden'}
+    box.innerHTML=lockHtml();const i=box.querySelector('#alpw');if(i&&!M.forgot)setTimeout(()=>{try{i.focus()}catch(x){}},50);
+  }
+  function unlock(){ss.set(OPEN,'1');M.lockErr='';M.forgot=false;M.wipeAsk=false;M.fails=0;if(box){box.remove();box=null}document.documentElement.style.overflow='';rerender()}
+  document.addEventListener('submit',ev=>{
+    const f=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-alf');if(!f)return;ev.preventDefault();
+    if(f==='open'){
+      if(M.until>Date.now())return;
+      const v=(document.getElementById('alpw')||{}).value||'';
+      if(v&&hash(v)===ls.get(K)){unlock();return}
+      M.fails++;M.lockErr='비밀번호가 맞지 않아요.';
+      if(M.fails>=5){M.fails=0;M.until=Date.now()+30000;M.lockErr='5번 틀렸어요. 30초 뒤에 다시 넣어 주세요.';setTimeout(()=>{M.lockErr='';if(box)drawLock()},30500)}
+      drawLock();return}
+    if(f==='rec'){
+      const v=(document.getElementById('alrec')||{}).value||'';
+      if(C.recover&&v&&C.recover.check(v)){ls.del(K);M.msg='비밀번호를 껐어요.';unlock();return}
+      M.lockErr=C.recover?C.recover.label+'가 맞지 않아요.':'';drawLock();return}
+  },true);
+  document.addEventListener('click',ev=>{
+    const b=ev.target&&ev.target.closest&&ev.target.closest('[data-al]');if(!b)return;
+    const a=b.getAttribute('data-al');
+    if(a==='forgot'){M.forgot=true;M.lockErr='';drawLock();return}
+    if(a==='wipe'){if(!M.wipeAsk){M.wipeAsk=true;drawLock();return}try{C.wipe&&C.wipe()}catch(x){}ls.del(K);ss.del(OPEN);location.reload();return}
+    /* 어른 메뉴 카드 */
+    if(a==='on'){
+      const p1=(document.getElementById('al1')||{}).value||'',p2=(document.getElementById('al2')||{}).value||'';
+      M.offAsk=false;
+      if(p1.length<4){M.err='비밀번호는 4글자 이상으로 정해 주세요.';M.msg='';rerender();return}
+      if(p1!==p2){M.err='두 번 넣은 비밀번호가 달라요.';M.msg='';rerender();return}
+      if(!ls.set(K,hash(p1))){M.err='이 기기에 저장하지 못했어요.';rerender();return}
+      ss.set(OPEN,'1');M.err='';M.msg='비밀번호를 켰어요. 다음에 앱을 열 때부터 물어봐요.';rerender();return}
+    if(a==='off'){if(!M.offAsk){M.offAsk=true;M.msg='';rerender();return}M.offAsk=false;ls.del(K);M.err='';M.msg='비밀번호를 껐어요. 이제 바로 열려요.';rerender();return}
+    if(a==='lock'){ss.del(OPEN);M.msg='';drawLock();return}
+  });
+
+  /* ---- 어른 메뉴 카드 ---- */
+  function card(){
+    const msg=(M.err?`<p class="err" role="alert">${e(M.err)}</p>`:'')+(M.msg?`<p class="msg">${e(M.msg)}</p>`:'');
+    if(!isOn())return `<section class="card"><h3>🔐 비밀번호 (앱 열 때)</h3>
+      <p>지금은 꺼져 있어요. 켜면 앱을 새로 열 때마다 비밀번호를 물어요. 비밀번호는 이 기기에만 저장돼요.</p>
+      <div class="parpw"><input type="password" id="al1" autocomplete="new-password" placeholder="비밀번호 (4글자 이상)" aria-label="새 비밀번호">
+      <input type="password" id="al2" autocomplete="new-password" placeholder="한 번 더" aria-label="비밀번호 한 번 더">
+      <button class="main" data-al="on">켜기</button></div>${msg}
+      <p class="tip">${C.recover?'잊었을 때는 잠금 화면에서 '+e(C.recover.label)+'로 끌 수 있어요.':'잊으면 이 기기의 기록을 지워야 다시 쓸 수 있어요. 켜기 전에 백업 코드를 저장해 두세요.'}</p></section>`;
+    return `<section class="card"><h3>🔐 비밀번호 (앱 열 때)</h3>
+      <p>켜져 있어요. 앱을 새로 열 때마다 비밀번호를 물어요. 바꾸려면 끈 뒤 새로 켜 주세요.</p>
+      <button data-al="lock">🔒 지금 잠그기</button> <button class="${M.offAsk?'warn':''}" data-al="off">${M.offAsk?'정말 끌까요? 한 번 더 누르면 꺼져요':'비밀번호 끄기'}</button>${msg}</section>`;
+  }
+  function boot(){if(isOn()&&ss.get(OPEN)!=='1')drawLock()}
+  if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+  return {card,isOn,boot};
+})();
 
 /* ---------- 시작 (새 버전이 올라와 다시 열려도 보던 화면 그대로) ---------- */
 function start(d){
