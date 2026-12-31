@@ -212,7 +212,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
   d = d || {};
-  d.v = 1; d.kids = d.kids || []; d.adult = Object.assign({ pin: '', renju: false, timeLimit: 0, unlockAll: false, jBik: false, jLimit: 200, jDum: true, jPick: false, jUndo: 3, jText: 'auto', bDum: 6.5, bHandi: 0, bCap: 3, bUndo: 3, bAtari: true }, d.adult || {});
+  d.v = 1; d.kids = d.kids || []; d.adult = Object.assign({ pin: '', renju: false, timeLimit: 0, unlockAll: false, jBik: false, jLimit: 200, jDum: true, jPick: false, jUndo: 3, jText: 'auto', omokWarn: 'auto', bDum: 6.5, bHandi: 0, bCap: 3, bUndo: 3, bAtari: true }, d.adult || {});
   d.time = d.time || {};
   return d;
 }
@@ -539,6 +539,7 @@ const SCREENS = {
       '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="editKid" data-v="' + k.id + '">캐릭터·학년</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
     return topbar('⚙️ 어른 메뉴', 'kids') +
       '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">흑의 3·3, 4·4, 6목 이상 금지 (간단판)</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
+      '<div class="row"><div><b>오목 넷 경고</b><div class="muted">상대가 넷을 만들면 소리·말·빨간 동그라미로 알려 줘요. 자동: 아이 도움 설정을 따라요(자리까지 → 동그라미까지, 말로 → 소리·말만, 없음 → 끔)</div></div>' + seg('omokWarn', [['auto', '자동'], ['on', '켬'], ['off', '끔']]) + '</div>' +
       '<div class="row"><div><b>장기 빅장</b><div class="muted">두 궁이 사이에 아무것도 없이 마주 보면 점수로 판정</div></div>' + seg('jBik', [[false, '끔'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>장기 수 제한</b><div class="muted">이만큼 두면 점수로 판정 (차13 포7 마5 상3 사3 졸2)</div></div>' + seg('jLimit', [[100, '100수'], [150, '150수'], [200, '200수'], [0, '끔']]) + '</div>' +
       '<div class="row"><div><b>장기 덤</b><div class="muted">점수 판정 때 한(나중에 두는 쪽)에 1.5점</div></div>' + seg('jDum', [[true, '켬'], [false, '끔']]) + '</div>' +
@@ -777,7 +778,11 @@ function afterTurnHelp() {
   const k = kid(), lvl = k.set.helper, rule = RULE();
   const me = G.mode === 'pvp' ? G.turn : G.me, opp = 3 - me;
   const danger = Omok.winPoints(G.g, opp, rule);
-  if (danger.length) { Sound.play('warn', 120); buzz([20, 40, 20]); setSay(danger.length > 1 ? '앗! 막을 곳이 두 군데야!' : '조심! 상대가 넷이야. 막아야 해!', 'warn'); if (lvl >= 2 || G.mode === 'pvp' && lvl >= 1) G.danger = danger; return true; }
+  // 상대 넷 경고 (어른 메뉴 '오목 넷 경고'): 켬 = 소리·말·빨간 동그라미, 끔 = 없음,
+  // 자동 = 아이 도움 설정을 따름 (자리까지: 빨간 동그라미까지, 말로: 소리·말만, 없음: 경고 없음)
+  const wm = DB.adult.omokWarn || 'auto';
+  const warn = wm === 'on' ? 2 : wm === 'off' ? 0 : (lvl >= 2 || G.mode === 'pvp' && lvl >= 1) ? 2 : lvl >= 1 ? 1 : 0;
+  if (danger.length && warn) { Sound.play('warn', 120); buzz([20, 40, 20]); setSay(danger.length > 1 ? '앗! 막을 곳이 두 군데야!' : '조심! 상대가 넷이야. 막아야 해!', 'warn'); if (warn >= 2) G.danger = danger; return true; }
   if (lvl >= 1) { const mine = Omok.winPoints(G.g, me, rule).filter(p => Omok.canPlay(G.g, p[0], p[1], me, rule)); if (mine.length) { setSay('이길 수 있는 곳이 있어! 찾아 봐 👀', 'good'); return true; } }
   if (rule === 'renju' && me === 1) G.forb = forbList(); else G.forb = null;
   return false;
