@@ -538,7 +538,7 @@ const SCREENS = {
     const kids = DB.kids.map(k => '<div class="row"><div><b>' + esc(k.name) + '</b> <span class="muted">' + schoolTxt(k) + '</span><div class="muted">⭐ 모두 ' + k.stars.total + ' · 오늘 ' + (k.stars.day === today() ? k.stars.got : 0) + '/' + DAY_STAR_CAP + ' · 오늘 ' + Math.round((DB.time[k.id] && DB.time[k.id].day === today() ? DB.time[k.id].s : 0) / 60) + '분</div></div>' +
       '<div class="seg"><button class="btn" data-a="kidSet" data-v="' + k.id + ':big">' + (k.set.big ? '큰 글자 ✔' : '큰 글자') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':confirm">' + (k.set.confirm ? '두 번 눌러 두기 ✔' : '두 번 눌러 두기') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':small">' + (k.set.small ? '작은 판 11줄 ✔' : '큰 판 15줄') + '</button><button class="btn" data-a="kidSet" data-v="' + k.id + ':helper">도움 ' + ['없음', '말로', '자리까지'][k.set.helper] + '</button><button class="btn" data-a="editKid" data-v="' + k.id + '">캐릭터·학년</button><button class="btn" data-a="kidDel" data-v="' + k.id + '">지우기</button></div></div>').join('');
     return topbar('⚙️ 어른 메뉴', 'kids') +
-      '<div class="card"><div class="row"><div><b>오목 렌주룰</b><div class="muted">켬: 흑(먼저 두는 쪽, 컴퓨터와 둘 땐 아이)만 3·3, 4·4, 6목 이상 금지, 백(컴퓨터)은 돼요 · 끔: 흑·백 모두 자유</div></div>' + seg('renju', [[false, '끔(자유룰)'], [true, '켬']]) + '</div>' +
+      '<div class="card"><div class="row"><div><b>오목 규칙</b><div class="muted">자유룰: 흑·백 모두 자유 · 렌주룰: 흑(먼저 두는 쪽, 컴퓨터와 둘 땐 아이)만 3·3, 4·4, 6목 이상 금지 · 삼삼 금지: 흑·백(컴퓨터 포함) 모두 3·3만 금지</div></div>' + seg('renju', [[false, '자유룰'], [true, '렌주룰'], ['no33', '삼삼 금지']]) + '</div>' +
       '<div class="row"><div><b>오목 넷 경고</b><div class="muted">상대가 넷을 만들면 소리·말·빨간 동그라미로 알려 줘요. 자동: 아이 도움 설정을 따라요(자리까지 → 동그라미까지, 말로 → 소리·말만, 없음 → 끔)</div></div>' + seg('omokWarn', [['auto', '자동'], ['on', '켬'], ['off', '끔']]) + '</div>' +
       '<div class="row"><div><b>장기 빅장</b><div class="muted">두 궁이 사이에 아무것도 없이 마주 보면 점수로 판정</div></div>' + seg('jBik', [[false, '끔'], [true, '켬']]) + '</div>' +
       '<div class="row"><div><b>장기 수 제한</b><div class="muted">이만큼 두면 점수로 판정 (차13 포7 마5 상3 사3 졸2)</div></div>' + seg('jLimit', [[100, '100수'], [150, '150수'], [200, '200수'], [0, '끔']]) + '</div>' +
@@ -592,22 +592,26 @@ function aiAsk(state, kind) {
   return new Promise(res => {
     try {
       let w = WORKERS[kind];
-      if (!w) { w = WORKERS[kind] = new Worker(kind + '-worker.js?v=' + (kind === 'omok' || kind === 'chess' ? '1.2' : '1.1')); w.onmessage = e => { const f = WCB[e.data.id]; delete WCB[e.data.id]; f && f(e.data.move); }; w.onerror = () => { WORKERS[kind] = null; }; }
+      if (!w) { w = WORKERS[kind] = new Worker(kind + '-worker.js?v=' + (kind === 'omok' ? '1.3' : kind === 'chess' ? '1.2' : '1.1')); w.onmessage = e => { const f = WCB[e.data.id]; delete WCB[e.data.id]; f && f(e.data.move); }; w.onerror = () => { WORKERS[kind] = null; }; }
       const id = ++wid; WCB[id] = res; w.postMessage({ id, state });
       setTimeout(() => { if (WCB[id]) { delete WCB[id]; try { w.terminate(); } catch (e) { } WORKERS[kind] = null; res(local()); } }, 20000);
     } catch (e) { res(local()); }
   });
 }
-const RULE = () => DB.adult.renju ? 'renju' : 'free';
+const RULE = () => DB.adult.renju === 'no33' ? 'no33' : DB.adult.renju === true ? 'renju' : 'free';
 // 지금 규칙 안내 (어른 메뉴 '오목 렌주룰'): 켬이면 흑(먼저 두는 쪽, 컴퓨터와 둘 땐 나)만 금수, 끔이면 둘 다 삼삼 가능
-function ruleTxt() { return DB.adult.renju ? '렌주룰: 흑만 삼삼·사사·장목 금지 (백은 돼요)' : '자유룰: 흑·백 모두 삼삼 돼요'; }
+function ruleTxt() { const r = RULE(); return r === 'renju' ? '렌주룰: 흑만 삼삼·사사·장목 금지 (백은 돼요)' : r === 'no33' ? '삼삼 금지: 흑·백 모두 삼삼 안 돼요 (컴퓨터도)' : '자유룰: 흑·백 모두 삼삼 돼요'; }
 
-function startGame(mode, lv) {
+// me: 컴퓨터와 둘 때 내 돌 색 (1 흑 = 내가 먼저, 2 백 = 친구가 먼저)
+function startGame(mode, lv, me) {
   const k = kid(), N = k.set.small ? 11 : 15;
-  G = { mode, lv, N, g: Omok.make(N), turn: 1, me: 1, hist: [], undo: 3, hinted: false, over: false, busy: false, ghost: null, pending: null, hint: null, win: null, best: null, say: '', sayCls: '', moves: [] };
-  if (mode === 'ai') G.say = CHARS[lv - 1].name.split(' ').pop() + ': 잘 부탁해! 네가 먼저 둬 ⚫';
+  me = mode === 'ai' && me === 2 ? 2 : 1;
+  G = { mode, lv, N, g: Omok.make(N), turn: 1, me, hist: [], undo: 3, hinted: false, over: false, busy: false, ghost: null, pending: null, hint: null, win: null, best: null, say: '', sayCls: '', moves: [] };
+  if (mode === 'ai') G.say = CHARS[lv - 1].name.split(' ').pop() + (me === 1 ? ': 잘 부탁해! 네가 흑, 먼저 둬 ⚫' : ': 잘 부탁해! 내가 흑으로 먼저 둘게. 너는 백 ⚪');
   else G.say = '흑 ⚫ 먼저! 한 번씩 번갈아 둬';
+  if (mode === 'ai' && me === 2) G.busy = true;
   go('board');
+  if (mode === 'ai' && me === 2) setTimeout(() => { if (G && G.mode === 'ai' && G.turn !== G.me && !G.over) aiTurn(); }, 450);
 }
 function startPuzzle(kind, list, idx) {
   // kind: 'daily' | 'lesson' | 'practice'
@@ -631,7 +635,7 @@ function boardScreen() {
   const steps = G.mode === 'pz' && G.kind !== 'practice' ? '<div class="lessonstep">' + G.list.map((_, i) => '<i class="' + (i < G.idx ? 'on' : i === G.idx ? 'now' : '') + '"></i>').join('') + '</div>' : '';
   const turnTxt = G.over ? '' : G.mode === 'pz' ? '<span class="dot b"></span> 흑 차례 · ' + esc(G.pz.title) :
     G.mode === 'pvp' ? '<span class="dot ' + (G.turn === 1 ? 'b' : 'w') + '"></span> ' + (G.turn === 1 ? '흑' : '백') + ' 차례' :
-      (G.turn === G.me ? '<span class="dot b"></span> 내 차례' : '<span class="dot w"></span> 상대 차례');
+      (G.turn === G.me ? '<span class="dot ' + (G.me === 1 ? 'b' : 'w') + '"></span> 내 차례 (' + (G.me === 1 ? '흑' : '백') + ')' : '<span class="dot ' + (G.me === 1 ? 'w' : 'b') + '"></span> 상대 차례');
   const pend = G.pending ? '<div class="confirm"><button class="btn white" data-a="cancelPend">다른 곳</button><button class="btn green" data-a="confirmPend">✔ 여기 둘래요</button></div>' : '';
   const bar = G.mode === 'pz'
     ? '<div class="bar"><button class="btn white" data-a="pzHint"><span class="icon">💡</span>힌트</button><button class="btn white" data-a="pzRetry"><span class="icon">🔄</span>처음부터</button><button class="btn white" data-a="sound" data-sfx="none"><span class="icon">' + (Sound.on() ? '🔊' : '🔇') + '</span>소리</button><button class="btn white" data-a="leave"><span class="icon">🚪</span>나가기</button></div>'
@@ -735,7 +739,7 @@ function place(x, y) {
   if (G.mode === 'pz') return puzzleTap(x, y);
   const c = G.mode === 'pvp' ? G.turn : G.me, rule = RULE();
   if (!Omok.canPlay(G.g, x, y, c, rule)) {
-    const why = rule === 'renju' && c === 1 ? Omok.forbidden(G.g, x, y) : '';
+    const why = rule === 'renju' && c === 1 ? Omok.forbidden(G.g, x, y) : rule === 'no33' ? Omok.forbidden(G.g, x, y, c, true) : '';
     G.bounce = [x, y, c]; Sound.play('no'); buzz(30);
     setSay(why ? '여기는 금수야(' + why + '). 다른 곳에 둬 봐!' : '거기는 둘 수 없어', 'warn'); redraw(); return;
   }
@@ -787,10 +791,10 @@ function afterTurnHelp() {
   const warn = wm === 'on' ? 2 : wm === 'off' ? 0 : (lvl >= 2 || G.mode === 'pvp' && lvl >= 1) ? 2 : lvl >= 1 ? 1 : 0;
   if (danger.length && warn) { Sound.play('warn', 120); buzz([20, 40, 20]); setSay(danger.length > 1 ? '앗! 막을 곳이 두 군데야!' : '조심! 상대가 넷이야. 막아야 해!', 'warn'); if (warn >= 2) G.danger = danger; return true; }
   if (lvl >= 1) { const mine = Omok.winPoints(G.g, me, rule).filter(p => Omok.canPlay(G.g, p[0], p[1], me, rule)); if (mine.length) { setSay('이길 수 있는 곳이 있어! 찾아 봐 👀', 'good'); return true; } }
-  if (rule === 'renju' && me === 1) G.forb = forbList(); else G.forb = null;
+  if (rule === 'renju' && me === 1 || rule === 'no33') G.forb = forbList(me, rule === 'no33'); else G.forb = null;
   return false;
 }
-function forbList() { const out = []; for (let y = 0; y < G.N; y++) for (let x = 0; x < G.N; x++) if (!G.g.b[y * G.N + x] && Omok.forbidden(G.g, x, y)) out.push([x, y]); return out; }
+function forbList(c, only33) { const out = []; for (let y = 0; y < G.N; y++) for (let x = 0; x < G.N; x++) if (!G.g.b[y * G.N + x] && Omok.forbidden(G.g, x, y, c || 1, only33)) out.push([x, y]); return out; }
 
 function endGame(winner, five) {
   G.over = true; G.busy = false; G.win = five || null; G.forb = null; G.danger = null;
@@ -920,14 +924,22 @@ const ACT = {
     if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; }
     const list = Omok.dailySet(today(), k.id, om.pz); startPuzzle('daily', list, idx); },
   practiceGo: v => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startPuzzle('practice', [Omok.genPuzzle(v, (Date.now() & 0xffffff))], 0); },
-  vsai: v => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startGame('ai', +v); },
+  vsai: v => {
+    if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; }
+    const c = CHARS[+v - 1];
+    modal('<div class="big">' + c.face + '</div><h2>누가 먼저 둘까?</h2><p class="say">흑이 먼저 둬. ' + esc(ruleTxt()) + '</p>' +
+      '<div class="grid g3"><button class="btn green" data-a="vsaiGo" data-v="' + v + ':1"><span class="dot b"></span> 내가 먼저<br>(흑)</button>' +
+      '<button class="btn white" data-a="vsaiGo" data-v="' + v + ':2"><span class="dot w"></span> 친구 먼저<br>(나는 백)</button>' +
+      '<button class="btn white" data-a="vsaiGo" data-v="' + v + ':r">🎲 아무거나</button></div>');
+  },
+  vsaiGo: v => { const [lv, m] = v.split(':'); closeModal(); startGame('ai', +lv, m === 'r' ? (Math.random() < .5 ? 1 : 2) : +m); },
   pvp: () => { if (timeOver()) { toast('⏰ 오늘 게임 시간을 다 썼어'); return; } startGame('pvp'); },
-  again: () => { closeModal(); startGame(G.mode, G.lv); },
+  again: () => { closeModal(); startGame(G.mode, G.lv, G.me); },
   seeBoard: () => { closeModal(); rerender(); },
   confirmPend: () => { if (G && G.pending) { const [x, y] = G.pending; G.pending = null; place(x, y); } },
   cancelPend: () => { if (G) { G.pending = null; rerender(); } },
   undo: (v, b) => {
-    if (!G || G.over || G.busy || G.undo <= 0 || !G.hist.length) { shake(b); return; }
+    if (!G || G.over || G.busy || G.undo <= 0 || !G.hist.length || G.mode === 'ai' && G.me === 2 && G.hist.length < 3) { shake(b); return; }
     const n = G.mode === 'ai' ? (G.hist.length >= 2 ? 2 : 1) : 1;
     for (let i = 0; i < n; i++) { const [x, y] = G.hist.pop(); G.g.b[y * G.N + x] = 0; G.moves.pop(); }
     if (G.mode === 'pvp') G.turn = 3 - G.turn; else G.turn = G.me;
@@ -1004,7 +1016,7 @@ function openBaduk() { if (!(window.Baduk && window.BadukUI)) toast('바둑 섬�
 function badukDailyLeft() { const k = kid(); if (!k) return 0; const d = k.baduk.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function chessDailyLeft() { const k = kid(); if (!k) return 0; const d = k.chess.daily; if (!d || d.day !== today()) return 3; return d.done.filter(x => !x).length; }
 function boot() { if (DB.cur && kid()) go('map'); else go('kids'); }
-if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.1'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
+if (window.Omok) boot(); else { const s = document.createElement('script'); s.src = 'omok.js?v=1.2'; s.onload = boot; s.onerror = () => { app.innerHTML = '<div class="card center say">게임 파일을 못 불러왔어요. 인터넷을 확인하고 다시 열어 주세요.</div>'; }; document.head.appendChild(s); }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
 </script>
 <!-- 앱서랍으로 돌아가는 버튼 (모양은 app-drawer/drawer-button.js 한 곳에서 관리) -->

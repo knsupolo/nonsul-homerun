@@ -7,6 +7,7 @@
  *  - 판: 길이 N*N 숫자 배열. 0 = 빈칸, 1 = 흑(먼저 둠), 2 = 백
  *  - 규칙(rule): 'free' = 자유룰(5개 이상이면 승리)
  *                'renju' = 간단 렌주룰(흑만: 6목 이상은 승리 아님, 3·3·4·4·장목 금지)
+ *                'no33'  = 삼삼 금지(흑·백 모두 3·3만 금지, 나머지는 자유룰)
  *  - 컴퓨터 상대: level 1(느릿) ~ 5(마루)
  *  - 퍼즐: 정해진 씨앗(seed)으로 항상 같은 문제가 나오게 만들고, 정답은 규칙으로 검사함
  * ===================================================================== */
@@ -84,19 +85,21 @@
     for (let i = 1; at(g, x - dx * i, y - dy * i) === c; i++) if (x - dx * i === tx && y - dy * i === ty) return true;
     return false;
   }
-  function forbidden(g, x, y) {
-    // 흑이 (x,y)에 두면 금수인가 → '' 또는 '3·3', '4·4', '장목'
+  function forbidden(g, x, y, c, only33) {
+    // c(없으면 흑)가 (x,y)에 두면 금수인가 → '' 또는 '3·3', '4·4', '장목'
+    // only33: 삼삼 금지 규칙(흑·백 모두)일 때 — 3·3만 따지고 4·4·장목은 괜찮음
+    c = c || 1;
     if (at(g, x, y) !== 0) return '';
     const N = g.N, i0 = y * N + x;
-    g.b[i0] = 1;
+    g.b[i0] = c;
     let res = '';
     let five = false, over = false;
-    for (const [dx, dy] of DIRS) { const n = runLen(g, x, y, dx, dy, 1) - 0; if (n === 5) five = true; if (n > 5) over = true; }
-    if (five) { g.b[i0] = 0; return ''; }
+    for (const [dx, dy] of DIRS) { const n = runLen(g, x, y, dx, dy, c) - 0; if (n === 5) five = true; if (n > 5) over = true; }
+    if (five || (over && only33)) { g.b[i0] = 0; return ''; }
     if (over) { g.b[i0] = 0; return '장목'; }
     let fours = 0, threes = 0;
     for (const [dx, dy] of DIRS) {
-      const f = dirFive(g, x, y, dx, dy, 1);
+      const f = dirFive(g, x, y, dx, dy, c);
       if (f >= 1) { fours++; continue; }
       // 열린 셋: 이 방향에서 한 수 더 두면 '열린 넷(이기는 곳 2개)'이 되는 빈칸이 있나
       let open3 = false;
@@ -104,26 +107,29 @@
         if (!i) continue;
         const px = x + dx * i, py = y + dy * i;
         if (at(g, px, py) !== 0) continue;
-        g.b[py * N + px] = 1;
-        if (runLen(g, px, py, dx, dy, 1) <= 5 && dirFive(g, x, y, dx, dy, 1) >= 2 && straightFour(g, x, y, dx, dy)) open3 = true;
+        g.b[py * N + px] = c;
+        if (runLen(g, px, py, dx, dy, c) <= 5 && dirFive(g, x, y, dx, dy, c) >= 2 && straightFour(g, x, y, dx, dy, c)) open3 = true;
         g.b[py * N + px] = 0;
       }
       if (open3) threes++;
     }
     g.b[i0] = 0;
-    if (fours >= 2) res = '4·4'; else if (threes >= 2) res = '3·3';
+    if (only33) res = threes >= 2 ? '3·3' : '';
+    else if (fours >= 2) res = '4·4'; else if (threes >= 2) res = '3·3';
     return res;
   }
-  function straightFour(g, x, y, dx, dy) {
-    // (x,y)를 지나는 이 방향 줄에 흑이 4개 연속이고 양 끝이 비었나
-    const n = runLen(g, x, y, dx, dy, 1); if (n !== 4) return false;
-    let a = 1; while (at(g, x + dx * a, y + dy * a) === 1) a++;
-    let b = 1; while (at(g, x - dx * b, y - dy * b) === 1) b++;
+  function straightFour(g, x, y, dx, dy, c) {
+    // (x,y)를 지나는 이 방향 줄에 c(없으면 흑)가 4개 연속이고 양 끝이 비었나
+    c = c || 1;
+    const n = runLen(g, x, y, dx, dy, c); if (n !== 4) return false;
+    let a = 1; while (at(g, x + dx * a, y + dy * a) === c) a++;
+    let b = 1; while (at(g, x - dx * b, y - dy * b) === c) b++;
     return at(g, x + dx * a, y + dy * a) === 0 && at(g, x - dx * b, y - dy * b) === 0;
   }
   function canPlay(g, x, y, c, rule) {
     if (at(g, x, y) !== 0) return false;
     if (rule === 'renju' && c === 1 && forbidden(g, x, y)) return false;
+    if (rule === 'no33' && forbidden(g, x, y, c, true)) return false;
     return true;
   }
 
@@ -230,7 +236,9 @@
     // 2) 상대가 이길 곳이 있으면 막음 (느릿·토리는 가끔 놓침)
     if (oppWin.length) {
       const miss = lv === 1 ? 0.55 : lv === 2 ? 0.15 : 0;
-      if (r() >= miss) { const p = oppWin.find(q => canPlay(g, q[0], q[1], c, rule)) || oppWin[0]; return { x: p[0], y: p[1], why: 'block' }; }
+      // 막을 자리가 금수(렌주룰 흑·삼삼 금지)면 막지 못하고 다른 수를 둠 (규칙을 어기지 않음)
+      const p = oppWin.find(q => canPlay(g, q[0], q[1], c, rule));
+      if (p && r() >= miss) return { x: p[0], y: p[1], why: 'block' };
     }
     // 3) 꾀돌이부터: 열린 넷 만들기
     if (lv >= 3) {
